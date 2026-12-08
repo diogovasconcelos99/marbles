@@ -1,14 +1,17 @@
 import { Screen } from '../components/Screen';
+import type { RaceResultView } from '../raceResultView';
+import styles from './RaceResult.module.css';
 
 interface RaceResultProps {
+  readonly race: RaceResultView;
   readonly onCalendar: () => void;
   readonly onStandings: () => void;
 }
 
-export function RaceResult({ onCalendar, onStandings }: RaceResultProps) {
+export function RaceResult({ race, onCalendar, onStandings }: RaceResultProps) {
   return (
     <Screen
-      title="Race result"
+      title={race.circuitName}
       actions={
         <>
           <button type="button" onClick={onCalendar}>
@@ -20,7 +23,29 @@ export function RaceResult({ onCalendar, onStandings }: RaceResultProps) {
         </>
       }
     >
-      <p>Race results are not built yet.</p>
+      <p>
+        Round {race.round} of {race.rounds}
+      </p>
+      <table className={styles.table}>
+        <thead>
+          <tr>
+            <th scope="col">Pos</th>
+            <th scope="col">Driver</th>
+            <th scope="col">Team</th>
+            <th scope="col">Pts</th>
+          </tr>
+        </thead>
+        <tbody>
+          {race.rows.map((row) => (
+            <tr key={row.driverId} className={row.isPlayer ? styles.player : undefined}>
+              <td>{row.position ?? 'DNF'}</td>
+              <td>{row.driverName}</td>
+              <td>{row.teamName}</td>
+              <td>{row.points}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </Screen>
   );
 }
