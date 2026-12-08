@@ -39,7 +39,7 @@ Each milestone ends with something playable or testable, and each one adds a lay
 - [x] Race simulator: `driver skill + car rating + noise`, plus a reliability roll
 - [x] Points system and standings calculator
 - [x] Season loop: calendar, results, final standings
-- [ ] Unit tests and snapshot tests for seasons
+- [x] Unit tests and snapshot tests for seasons
 
 **Done when:** a script simulates 100 seasons, the champion distribution looks plausible (no dominant outliers), and the same seed gives identical results.
 
@@ -141,7 +141,7 @@ Each milestone ends with something playable or testable, and each one adds a lay
 
 ## Cross-cutting checklist
 
-- [ ] Snapshot-test seasons so balance changes show up as diffs
+- [x] Snapshot-test seasons so balance changes show up as diffs
 - [ ] Validate all JSON data against a schema
 - [ ] Write a save migration for every breaking state change
 - [ ] Keep the engine free of DOM and framework imports

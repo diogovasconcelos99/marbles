@@ -32,6 +32,9 @@ npm run simulate
 `npm run simulate -- --seasons 2000 --seed 1` simulates many seasons and prints the title spread and
 driver statistics.
 
+Season snapshots fail when ratings, tuning or race logic change the results. If that is intended,
+run `npx vitest run -u` and commit the updated snapshots.
+
 `npm run check` runs formatting, lint, type checks and tests. `npm run format` fixes formatting.
 
 ## Project layout
