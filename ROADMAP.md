@@ -11,7 +11,7 @@ Each milestone ends with something playable or testable, and each one adds a lay
 - **Data over code.** Rulesets, calendars, teams and ratings live in JSON, validated by a schema (e.g. Zod). Adding a series or an era should be a data change, not a code change.
 - **Serializable state.** `GameState` is a plain object. Saving is JSON in IndexedDB, with no backend.
 - **Versioned saves.** Every breaking change to the state shape ships with a migration function.
-- **Fictional by default.** Real names and logos are an optional data layer, decided late (Milestone 6), so the legal question never blocks development.
+- **Real names, no logos.** The default data is based on the 2026 season and stays isolated in `engine/data/`, so it can be swapped without code changes. Ratings are our own estimates.
 - **Time-boxed balancing.** Balance work never finishes. Set a "good enough" bar per milestone and move on.
 
 ---
@@ -34,10 +34,10 @@ Each milestone ends with something playable or testable, and each one adds a lay
 
 **Goal:** simulate full seasons with no UI.
 
-- [ ] Domain types: `Driver`, `Team`, `Circuit`, `Season`, `RaceResult`
-- [ ] Fictional seed data in JSON (10 teams, 20 drivers, 20 circuits)
-- [ ] Race simulator: `driver skill + car rating + noise`, plus a reliability roll
-- [ ] Points system and standings calculator
+- [x] Domain types: `Driver`, `Team`, `Circuit`, `Season`, `RaceResult`
+- [x] 2026 seed data in JSON (11 teams, 22 drivers, 23 circuits)
+- [x] Race simulator: `driver skill + car rating + noise`, plus a reliability roll
+- [x] Points system and standings calculator
 - [ ] Season loop: calendar, results, final standings
 - [ ] Unit tests and snapshot tests for seasons
 
@@ -107,7 +107,7 @@ Each milestone ends with something playable or testable, and each one adds a lay
 - [ ] Import and normalize historical results (check the licence of each source)
 - [ ] Derive driver and car ratings (e.g. an Elo-style model)
 - [ ] Era selector, with rules, points systems and safety levels varying by decade
-- [ ] Optional real-names data layer over the fictional default
+- [ ] Optional fictional-names data layer
 - [ ] Revisit the disclaimer and legal positioning
 
 **Done when:** you can start in a chosen year and the grid and rules feel right for that era.

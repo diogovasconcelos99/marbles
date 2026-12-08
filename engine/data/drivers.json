@@ -1,0 +1,112 @@
+[
+  {
+    "id": "george-russell",
+    "name": "George Russell",
+    "skill": 89
+  },
+  {
+    "id": "kimi-antonelli",
+    "name": "Kimi Antonelli",
+    "skill": 91
+  },
+  {
+    "id": "charles-leclerc",
+    "name": "Charles Leclerc",
+    "skill": 89
+  },
+  {
+    "id": "lewis-hamilton",
+    "name": "Lewis Hamilton",
+    "skill": 90
+  },
+  {
+    "id": "max-verstappen",
+    "name": "Max Verstappen",
+    "skill": 94
+  },
+  {
+    "id": "isack-hadjar",
+    "name": "Isack Hadjar",
+    "skill": 86
+  },
+  {
+    "id": "lando-norris",
+    "name": "Lando Norris",
+    "skill": 90
+  },
+  {
+    "id": "oscar-piastri",
+    "name": "Oscar Piastri",
+    "skill": 87
+  },
+  {
+    "id": "liam-lawson",
+    "name": "Liam Lawson",
+    "skill": 84
+  },
+  {
+    "id": "arvid-lindblad",
+    "name": "Arvid Lindblad",
+    "skill": 79
+  },
+  {
+    "id": "pierre-gasly",
+    "name": "Pierre Gasly",
+    "skill": 84
+  },
+  {
+    "id": "franco-colapinto",
+    "name": "Franco Colapinto",
+    "skill": 80
+  },
+  {
+    "id": "esteban-ocon",
+    "name": "Esteban Ocon",
+    "skill": 78
+  },
+  {
+    "id": "oliver-bearman",
+    "name": "Oliver Bearman",
+    "skill": 81
+  },
+  {
+    "id": "nico-hulkenberg",
+    "name": "Nico Hülkenberg",
+    "skill": 81
+  },
+  {
+    "id": "gabriel-bortoleto",
+    "name": "Gabriel Bortoleto",
+    "skill": 80
+  },
+  {
+    "id": "alexander-albon",
+    "name": "Alexander Albon",
+    "skill": 80
+  },
+  {
+    "id": "carlos-sainz",
+    "name": "Carlos Sainz",
+    "skill": 84
+  },
+  {
+    "id": "fernando-alonso",
+    "name": "Fernando Alonso",
+    "skill": 87
+  },
+  {
+    "id": "lance-stroll",
+    "name": "Lance Stroll",
+    "skill": 76
+  },
+  {
+    "id": "sergio-perez",
+    "name": "Sergio Pérez",
+    "skill": 79
+  },
+  {
+    "id": "valtteri-bottas",
+    "name": "Valtteri Bottas",
+    "skill": 77
+  }
+]

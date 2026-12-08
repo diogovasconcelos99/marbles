@@ -47,7 +47,7 @@ See [ROADMAP.md](./ROADMAP.md).
 
 ## Disclaimer
 
-Marbles is an independent project. It is not affiliated with or endorsed by any racing series, governing body or team. All default data is fictional.
+Marbles is an independent project. It is not affiliated with or endorsed by any racing series, governing body or team. The default data uses real names from the 2026 season; names and trademarks belong to their owners. Ratings are subjective estimates, not official data.
 
 ## License
 

@@ -1,0 +1,90 @@
+[
+  {
+    "driverId": "george-russell",
+    "teamId": "mercedes"
+  },
+  {
+    "driverId": "kimi-antonelli",
+    "teamId": "mercedes"
+  },
+  {
+    "driverId": "charles-leclerc",
+    "teamId": "ferrari"
+  },
+  {
+    "driverId": "lewis-hamilton",
+    "teamId": "ferrari"
+  },
+  {
+    "driverId": "max-verstappen",
+    "teamId": "red-bull"
+  },
+  {
+    "driverId": "isack-hadjar",
+    "teamId": "red-bull"
+  },
+  {
+    "driverId": "lando-norris",
+    "teamId": "mclaren"
+  },
+  {
+    "driverId": "oscar-piastri",
+    "teamId": "mclaren"
+  },
+  {
+    "driverId": "liam-lawson",
+    "teamId": "racing-bulls"
+  },
+  {
+    "driverId": "arvid-lindblad",
+    "teamId": "racing-bulls"
+  },
+  {
+    "driverId": "pierre-gasly",
+    "teamId": "alpine"
+  },
+  {
+    "driverId": "franco-colapinto",
+    "teamId": "alpine"
+  },
+  {
+    "driverId": "esteban-ocon",
+    "teamId": "haas"
+  },
+  {
+    "driverId": "oliver-bearman",
+    "teamId": "haas"
+  },
+  {
+    "driverId": "nico-hulkenberg",
+    "teamId": "audi"
+  },
+  {
+    "driverId": "gabriel-bortoleto",
+    "teamId": "audi"
+  },
+  {
+    "driverId": "alexander-albon",
+    "teamId": "williams"
+  },
+  {
+    "driverId": "carlos-sainz",
+    "teamId": "williams"
+  },
+  {
+    "driverId": "fernando-alonso",
+    "teamId": "aston-martin"
+  },
+  {
+    "driverId": "lance-stroll",
+    "teamId": "aston-martin"
+  },
+  {
+    "driverId": "sergio-perez",
+    "teamId": "cadillac"
+  },
+  {
+    "driverId": "valtteri-bottas",
+    "teamId": "cadillac"
+  }
+]

@@ -1,0 +1,94 @@
+[
+  {
+    "id": "albert-park",
+    "name": "Albert Park"
+  },
+  {
+    "id": "shanghai",
+    "name": "Shanghai"
+  },
+  {
+    "id": "suzuka",
+    "name": "Suzuka"
+  },
+  {
+    "id": "miami",
+    "name": "Miami"
+  },
+  {
+    "id": "gilles-villeneuve",
+    "name": "Gilles Villeneuve"
+  },
+  {
+    "id": "monaco",
+    "name": "Monaco"
+  },
+  {
+    "id": "barcelona-catalunya",
+    "name": "Barcelona-Catalunya"
+  },
+  {
+    "id": "red-bull-ring",
+    "name": "Red Bull Ring"
+  },
+  {
+    "id": "silverstone",
+    "name": "Silverstone"
+  },
+  {
+    "id": "spa-francorchamps",
+    "name": "Spa-Francorchamps"
+  },
+  {
+    "id": "hungaroring",
+    "name": "Hungaroring"
+  },
+  {
+    "id": "zandvoort",
+    "name": "Zandvoort"
+  },
+  {
+    "id": "monza",
+    "name": "Monza"
+  },
+  {
+    "id": "madring",
+    "name": "Madring"
+  },
+  {
+    "id": "baku",
+    "name": "Baku"
+  },
+  {
+    "id": "sepang",
+    "name": "Sepang"
+  },
+  {
+    "id": "marina-bay",
+    "name": "Marina Bay"
+  },
+  {
+    "id": "circuit-of-the-americas",
+    "name": "Circuit of the Americas"
+  },
+  {
+    "id": "hermanos-rodriguez",
+    "name": "Hermanos Rodríguez"
+  },
+  {
+    "id": "interlagos",
+    "name": "Interlagos"
+  },
+  {
+    "id": "las-vegas",
+    "name": "Las Vegas"
+  },
+  {
+    "id": "lusail",
+    "name": "Lusail"
+  },
+  {
+    "id": "yas-marina",
+    "name": "Yas Marina"
+  }
+]

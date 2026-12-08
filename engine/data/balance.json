@@ -1,0 +1,4 @@
+{
+  "weights": { "car": 0.7, "driver": 0.3 },
+  "raceNoise": 3
+}

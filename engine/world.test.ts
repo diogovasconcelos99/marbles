@@ -1,0 +1,70 @@
+import { describe, expect, it } from 'vitest';
+import { loadSeedWorld } from './seed';
+import { worldSchema, type World } from './world';
+
+const world = loadSeedWorld();
+
+describe('seed world', () => {
+  it('has 11 teams, 22 drivers and 23 circuits', () => {
+    expect(world.teams).toHaveLength(11);
+    expect(world.drivers).toHaveLength(22);
+    expect(world.circuits).toHaveLength(23);
+  });
+
+  it('puts every driver on the grid, two per team', () => {
+    expect(world.entries.map((e) => e.driverId).sort()).toEqual(
+      world.drivers.map((d) => d.id).sort(),
+    );
+    for (const team of world.teams) {
+      expect(world.entries.filter((e) => e.teamId === team.id)).toHaveLength(2);
+    }
+  });
+});
+
+describe('seed balance', () => {
+  // Share of the pace differences across the grid that comes from the car. The car should
+  // dominate, without making driver skill irrelevant.
+  it('makes the car matter more than the driver', () => {
+    const variance = (values: number[]) => {
+      const mean = values.reduce((sum, v) => sum + v, 0) / values.length;
+      return values.reduce((sum, v) => sum + (v - mean) ** 2, 0) / values.length;
+    };
+    const { car, driver } = world.balance.weights;
+    const carPart = variance(
+      world.entries.map((e) => car * (world.teams.find((t) => t.id === e.teamId)?.carRating ?? 0)),
+    );
+    const driverPart = variance(
+      world.entries.map(
+        (e) => driver * (world.drivers.find((d) => d.id === e.driverId)?.skill ?? 0),
+      ),
+    );
+
+    const share = carPart / (carPart + driverPart);
+    expect(share).toBeGreaterThan(0.5);
+    expect(share).toBeLessThan(0.95);
+  });
+});
+
+describe('worldSchema', () => {
+  const [team] = world.teams;
+  const [driver] = world.drivers;
+  const [circuit] = world.circuits;
+  const [entry] = world.entries;
+  if (!team || !driver || !circuit || !entry) throw new Error('Seed world is empty');
+
+  it.each<[string, Partial<World>]>([
+    ['a duplicate team id', { teams: [...world.teams, team] }],
+    ['a duplicate driver id', { drivers: [...world.drivers, driver] }],
+    ['a duplicate circuit id', { circuits: [...world.circuits, circuit] }],
+    ['a driver entered twice', { entries: [...world.entries, entry] }],
+    ['an unknown driver', { entries: [{ ...entry, driverId: 'nobody' }] }],
+    ['an unknown team', { entries: [{ ...entry, teamId: 'nowhere' }] }],
+    [
+      'weights not adding up to 1',
+      { balance: { ...world.balance, weights: { car: 0.6, driver: 0.6 } } },
+    ],
+    ['a points table that rises', { points: { race: [10, 12] } }],
+  ])('rejects %s', (_label, override) => {
+    expect(worldSchema.safeParse({ ...world, ...override }).success).toBe(false);
+  });
+});
