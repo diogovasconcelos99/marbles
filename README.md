@@ -4,7 +4,7 @@
 
 A free, open-source, browser-based motorsport career simulator. Start at the bottom of the grid, negotiate contracts, survive the driver market, and build a legacy one season at a time.
 
-> **Status:** early development. The simulation engine is the current focus; the UI is minimal.
+> **Status:** early development. The simulation engine works; the UI for a playable season is being built.
 
 ## Features (planned)
 
@@ -16,7 +16,7 @@ A free, open-source, browser-based motorsport career simulator. Start at the bot
 
 ## Tech
 
-TypeScript, Vite and Vitest. The simulation engine is a pure library with no DOM dependencies, and the UI is a thin layer on top of it.
+TypeScript, React, Vite and Vitest. The simulation engine is a pure library with no DOM dependencies, and the UI is a thin layer on top of it.
 
 ## Getting started
 
