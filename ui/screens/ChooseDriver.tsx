@@ -1,26 +1,39 @@
 import { Screen } from '../components/Screen';
+import type { TeamOption } from '../driverOptions';
+import styles from './ChooseDriver.module.css';
 
 interface ChooseDriverProps {
-  readonly onConfirm: () => void;
+  readonly teams: readonly TeamOption[];
+  readonly onChoose: (driverId: string) => void;
   readonly onBack: () => void;
 }
 
-export function ChooseDriver({ onConfirm, onBack }: ChooseDriverProps) {
+export function ChooseDriver({ teams, onChoose, onBack }: ChooseDriverProps) {
   return (
     <Screen
       title="Choose driver"
       actions={
-        <>
-          <button type="button" onClick={onBack}>
-            Back
-          </button>
-          <button type="button" onClick={onConfirm}>
-            Start season
-          </button>
-        </>
+        <button type="button" onClick={onBack}>
+          Back
+        </button>
       }
     >
-      <p>The driver list arrives in the next step.</p>
+      {teams.map((team) => (
+        <section key={team.teamId}>
+          <h2>{team.teamName}</h2>
+          <p>Car rating {team.carRating}</p>
+          <ul className={styles.drivers}>
+            {team.drivers.map((driver) => (
+              <li key={driver.driverId}>
+                <button type="button" onClick={() => onChoose(driver.driverId)}>
+                  {driver.driverName}
+                </button>
+                <span>Skill {driver.skill}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </Screen>
   );
 }

@@ -5,10 +5,16 @@ import {
   deserializeGameState,
   serializeGameState,
   SCHEMA_VERSION,
-  startSeason,
+  startCareer,
+  type GameState,
 } from './gameState';
 import { nextFloat } from './rng';
+import { createSeason } from './season';
 import { loadSeedWorld } from './seed';
+
+const world = loadSeedWorld();
+const start = (seed: number) => startCareer(world, createGameState(seed), 'max-verstappen', 2026);
+const reload = (data: unknown) => deserializeGameState(JSON.stringify(data));
 
 describe('GameState', () => {
   it('survives a round trip, including the PRNG position', () => {
@@ -26,29 +32,94 @@ describe('GameState', () => {
     ['an invalid seed', { seed: -1 }],
     ['an unexpected field', { extra: true }],
   ])('rejects %s', (_label, override) => {
-    const json = JSON.stringify({ ...createGameState(1), ...override });
-    expect(() => deserializeGameState(json)).toThrow();
+    expect(() => reload({ ...createGameState(1), ...override })).toThrow();
   });
 
   it('resumes a season mid-way exactly as if it had never been saved', () => {
-    const world = loadSeedWorld();
-    const midSeason = advanceRace(world, startSeason(world, createGameState(7), 2026));
+    const midSeason = advanceRace(start(7));
 
     const restored = deserializeGameState(serializeGameState(midSeason));
 
-    expect(advanceRace(world, restored)).toEqual(advanceRace(world, midSeason));
-  });
-
-  it('migrates a version 1 save', () => {
-    const v1 = { schemaVersion: 1, seed: 5, rng: { state: 5 } };
-    expect(deserializeGameState(JSON.stringify(v1))).toEqual(createGameState(5));
-  });
-
-  it('cannot advance before a season starts', () => {
-    expect(() => advanceRace(loadSeedWorld(), createGameState(1))).toThrow(RangeError);
+    expect(advanceRace(restored)).toEqual(advanceRace(midSeason));
   });
 
   it('rejects malformed JSON', () => {
     expect(() => deserializeGameState('{')).toThrow(SyntaxError);
+  });
+});
+
+describe('career', () => {
+  it('records the chosen driver and a season that has not been raced', () => {
+    const { career } = start(1);
+
+    expect(career?.playerDriverId).toBe('max-verstappen');
+    expect(career?.season.results).toEqual([]);
+  });
+
+  it('draws the same season whoever the player is', () => {
+    const other = startCareer(world, createGameState(1), 'george-russell', 2026);
+
+    expect(other.career?.season).toEqual(start(1).career?.season);
+  });
+
+  it('rejects a driver who is not on the grid', () => {
+    expect(() => startCareer(world, createGameState(1), 'nobody', 2026)).toThrow(RangeError);
+  });
+
+  it('keeps the data it started with, in the save too', () => {
+    const changed = { ...world, balance: { ...world.balance, raceNoise: 99 } };
+    const state = startCareer(changed, createGameState(1), 'max-verstappen', 2026);
+
+    expect(deserializeGameState(serializeGameState(state)).career?.world).toEqual(changed);
+  });
+
+  it('cannot advance before it starts', () => {
+    expect(() => advanceRace(createGameState(1))).toThrow(RangeError);
+  });
+
+  const corrupt = (change: (career: NonNullable<GameState['career']>) => object) => {
+    const state = start(1);
+    if (!state.career) throw new Error('Expected a career');
+    return { ...state, career: { ...state.career, ...change(state.career) } };
+  };
+
+  it.each([
+    [
+      'a player outside the season',
+      corrupt(() => ({ playerDriverId: 'nobody' })),
+      'The player is not entered in the season',
+    ],
+    [
+      'an entrant missing from the world',
+      // The first driver and their entry go together, so the world itself stays valid.
+      corrupt(({ world: w }) => ({
+        world: { ...w, drivers: w.drivers.slice(1), entries: w.entries.slice(1) },
+      })),
+      'driver or team missing from its world',
+    ],
+    [
+      'a circuit missing from the world',
+      corrupt(({ world: w }) => ({ world: { ...w, circuits: w.circuits.slice(1) } })),
+      'circuit missing from its world',
+    ],
+  ])('rejects a save with %s', (_label, data, message) => {
+    expect(() => reload(data)).toThrow(message);
+  });
+});
+
+describe('migrations', () => {
+  const rng = { state: 5 };
+
+  it.each([
+    ['version 1', { schemaVersion: 1, seed: 5, rng }],
+    ['version 2 without a season', { schemaVersion: 2, seed: 5, rng, season: null }],
+  ])('upgrades a %s save', (_label, old) => {
+    expect(reload(old)).toEqual(createGameState(5));
+  });
+
+  it('rejects a version 2 save with a season, which records no player', () => {
+    const { season } = createSeason(world, 2026, rng);
+
+    expect(() => reload({ schemaVersion: 2, seed: 5, rng, season })).toThrow();
   });
 });
