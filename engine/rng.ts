@@ -46,3 +46,17 @@ export function nextInt(rng: Rng, min: number, max: number): Draw {
   const draw = nextFloat(rng);
   return { value: min + Math.floor(draw.value * (max - min)), rng: draw.rng };
 }
+
+/**
+ * Approximately standard normal (Irwin-Hall: 12 uniforms minus 6). It uses only addition, so a
+ * seed plays out identically everywhere; `Math.log` and `Math.cos` may differ between engines.
+ */
+export function nextGaussian(rng: Rng): Draw {
+  let sum = 0;
+  for (let i = 0; i < 12; i++) {
+    const draw = nextFloat(rng);
+    sum += draw.value;
+    rng = draw.rng;
+  }
+  return { value: sum - 6, rng };
+}

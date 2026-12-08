@@ -38,7 +38,7 @@ Each milestone ends with something playable or testable, and each one adds a lay
 - [x] 2026 seed data in JSON (11 teams, 22 drivers, 23 circuits)
 - [x] Race simulator: `driver skill + car rating + noise`, plus a reliability roll
 - [x] Points system and standings calculator
-- [ ] Season loop: calendar, results, final standings
+- [x] Season loop: calendar, results, final standings
 - [ ] Unit tests and snapshot tests for seasons
 
 **Done when:** a script simulates 100 seasons, the champion distribution looks plausible (no dominant outliers), and the same seed gives identical results.

@@ -1,0 +1,46 @@
+import { describe, expect, it } from 'vitest';
+import { seasonSchema } from './domain';
+import { createRng } from './rng';
+import { createSeason, isSeasonComplete, runNextRace, simulateSeason } from './season';
+import { loadSeedWorld } from './seed';
+
+const world = loadSeedWorld();
+
+describe('season loop', () => {
+  it('starts with the whole calendar ahead and form for every team and driver', () => {
+    const { season } = createSeason(world, 2026, createRng(1));
+
+    expect(season.calendar).toEqual(world.circuits.map((c) => c.id));
+    expect(season.results).toEqual([]);
+    expect(Object.keys(season.form.teams)).toHaveLength(world.teams.length);
+    expect(Object.keys(season.form.drivers)).toHaveLength(world.drivers.length);
+  });
+
+  it('runs every race in calendar order and yields a valid season', () => {
+    const { season } = simulateSeason(world, 2026, createRng(1));
+
+    expect(isSeasonComplete(season)).toBe(true);
+    expect(season.results.map((r) => r.circuitId)).toEqual(season.calendar);
+    expect(seasonSchema.safeParse(season).success).toBe(true);
+  });
+
+  it('gives identical results for the same seed, and different ones for another', () => {
+    const first = simulateSeason(world, 2026, createRng(42));
+
+    expect(simulateSeason(world, 2026, createRng(42))).toEqual(first);
+    expect(simulateSeason(world, 2026, createRng(43)).season).not.toEqual(first.season);
+  });
+
+  it('rolls no offsets when season form is switched off', () => {
+    const flat = { ...world, balance: { ...world.balance, seasonForm: 0 } };
+    const { season } = createSeason(flat, 2026, createRng(1));
+
+    const offsets = [...Object.values(season.form.teams), ...Object.values(season.form.drivers)];
+    expect(offsets.every((offset) => Math.abs(offset) === 0)).toBe(true);
+  });
+
+  it('refuses to race past the end of the calendar', () => {
+    const done = simulateSeason(world, 2026, createRng(1));
+    expect(() => runNextRace(world, done.season, done.rng)).toThrow(RangeError);
+  });
+});

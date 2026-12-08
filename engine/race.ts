@@ -1,5 +1,5 @@
 import type { Entry, RaceResult, Season } from './domain';
-import { nextFloat, type Rng } from './rng';
+import { nextFloat, nextGaussian, type Rng } from './rng';
 import type { World } from './world';
 
 export interface RaceInput {
@@ -13,20 +13,6 @@ export interface RaceInput {
 export interface RaceOutcome {
   readonly result: RaceResult;
   readonly rng: Rng;
-}
-
-/**
- * Approximately standard normal (Irwin-Hall: 12 uniforms minus 6). It uses only addition, so a
- * seed plays out identically everywhere; `Math.log` and `Math.cos` may differ between engines.
- */
-function nextGaussian(rng: Rng): { value: number; rng: Rng } {
-  let sum = 0;
-  for (let i = 0; i < 12; i++) {
-    const draw = nextFloat(rng);
-    sum += draw.value;
-    rng = draw.rng;
-  }
-  return { value: sum - 6, rng };
 }
 
 function byId<T extends { readonly id: string }>(items: readonly T[], id: string): T {

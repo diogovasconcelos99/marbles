@@ -5,5 +5,5 @@
     "lib": ["ES2023"],
     "types": ["node"]
   },
-  "include": ["*.config.ts", "tests/**/*.ts", "engine/**/*.test.ts"]
+  "include": ["*.config.ts", "scripts/**/*.ts", "tests/**/*.ts", "engine/**/*.test.ts"]
 }

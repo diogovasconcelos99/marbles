@@ -61,7 +61,7 @@ describe('simulateRace', () => {
         { driverId: 'average', teamId: 'fast-car' },
         { driverId: 'star', teamId: 'slow-car' },
       ],
-      balance: { weights: { car, driver: 1 - car }, raceNoise: 0 },
+      balance: { weights: { car, driver: 1 - car }, raceNoise: 0, seasonForm: 0 },
     };
 
     const { result } = simulateRace(input({ world: duel, entries: duel.entries }));

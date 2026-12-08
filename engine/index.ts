@@ -3,6 +3,7 @@ export * from './domain';
 export * from './gameState';
 export * from './race';
 export * from './rng';
+export * from './season';
 export * from './seed';
 export * from './standings';
 export * from './world';

@@ -26,17 +26,22 @@ Requires Node 22.13+ or 24+ (CI uses the version in `.nvmrc`).
 npm install
 npm run dev
 npm test
+npm run simulate
 ```
+
+`npm run simulate -- --seasons 2000 --seed 1` simulates many seasons and prints the title spread and
+driver statistics.
 
 `npm run check` runs formatting, lint, type checks and tests. `npm run format` fixes formatting.
 
 ## Project layout
 
-| Path      | Contents                                                  |
-| --------- | --------------------------------------------------------- |
-| `engine/` | Pure TypeScript simulation. Public API: `engine/index.ts` |
-| `ui/`     | Browser layer. Depends on the engine, never the reverse   |
-| `tests/`  | Repo-level tests, such as the engine boundary checks      |
+| Path       | Contents                                                  |
+| ---------- | --------------------------------------------------------- |
+| `engine/`  | Pure TypeScript simulation. Public API: `engine/index.ts` |
+| `scripts/` | Command-line tools that run the engine in Node            |
+| `ui/`      | Browser layer. Depends on the engine, never the reverse   |
+| `tests/`   | Repo-level tests, such as the engine boundary checks      |
 
 The engine may import only its own modules and `zod`, has no DOM types, and cannot use
 `Math.random` or the current time. ESLint and the TypeScript config enforce this.

@@ -12,6 +12,8 @@ export const balanceSchema = z
       .readonly(),
     /** Standard deviation of the per-race randomness, in rating points. */
     raceNoise: z.number().min(0),
+    /** Standard deviation of the season-long offset of each team and driver, in rating points. */
+    seasonForm: z.number().min(0),
   })
   .readonly();
 
