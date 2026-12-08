@@ -1,0 +1,52 @@
+import { describe, expect, it } from 'vitest';
+import { driverSchema, seasonSchema, teamSchema, type Season } from './domain';
+
+const alice = { driverId: 'alice', teamId: 'red' };
+const bruno = { driverId: 'bruno', teamId: 'blue' };
+
+const season: Season = {
+  year: 2026,
+  calendar: ['north-ring', 'south-park'],
+  entries: [alice, bruno],
+  form: { drivers: { alice: 1.5, bruno: -2 }, teams: { red: 0, blue: 3 } },
+  results: [{ circuitId: 'north-ring', classified: [bruno], retired: [alice] }],
+};
+
+const result = (classified: Season['entries'], retired: Season['entries'] = []) => ({
+  circuitId: 'north-ring',
+  classified,
+  retired,
+});
+
+describe('domain schemas', () => {
+  it('accepts a season in progress', () => {
+    expect(seasonSchema.parse(season)).toEqual(season);
+  });
+
+  it.each<[string, Partial<Season>]>([
+    ['a driver entered twice', { entries: [alice, { ...alice, teamId: 'blue' }], results: [] }],
+    ['a result at the wrong circuit', { calendar: ['south-park', 'north-ring'] }],
+    [
+      'more results than races',
+      { calendar: ['north-ring'], results: twice(result([alice, bruno])) },
+    ],
+    ['a missing car', { results: [result([alice])] }],
+    ['a car listed twice', { results: [result([alice], [alice])] }],
+    ['a driver in the wrong team', { results: [result([alice, { ...bruno, teamId: 'red' }])] }],
+  ])('rejects %s', (_label, override) => {
+    expect(seasonSchema.safeParse({ ...season, ...override }).success).toBe(false);
+  });
+
+  it.each([-1, 101, 50.5])('rejects the rating %s', (skill) => {
+    expect(driverSchema.safeParse({ id: 'alice', name: 'Alice', skill }).success).toBe(false);
+  });
+
+  it('rejects a reliability above 1', () => {
+    const team = { id: 'red', name: 'Red', carRating: 80, reliability: 1.1 };
+    expect(teamSchema.safeParse(team).success).toBe(false);
+  });
+});
+
+function twice<T>(value: T): T[] {
+  return [value, value];
+}

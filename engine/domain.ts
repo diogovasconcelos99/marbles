@@ -1,0 +1,85 @@
+/**
+ * Domain model of a season. Schemas are the source of truth and the types derive from them, so
+ * seed data and saved games are validated against exactly what the engine compiles against.
+ *
+ * Entities reference each other by id. Driver-to-team assignments belong to the season, not to
+ * the driver, so a driver can change teams between seasons without changing identity.
+ */
+import { z } from 'zod';
+
+const id = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'Expected a kebab-case id');
+const name = z.string().trim().min(1);
+const rating = z.number().int().min(0).max(100);
+
+export const driverSchema = z.strictObject({ id, name, skill: rating }).readonly();
+
+export const teamSchema = z
+  .strictObject({
+    id,
+    name,
+    carRating: rating,
+    /** Probability that one of the team's cars finishes a race. */
+    reliability: z.number().min(0).max(1),
+  })
+  .readonly();
+
+export const circuitSchema = z.strictObject({ id, name }).readonly();
+
+/** One car on the grid. */
+export const entrySchema = z.strictObject({ driverId: id, teamId: id }).readonly();
+
+export const raceResultSchema = z
+  .strictObject({
+    circuitId: id,
+    /** Finishers in finishing order: index 0 is the winner. */
+    classified: z.array(entrySchema).readonly(),
+    /** Cars that did not finish. They have no position. */
+    retired: z.array(entrySchema).readonly(),
+  })
+  .readonly();
+
+/** Seeded offsets, in rating points, applied for a whole season. Keyed by id. */
+const formSchema = z.record(id, z.number()).readonly();
+
+export const seasonSchema = z
+  .strictObject({
+    year: z.number().int(),
+    /** Circuit ids in race order. A circuit may appear more than once. */
+    calendar: z.array(id).min(1).readonly(),
+    entries: z.array(entrySchema).min(1).readonly(),
+    form: z.strictObject({ drivers: formSchema, teams: formSchema }).readonly(),
+    /** Completed races: results[i] was run at calendar[i]. */
+    results: z.array(raceResultSchema).readonly(),
+  })
+  .superRefine((season, ctx) => {
+    const report = (message: string, path: PropertyKey[]) =>
+      ctx.addIssue({ code: 'custom', message, path });
+
+    const teamByDriver = new Map(season.entries.map((e) => [e.driverId, e.teamId]));
+    if (teamByDriver.size !== season.entries.length) {
+      report('A driver is entered more than once', ['entries']);
+    }
+
+    season.results.forEach((result, round) => {
+      if (result.circuitId !== season.calendar[round]) {
+        report('Result does not match the calendar', ['results', round, 'circuitId']);
+      }
+
+      const cars = [...result.classified, ...result.retired];
+      const everyEntrantOnce =
+        cars.length === season.entries.length &&
+        new Set(cars.map((car) => car.driverId)).size === cars.length &&
+        cars.every((car) => teamByDriver.get(car.driverId) === car.teamId);
+      if (!everyEntrantOnce) {
+        report('Result must list every entry exactly once', ['results', round]);
+      }
+    });
+  })
+  .readonly();
+
+export type Driver = z.infer<typeof driverSchema>;
+export type Team = z.infer<typeof teamSchema>;
+export type Circuit = z.infer<typeof circuitSchema>;
+export type Entry = z.infer<typeof entrySchema>;
+export type RaceResult = z.infer<typeof raceResultSchema>;
+export type Season = z.infer<typeof seasonSchema>;
