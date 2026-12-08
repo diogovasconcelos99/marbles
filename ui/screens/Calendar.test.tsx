@@ -12,7 +12,7 @@ describe('Calendar', () => {
     ['Main menu', 'onMenu'],
   ] as const)('%s calls %s and nothing else', (button, expected) => {
     const props = { onNextRace: vi.fn(), onStandings: vi.fn(), onMenu: vi.fn() };
-    render(<Calendar {...props} />);
+    render(<Calendar driverName="Ana" teamName="Alpha" {...props} />);
 
     fireEvent.click(screen.getByRole('button', { name: button }));
 
