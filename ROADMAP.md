@@ -20,11 +20,11 @@ Each milestone ends with something playable or testable, and each one adds a lay
 
 **Goal:** a repo where tests run and the architecture boundary is enforced.
 
-- [ ] Vite + TypeScript + Vitest project
+- [x] Vite + TypeScript + Vitest project
 - [ ] Linting, formatting and CI running tests on every push
-- [ ] Folder structure with a hard boundary: `/engine` (pure TS) and `/ui`
-- [ ] Seeded PRNG utility
-- [ ] Versioned, serializable `GameState` type
+- [x] Folder structure with a hard boundary: `/engine` (pure TS) and `/ui`
+- [x] Seeded PRNG utility
+- [x] Versioned, serializable `GameState` type
 
 **Done when:** `npm test` runs in CI and a trivial deterministic test passes.
 

@@ -1,0 +1,10 @@
+{
+  // No DOM lib and no ambient types: browser and Node globals do not compile here.
+  "extends": "../tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": []
+  },
+  "include": ["**/*.ts"],
+  "exclude": ["**/*.test.ts"]
+}

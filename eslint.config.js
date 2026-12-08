@@ -1,0 +1,71 @@
+import js from '@eslint/js';
+import prettier from 'eslint-config-prettier/flat';
+import { defineConfig, globalIgnores } from 'eslint/config';
+import globals from 'globals';
+import tseslint from 'typescript-eslint';
+
+export default defineConfig(
+  globalIgnores(['dist', 'coverage', '.github/modernize']),
+  js.configs.recommended,
+  tseslint.configs.strict,
+  {
+    files: ['ui/**/*.ts'],
+    languageOptions: { globals: globals.browser },
+  },
+  {
+    files: ['*.config.{js,ts}', 'tests/**/*.ts'],
+    languageOptions: { globals: globals.node },
+  },
+  {
+    // The architecture boundary: the engine is pure and deterministic.
+    files: ['engine/**/*.ts'],
+    ignores: ['engine/**/*.test.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              regex: '^(?!zod$|\\.{1,2}(/|$))',
+              message: 'The engine may only import its own modules and zod.',
+            },
+            {
+              regex: '^\\..*/ui(/|$)',
+              message: 'The engine must not depend on the UI.',
+            },
+          ],
+        },
+      ],
+      'no-restricted-globals': [
+        'error',
+        'window',
+        'document',
+        'navigator',
+        'localStorage',
+        'sessionStorage',
+        'indexedDB',
+        'fetch',
+        'crypto',
+        'performance',
+        'setTimeout',
+        'setInterval',
+        'globalThis',
+        'process',
+      ],
+      'no-restricted-properties': [
+        'error',
+        { object: 'Math', property: 'random', message: 'Use the seeded PRNG (engine/rng.ts).' },
+        { object: 'Date', property: 'now', message: 'The engine must be deterministic.' },
+      ],
+      'no-restricted-syntax': [
+        'error',
+        { selector: 'ImportExpression', message: 'No dynamic imports in the engine.' },
+        {
+          selector: "NewExpression[callee.name='Date'][arguments.length=0]",
+          message: 'The engine must be deterministic.',
+        },
+      ],
+    },
+  },
+  prettier,
+);
