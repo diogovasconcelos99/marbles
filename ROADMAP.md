@@ -21,7 +21,7 @@ Each milestone ends with something playable or testable, and each one adds a lay
 **Goal:** a repo where tests run and the architecture boundary is enforced.
 
 - [x] Vite + TypeScript + Vitest project
-- [ ] Linting, formatting and CI running tests on every push
+- [x] Linting, formatting and CI running tests on every push
 - [x] Folder structure with a hard boundary: `/engine` (pure TS) and `/ui`
 - [x] Seeded PRNG utility
 - [x] Versioned, serializable `GameState` type
