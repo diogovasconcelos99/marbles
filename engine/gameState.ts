@@ -96,6 +96,19 @@ export function advanceRace(state: GameState): GameState {
 }
 
 /**
+ * Runs every remaining race of the season. Identical to calling `advanceRace` once per race, since
+ * each race draws from the same PRNG stream either way.
+ */
+export function advanceToSeasonEnd(state: GameState): GameState {
+  if (!state.career) throw new RangeError('No career has been started');
+  if (isSeasonComplete(state.career.season)) throw new RangeError('The season is already complete');
+
+  let next = state;
+  while (next.career && !isSeasonComplete(next.career.season)) next = advanceRace(next);
+  return next;
+}
+
+/**
  * Files the finished season under history and starts the next year with a fresh form roll. The
  * grid and ratings carry over unchanged for now; ageing, the market and car development will
  * change the career's world here, between seasons.

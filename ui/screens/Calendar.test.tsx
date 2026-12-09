@@ -45,6 +45,7 @@ const complete = midSeason.map((r) => ({ ...r, status: 'done' as const }));
 const setup = (rounds = midSeason) => {
   const callbacks = {
     onNextRace: vi.fn(),
+    onSimToSeasonEnd: vi.fn(),
     onStandings: vi.fn(),
     onMenu: vi.fn(),
     onNextSeason: vi.fn(),
@@ -61,6 +62,7 @@ const cells = (circuit: string) =>
 describe('Calendar', () => {
   it.each([
     ['Next race', 'onNextRace'],
+    ['Sim to season end', 'onSimToSeasonEnd'],
     ['Standings', 'onStandings'],
     ['Main menu', 'onMenu'],
   ] as const)('%s calls %s and nothing else', (button, expected) => {
@@ -94,14 +96,16 @@ describe('Calendar', () => {
     const { onNextSeason } = setup(complete);
 
     expect(screen.queryByRole('button', { name: 'Next race' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Sim to season end' })).toBeNull();
     expect(screen.getByText('The season is complete.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Next season' }));
     expect(onNextSeason).toHaveBeenCalledOnce();
   });
 
-  it('disables Next race while busy', () => {
+  it('disables Next race and Sim to season end while busy', () => {
     const callbacks = {
       onNextRace: vi.fn(),
+      onSimToSeasonEnd: vi.fn(),
       onStandings: vi.fn(),
       onMenu: vi.fn(),
       onNextSeason: vi.fn(),
@@ -122,6 +126,8 @@ describe('Calendar', () => {
 
     expect(button).toHaveProperty('disabled', true);
     expect(callbacks.onNextRace).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Sim to season end' }));
+    expect(callbacks.onSimToSeasonEnd).not.toHaveBeenCalled();
   });
 
   it('disables Next season while busy', () => {
@@ -134,6 +140,7 @@ describe('Calendar', () => {
         rounds={complete}
         busy
         onNextRace={vi.fn()}
+        onSimToSeasonEnd={vi.fn()}
         onStandings={vi.fn()}
         onMenu={vi.fn()}
         onNextSeason={onNextSeason}
