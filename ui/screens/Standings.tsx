@@ -1,20 +1,78 @@
 import { Screen } from '../components/Screen';
+import table from '../components/Table.module.css';
+import type { StandingRow, StandingsView } from '../standingsView';
 
 interface StandingsProps {
+  readonly standings: StandingsView;
   readonly onCalendar: () => void;
+  /** Offered once the season is complete. */
+  readonly onNewGame: () => void;
 }
 
-export function Standings({ onCalendar }: StandingsProps) {
+function StandingsTable({
+  caption,
+  rows,
+  withTeam,
+}: {
+  caption: string;
+  rows: readonly StandingRow[];
+  withTeam: boolean;
+}) {
+  return (
+    <table className={table.table}>
+      <caption>{caption}</caption>
+      <thead>
+        <tr>
+          <th scope="col">Pos</th>
+          <th scope="col">{withTeam ? 'Driver' : 'Team'}</th>
+          {withTeam && <th scope="col">Team</th>}
+          <th scope="col">Wins</th>
+          <th scope="col">Pts</th>
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row) => (
+          <tr key={row.id} className={row.isPlayer ? table.highlight : undefined}>
+            <td>{row.position}</td>
+            <td>{row.name}</td>
+            {withTeam && <td>{row.teamName}</td>}
+            <td>{row.wins}</td>
+            <td>{row.points}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+export function Standings({ standings, onCalendar, onNewGame }: StandingsProps) {
+  const { drivers, constructors, complete } = standings;
+  const [champion] = drivers;
+  const [constructorsChampion] = constructors;
   return (
     <Screen
-      title="Standings"
+      title={complete ? 'Final standings' : 'Standings'}
       actions={
-        <button type="button" onClick={onCalendar}>
-          Calendar
-        </button>
+        <>
+          <button type="button" onClick={onCalendar}>
+            Calendar
+          </button>
+          {complete && (
+            <button type="button" onClick={onNewGame}>
+              New game
+            </button>
+          )}
+        </>
       }
     >
-      <p>Standings are not built yet.</p>
+      {complete && champion && constructorsChampion && (
+        <p>
+          Champion: <strong>{champion.name}</strong>. Constructors' champion:{' '}
+          <strong>{constructorsChampion.name}</strong>.
+        </p>
+      )}
+      <StandingsTable caption="Drivers" rows={drivers} withTeam />
+      <StandingsTable caption="Constructors" rows={constructors} withTeam={false} />
     </Screen>
   );
 }

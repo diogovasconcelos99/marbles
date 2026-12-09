@@ -1,6 +1,6 @@
 import { Screen } from '../components/Screen';
 import type { RaceResultView } from '../raceResultView';
-import styles from './RaceResult.module.css';
+import table from '../components/Table.module.css';
 
 interface RaceResultProps {
   readonly race: RaceResultView;
@@ -26,7 +26,7 @@ export function RaceResult({ race, onCalendar, onStandings }: RaceResultProps) {
       <p>
         Round {race.round} of {race.rounds}
       </p>
-      <table className={styles.table}>
+      <table className={table.table}>
         <thead>
           <tr>
             <th scope="col">Pos</th>
@@ -37,7 +37,7 @@ export function RaceResult({ race, onCalendar, onStandings }: RaceResultProps) {
         </thead>
         <tbody>
           {race.rows.map((row) => (
-            <tr key={row.driverId} className={row.isPlayer ? styles.player : undefined}>
+            <tr key={row.driverId} className={row.isPlayer ? table.highlight : undefined}>
               <td>{row.position ?? 'DNF'}</td>
               <td>{row.driverName}</td>
               <td>{row.teamName}</td>

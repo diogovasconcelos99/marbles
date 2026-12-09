@@ -1,10 +1,11 @@
 import type { Career } from '../engine';
+import { namesOf } from './names';
 
-/** Names of the player's driver and team. The career schema guarantees that both exist. */
-export function playerSeat({ playerDriverId, world, season }: Career) {
-  const teamId = season.entries.find((entry) => entry.driverId === playerDriverId)?.teamId;
+/** Names of the player's driver and team. */
+export function playerSeat(career: Career) {
+  const names = namesOf(career);
   return {
-    driverName: world.drivers.find((driver) => driver.id === playerDriverId)?.name ?? '',
-    teamName: world.teams.find((team) => team.id === teamId)?.name ?? '',
+    driverName: names.driver(career.playerDriverId),
+    teamName: names.teamOfDriver(career.playerDriverId),
   };
 }
