@@ -1,15 +1,34 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { Calendar, type NextRace } from './Calendar';
+import type { CalendarRound } from '../calendarView';
+import { Calendar } from './Calendar';
 
 afterEach(cleanup);
 
-const setup = (nextRace: NextRace | null = { circuitName: 'Test Ring', round: 3, rounds: 20 }) => {
-  const callbacks = { onNextRace: vi.fn(), onStandings: vi.fn(), onMenu: vi.fn() };
-  render(<Calendar driverName="Ana" teamName="Alpha" nextRace={nextRace} {...callbacks} />);
+const midSeason: CalendarRound[] = [
+  { round: 1, circuitName: 'Alpha Ring', status: 'done', winnerName: 'Ana', playerFinish: 'P4' },
+  { round: 2, circuitName: 'Beta Park', status: 'done', winnerName: 'Bruno', playerFinish: 'DNF' },
+  { round: 3, circuitName: 'Gamma Bay', status: 'next', winnerName: null, playerFinish: null },
+  { round: 4, circuitName: 'Delta Hill', status: 'upcoming', winnerName: null, playerFinish: null },
+];
+const complete = midSeason.map((r) => ({ ...r, status: 'done' as const }));
+
+const setup = (rounds = midSeason) => {
+  const callbacks = {
+    onNextRace: vi.fn(),
+    onStandings: vi.fn(),
+    onMenu: vi.fn(),
+    onNewGame: vi.fn(),
+  };
+  render(<Calendar driverName="Ana" teamName="Alpha" rounds={rounds} {...callbacks} />);
   return callbacks;
 };
+
+const cells = (circuit: string) =>
+  within(screen.getByRole('row', { name: new RegExp(circuit) }))
+    .getAllByRole('cell')
+    .map((cell) => cell.textContent);
 
 describe('Calendar', () => {
   it.each([
@@ -29,13 +48,24 @@ describe('Calendar', () => {
   it('names the next race', () => {
     setup();
 
-    expect(screen.getByText('Next: Test Ring, round 3 of 20')).toBeTruthy();
+    expect(screen.getByText('Next: Gamma Bay, round 3 of 4')).toBeTruthy();
   });
 
-  it('offers no Next race once the season is complete', () => {
-    setup(null);
+  it('shows every round with its winner and the player finish', () => {
+    setup();
+
+    expect(cells('Alpha Ring')).toEqual(['1', 'Alpha Ring', 'Ana', 'P4']);
+    expect(cells('Beta Park')).toEqual(['2', 'Beta Park', 'Bruno', 'DNF']);
+    expect(cells('Gamma Bay')).toEqual(['3', 'Gamma Bay', 'Next', '']);
+    expect(cells('Delta Hill')).toEqual(['4', 'Delta Hill', '', '']);
+  });
+
+  it('offers New game instead of Next race once the season is complete', () => {
+    const { onNewGame } = setup(complete);
 
     expect(screen.queryByRole('button', { name: 'Next race' })).toBeNull();
     expect(screen.getByText('The season is complete.')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'New game' }));
+    expect(onNewGame).toHaveBeenCalledOnce();
   });
 });

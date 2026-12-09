@@ -49,7 +49,7 @@ Each milestone ends with something playable or testable, and each one adds a lay
 
 **Goal:** the first UI, and a full season you can play in the browser.
 
-- [ ] Screens: main menu, choose driver, calendar, race result, standings
+- [x] Screens: main menu, choose driver, calendar, race result, standings
 - [x] "Next race" loop, with the UI as a pure view of a single state store
 - [ ] Save/load via IndexedDB, with a `schemaVersion` field
 - [ ] Basic error handling for corrupted or outdated saves

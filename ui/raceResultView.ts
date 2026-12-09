@@ -1,4 +1,5 @@
 import type { Career } from '../engine';
+import { namesOf } from './names';
 
 export interface ResultRow {
   /** Null for a car that did not finish. */
@@ -24,22 +25,21 @@ export function latestRaceResult({ playerDriverId, world, season }: Career): Rac
   const result = season.results.at(-1);
   if (!result) return null;
 
-  const nameOf = (items: readonly { id: string; name: string }[], id: string) =>
-    items.find((item) => item.id === id)?.name ?? id;
+  const names = namesOf({ world, season });
   const row = (
     entry: { driverId: string; teamId: string },
     position: number | null,
   ): ResultRow => ({
     position,
     driverId: entry.driverId,
-    driverName: nameOf(world.drivers, entry.driverId),
-    teamName: nameOf(world.teams, entry.teamId),
+    driverName: names.driver(entry.driverId),
+    teamName: names.team(entry.teamId),
     points: position === null ? 0 : (world.points.race[position - 1] ?? 0),
     isPlayer: entry.driverId === playerDriverId,
   });
 
   return {
-    circuitName: nameOf(world.circuits, result.circuitId),
+    circuitName: names.circuit(result.circuitId),
     round: season.results.length,
     rounds: season.calendar.length,
     rows: [

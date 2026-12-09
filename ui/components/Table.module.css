@@ -1,6 +1,14 @@
 .table {
   width: 100%;
   border-collapse: collapse;
+  margin-bottom: 2rem;
+}
+
+.table caption {
+  text-align: left;
+  font-weight: 600;
+  font-size: 1.25rem;
+  padding-bottom: 0.5rem;
 }
 
 .table th,
@@ -20,7 +28,7 @@
   background: #1c1f24;
 }
 
-.player td {
+.highlight td {
   background: #2c3e5c;
   font-weight: 600;
 }

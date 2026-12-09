@@ -1,31 +1,29 @@
+import type { CalendarRound } from '../calendarView';
 import { Screen } from '../components/Screen';
-
-export interface NextRace {
-  readonly circuitName: string;
-  /** 1-based. */
-  readonly round: number;
-  readonly rounds: number;
-}
+import table from '../components/Table.module.css';
 
 interface CalendarProps {
   /** Who the player races as. */
   readonly driverName: string;
   readonly teamName: string;
-  /** Null when the season is complete: Next race is then not offered. */
-  readonly nextRace: NextRace | null;
+  readonly rounds: readonly CalendarRound[];
   readonly onNextRace: () => void;
   readonly onStandings: () => void;
   readonly onMenu: () => void;
+  /** Offered instead of Next race once every round is run. */
+  readonly onNewGame: () => void;
 }
 
 export function Calendar({
   driverName,
   teamName,
-  nextRace,
+  rounds,
   onNextRace,
   onStandings,
   onMenu,
+  onNewGame,
 }: CalendarProps) {
+  const next = rounds.find((r) => r.status === 'next');
   return (
     <Screen
       title="Calendar"
@@ -37,9 +35,13 @@ export function Calendar({
           <button type="button" onClick={onStandings}>
             Standings
           </button>
-          {nextRace && (
+          {next ? (
             <button type="button" onClick={onNextRace}>
               Next race
+            </button>
+          ) : (
+            <button type="button" onClick={onNewGame}>
+              New game
             </button>
           )}
         </>
@@ -49,10 +51,30 @@ export function Calendar({
         Racing as {driverName} for {teamName}.
       </p>
       <p>
-        {nextRace
-          ? `Next: ${nextRace.circuitName}, round ${nextRace.round} of ${nextRace.rounds}`
+        {next
+          ? `Next: ${next.circuitName}, round ${next.round} of ${rounds.length}`
           : 'The season is complete.'}
       </p>
+      <table className={table.table}>
+        <thead>
+          <tr>
+            <th scope="col">Rd</th>
+            <th scope="col">Circuit</th>
+            <th scope="col">Winner</th>
+            <th scope="col">You</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rounds.map((r) => (
+            <tr key={r.round} className={r.status === 'next' ? table.highlight : undefined}>
+              <td>{r.round}</td>
+              <td>{r.circuitName}</td>
+              <td>{r.winnerName ?? (r.status === 'next' ? 'Next' : '')}</td>
+              <td>{r.playerFinish ?? ''}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </Screen>
   );
 }

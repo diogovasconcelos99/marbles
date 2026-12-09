@@ -1,32 +1,22 @@
 import { useState } from 'react';
-import { loadSeedWorld, type Career } from '../engine';
+import { loadSeedWorld } from '../engine';
+import { calendarView } from './calendarView';
 import { teamOptions } from './driverOptions';
 import type { GameStore } from './gameStore';
 import { playerSeat } from './playerSeat';
 import { latestRaceResult } from './raceResultView';
-import { Calendar, type NextRace } from './screens/Calendar';
+import { Calendar } from './screens/Calendar';
 import { ChooseDriver } from './screens/ChooseDriver';
 import { MainMenu } from './screens/MainMenu';
 import { RaceResult } from './screens/RaceResult';
 import { Standings } from './screens/Standings';
+import { standingsView } from './standingsView';
 import { useGameState } from './useGameState';
 
 type ScreenName = 'menu' | 'choose-driver' | 'calendar' | 'race-result' | 'standings';
 
 // The grid offered on Choose driver. An existing career uses its own copy of the world instead.
 const teams = teamOptions(loadSeedWorld());
-
-function nextRaceOf({ world, season }: Career): NextRace | null {
-  const round = season.results.length;
-  const circuitId = season.calendar[round];
-  if (circuitId === undefined) return null;
-  const circuit = world.circuits.find((c) => c.id === circuitId);
-  return {
-    circuitName: circuit?.name ?? circuitId,
-    round: round + 1,
-    rounds: season.calendar.length,
-  };
-}
 
 interface AppProps {
   readonly store: GameStore;
@@ -62,10 +52,11 @@ export function App({ store }: AppProps) {
       return (
         <Calendar
           {...playerSeat(career)}
-          nextRace={nextRaceOf(career)}
+          rounds={calendarView(career)}
           onNextRace={nextRace}
           onStandings={show('standings')}
           onMenu={show('menu')}
+          onNewGame={show('choose-driver')}
         />
       );
     case 'race-result': {
@@ -76,6 +67,13 @@ export function App({ store }: AppProps) {
       );
     }
     case 'standings':
-      return <Standings onCalendar={show('calendar')} />;
+      if (!career) return null;
+      return (
+        <Standings
+          standings={standingsView(career)}
+          onCalendar={show('calendar')}
+          onNewGame={show('choose-driver')}
+        />
+      );
   }
 }
