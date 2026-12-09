@@ -86,7 +86,7 @@ Each milestone ends with something playable or testable, and each one adds a lay
 - [ ] AI strategies (e.g. one-stop vs. two-stop, matched to the circuit)
 - [ ] Quick-sim path that skips the decisions, producing the same `RaceResult` shape
 - [ ] Race UI for the decision points
-- [ ] Saving and resuming in the middle of a race
+- [ ] Saving and resuming in the middle of a race: the save stores the race seed plus the decisions made so far, and loading replays them to return to the same decision point (no restarting a race to try another strategy)
 
 **Done when:** the player's strategy calls visibly change race outcomes, the same seed and strategy give identical results, and a race can be skipped with a quick sim.
 
