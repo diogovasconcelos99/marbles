@@ -61,6 +61,10 @@ export function App({ store }: AppProps) {
       void store.nextRace();
       setScreen('race-result');
     };
+    const simToSeasonEnd = () => {
+      void store.simToSeasonEnd();
+      setScreen('standings');
+    };
     const nextSeason = () => {
       void store.nextSeason();
       setScreen('calendar');
@@ -98,6 +102,7 @@ export function App({ store }: AppProps) {
             rounds={calendarView(career)}
             busy={saving}
             onNextRace={nextRace}
+            onSimToSeasonEnd={simToSeasonEnd}
             onStandings={show('standings')}
             onMenu={show('menu')}
             onNextSeason={nextSeason}

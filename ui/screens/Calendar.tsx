@@ -8,9 +8,11 @@ interface CalendarProps {
   readonly driverName: string;
   readonly teamName: string;
   readonly rounds: readonly CalendarRound[];
-  /** Next race and Next season are disabled while true, for example while the last race is being saved. */
+  /** Next race, Sim to season end and Next season are disabled while true, for example while the last race is being saved. */
   readonly busy?: boolean;
   readonly onNextRace: () => void;
+  /** Runs every remaining race at once. Offered alongside Next race. */
+  readonly onSimToSeasonEnd: () => void;
   readonly onStandings: () => void;
   readonly onMenu: () => void;
   /** Offered instead of Next race once every round is run. */
@@ -24,6 +26,7 @@ export function Calendar({
   rounds,
   busy = false,
   onNextRace,
+  onSimToSeasonEnd,
   onStandings,
   onMenu,
   onNextSeason,
@@ -41,9 +44,14 @@ export function Calendar({
             Standings
           </button>
           {next ? (
-            <button type="button" onClick={onNextRace} disabled={busy}>
-              Next race
-            </button>
+            <>
+              <button type="button" onClick={onSimToSeasonEnd} disabled={busy}>
+                Sim to season end
+              </button>
+              <button type="button" onClick={onNextRace} disabled={busy}>
+                Next race
+              </button>
+            </>
           ) : (
             <button type="button" onClick={onNextSeason} disabled={busy}>
               Next season

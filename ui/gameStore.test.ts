@@ -184,6 +184,35 @@ describe('actions', () => {
     expect(store.getState()).toBe(finished);
   });
 
+  it('sims to the end of the season with one save, as if each race had been run', async () => {
+    const stepped = await loaded();
+    await stepped.store.startCareer('oscar-piastri');
+    await stepped.store.nextRace();
+    for (let i = 1; i < world.circuits.length; i++) await stepped.store.nextRace();
+
+    const { store, slot } = await loaded();
+    await store.startCareer('oscar-piastri');
+    await store.nextRace();
+    const writes = slot.writes;
+    await store.simToSeasonEnd();
+
+    expect(slot.writes).toBe(writes + 1);
+    expect(game(store)).toEqual(game(stepped.store));
+    expect(deserializeGameState(slot.peek() ?? '')).toEqual(game(store));
+  });
+
+  it('refuses to sim without a career or past the end of the season', async () => {
+    const { store } = await loaded();
+    expect(() => store.simToSeasonEnd()).toThrow(RangeError);
+
+    await store.startCareer('oscar-piastri');
+    await store.simToSeasonEnd();
+    const finished = store.getState();
+
+    expect(() => store.simToSeasonEnd()).toThrow(RangeError);
+    expect(store.getState()).toBe(finished);
+  });
+
   it('starts the next season once the current one is complete, and saves it', async () => {
     const { store, slot } = await loaded();
     await store.startCareer('oscar-piastri');

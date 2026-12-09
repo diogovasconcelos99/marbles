@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   advanceRace,
+  advanceToSeasonEnd,
   createGameState,
   deserializeGameState,
   serializeGameState,
@@ -112,6 +113,20 @@ describe('career', () => {
     ],
   ])('rejects a save with %s', (_label, data, message) => {
     expect(() => reload(data)).toThrow(message);
+  });
+});
+
+describe('sim to season end', () => {
+  it('gives exactly the same result as running each race in turn', () => {
+    const midSeason = advanceRace(advanceRace(start(4)));
+
+    expect(advanceToSeasonEnd(midSeason)).toEqual(finishSeason(midSeason));
+    expect(advanceToSeasonEnd(start(4)).career?.season.results).toHaveLength(world.circuits.length);
+  });
+
+  it('refuses without a career or once the season is complete', () => {
+    expect(() => advanceToSeasonEnd(createGameState(1))).toThrow(RangeError);
+    expect(() => advanceToSeasonEnd(finishSeason(start(4)))).toThrow(RangeError);
   });
 });
 
