@@ -51,8 +51,8 @@ Each milestone ends with something playable or testable, and each one adds a lay
 
 - [x] Screens: main menu, choose driver, calendar, race result, standings
 - [x] "Next race" loop, with the UI as a pure view of a single state store
-- [ ] Save/load via IndexedDB, with a `schemaVersion` field
-- [ ] Basic error handling for corrupted or outdated saves
+- [x] Save/load via IndexedDB, with a `schemaVersion` field
+- [x] Basic error handling for corrupted or outdated saves
 
 **Done when:** you can play a full season, close the tab, and resume exactly where you left off.
 

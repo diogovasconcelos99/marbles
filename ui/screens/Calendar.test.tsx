@@ -68,4 +68,20 @@ describe('Calendar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'New game' }));
     expect(onNewGame).toHaveBeenCalledOnce();
   });
+
+  it('disables Next race while busy', () => {
+    const callbacks = {
+      onNextRace: vi.fn(),
+      onStandings: vi.fn(),
+      onMenu: vi.fn(),
+      onNewGame: vi.fn(),
+    };
+    render(<Calendar driverName="Ana" teamName="Alpha" rounds={midSeason} busy {...callbacks} />);
+    const button = screen.getByRole('button', { name: 'Next race' });
+
+    fireEvent.click(button);
+
+    expect(button).toHaveProperty('disabled', true);
+    expect(callbacks.onNextRace).not.toHaveBeenCalled();
+  });
 });

@@ -4,7 +4,7 @@
 
 A free, open-source, browser-based motorsport career simulator. Start at the bottom of the grid, negotiate contracts, survive the driver market, and build a legacy one season at a time.
 
-> **Status:** early development. The simulation engine works; the UI for a playable season is being built.
+> **Status:** early development. You can play a full season in the browser, as any driver on the 2026 grid. The career loop comes next.
 
 ## Features (planned)
 
