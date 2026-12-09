@@ -1,12 +1,14 @@
 import { z } from 'zod';
-import circuits from './data/circuits.json';
 import { seasonSchema } from './domain';
 import { createRng, isUint32 } from './rng';
 import { createSeason, runNextRace } from './season';
 import { worldSchema, type World } from './world';
 
-/** Bump on every breaking change to the state shape, and ship a migration with it. */
-export const SCHEMA_VERSION = 4;
+/**
+ * Stays at 1 during early development: a save with an older shape is rejected, not migrated.
+ * Once saves need to survive changes, bump this on every breaking change and add a migration.
+ */
+export const SCHEMA_VERSION = 1;
 
 const uint32 = z.number().refine(isUint32, 'Expected an unsigned 32-bit integer');
 const base = { seed: uint32, rng: z.strictObject({ state: uint32 }) };
@@ -53,59 +55,6 @@ export const gameStateSchema = z.strictObject({
 export type Career = z.infer<typeof careerSchema>;
 export type GameState = Readonly<z.infer<typeof gameStateSchema>>;
 
-/**
- * Older shapes that can be upgraded to version 3. Version 1 had no season. A version 2 state with
- * a season records neither the player nor the data it used, so only one without a season qualifies.
- */
-const beforeV3Schema = z.union([
-  z.strictObject({ schemaVersion: z.literal(1), ...base }),
-  z.strictObject({ schemaVersion: z.literal(2), ...base, season: z.null() }),
-]);
-
-/** Version 3 circuits had no country. Only what the upgrade touches is checked here. */
-const v3Schema = z.looseObject({
-  schemaVersion: z.literal(3),
-  career: z
-    .looseObject({
-      world: z.looseObject({ circuits: z.array(z.looseObject({ id: z.string() })) }),
-    })
-    .nullable(),
-});
-
-/** Countries of the seed circuits, the only ones a version 3 save can contain. */
-const seedCountries = new Map(circuits.map(({ id, country }) => [id, country]));
-
-/** Upgrades one version at a time. Anything else is returned as is, for validation to reject. */
-function migrate(data: unknown): unknown {
-  let current = data;
-
-  const beforeV3 = beforeV3Schema.safeParse(current);
-  if (beforeV3.success) {
-    const { seed, rng } = beforeV3.data;
-    current = { schemaVersion: 3, seed, rng, career: null };
-  }
-
-  const v3 = v3Schema.safeParse(current);
-  if (v3.success) {
-    const { career } = v3.data;
-    current = {
-      ...v3.data,
-      schemaVersion: 4,
-      // Names stay as saved: a career keeps the data it started with. An unknown circuit gets no
-      // country, so validation rejects it.
-      career: career && {
-        ...career,
-        world: {
-          ...career.world,
-          circuits: career.world.circuits.map((c) => ({ ...c, country: seedCountries.get(c.id) })),
-        },
-      },
-    };
-  }
-
-  return current;
-}
-
 export function createGameState(seed: number): GameState {
   return { schemaVersion: SCHEMA_VERSION, seed, rng: createRng(seed), career: null };
 }
@@ -135,7 +84,7 @@ export function serializeGameState(state: GameState): string {
   return JSON.stringify(state);
 }
 
-/** Migrates old saves. Throws on malformed JSON, an unknown version or an invalid shape. */
+/** Throws on malformed JSON, another schema version or an invalid shape. */
 export function deserializeGameState(json: string): GameState {
-  return gameStateSchema.parse(migrate(JSON.parse(json)));
+  return gameStateSchema.parse(JSON.parse(json));
 }
