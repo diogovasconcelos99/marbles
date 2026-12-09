@@ -1,76 +1,195 @@
-import { describe, expect, it, vi } from 'vitest';
-import { loadSeedWorld } from '../engine';
-import { createGameStore } from './gameStore';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { deserializeGameState, loadSeedWorld } from '../engine';
+import { createGameStore, type GameStore } from './gameStore';
+import { memorySaveSlot } from './memorySaveSlot';
 
 const world = loadSeedWorld();
-const newStore = () => createGameStore(world, () => 42);
 
-describe('gameStore', () => {
-  it('starts with no game', () => {
-    expect(newStore().getState()).toBeNull();
+beforeEach(() => {
+  vi.spyOn(console, 'error').mockImplementation(() => undefined);
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+});
+
+async function loaded(slot = memorySaveSlot()) {
+  const store = createGameStore(world, () => 42, slot);
+  await store.load();
+  return { store, slot };
+}
+
+const game = (store: GameStore) => {
+  const state = store.getState();
+  if (state.status !== 'ready') throw new Error(`Expected ready, got ${state.status}`);
+  return state.game;
+};
+
+describe('loading', () => {
+  it('starts out loading', () => {
+    expect(createGameStore(world, () => 1, memorySaveSlot()).getState()).toEqual({
+      status: 'loading',
+    });
   });
 
-  it('starts a career as the chosen driver, before any race', () => {
-    const store = newStore();
+  it('is ready with no game when nothing is saved', async () => {
+    const { store } = await loaded();
 
-    store.startCareer('oscar-piastri');
-
-    expect(store.getState()?.career?.playerDriverId).toBe('oscar-piastri');
-    expect(store.getState()?.career?.season.results).toEqual([]);
+    expect(store.getState()).toEqual({
+      status: 'ready',
+      game: null,
+      saving: false,
+      saveFailed: false,
+    });
   });
 
-  it('adds one result per race', () => {
-    const store = newStore();
-    store.startCareer('oscar-piastri');
+  it('resumes a saved game exactly where it was left', async () => {
+    const first = await loaded();
+    await first.store.startCareer('oscar-piastri');
+    await first.store.nextRace();
 
-    store.nextRace();
-    store.nextRace();
+    const { store } = await loaded(memorySaveSlot(first.slot.peek()));
 
-    expect(store.getState()?.career?.season.results).toHaveLength(2);
+    expect(game(store)).toEqual(game(first.store));
   });
 
-  it('plays out the same for the same seed', () => {
-    const play = () => {
-      const store = newStore();
-      store.startCareer('oscar-piastri');
-      store.nextRace();
-      return store.getState();
-    };
+  it.each([
+    ['malformed JSON', '{', 'The saved game is damaged.'],
+    ['an unknown schema version', '{"schemaVersion":99}', 'incompatible version'],
+  ])('reports %s as broken, keeping the save', async (_label, json, reason) => {
+    const { store, slot } = await loaded(memorySaveSlot(json));
 
-    expect(play()).toEqual(play());
+    expect(store.getState()).toMatchObject({ status: 'broken' });
+    expect(store.getState()).toHaveProperty('reason', expect.stringContaining(reason));
+    expect(slot.peek()).toBe(json);
   });
 
-  it('notifies subscribers on every change, and stops after unsubscribing', () => {
-    const store = newStore();
+  it('plays on without a game when storage cannot be read', async () => {
+    const slot = memorySaveSlot();
+    slot.failing = true;
+
+    const { store } = await loaded(slot);
+
+    expect(store.getState()).toMatchObject({ status: 'ready', game: null, saveFailed: true });
+  });
+});
+
+describe('saving', () => {
+  it('saves right after the driver is chosen', async () => {
+    const { store, slot } = await loaded();
+
+    await store.startCareer('oscar-piastri');
+
+    expect(slot.writes).toBe(1);
+    expect(deserializeGameState(slot.peek() ?? '')).toEqual(game(store));
+  });
+
+  it('saves after every race', async () => {
+    const { store, slot } = await loaded();
+    await store.startCareer('oscar-piastri');
+
+    await store.nextRace();
+    await store.nextRace();
+
+    expect(slot.writes).toBe(3);
+    expect(deserializeGameState(slot.peek() ?? '')).toEqual(game(store));
+  });
+
+  it('shows the race at once, and refuses another until the save finishes', async () => {
+    const { store } = await loaded();
+    await store.startCareer('oscar-piastri');
+
+    const pending = store.nextRace();
+
+    expect(store.getState()).toMatchObject({ status: 'ready', saving: true });
+    expect(game(store)?.career?.season.results).toHaveLength(1);
+    expect(() => store.nextRace()).toThrow(RangeError);
+    await pending;
+    expect(store.getState()).toMatchObject({ saving: false, saveFailed: false });
+  });
+
+  it('keeps the game playable when a save fails, and clears the warning after a good save', async () => {
+    const { store, slot } = await loaded();
+    await store.startCareer('oscar-piastri');
+
+    slot.failing = true;
+    await store.nextRace();
+    expect(store.getState()).toMatchObject({ saveFailed: true });
+    expect(game(store)?.career?.season.results).toHaveLength(1);
+
+    slot.failing = false;
+    await store.nextRace();
+    expect(store.getState()).toMatchObject({ saveFailed: false });
+  });
+
+  it('notifies subscribers on every change, and stops after unsubscribing', async () => {
+    const { store } = await loaded();
     const listener = vi.fn();
     const unsubscribe = store.subscribe(listener);
 
-    store.startCareer('oscar-piastri');
-    store.nextRace();
+    await store.startCareer('oscar-piastri');
     unsubscribe();
-    store.nextRace();
+    await store.nextRace();
 
+    // Once when the game changes, once when its save finishes.
     expect(listener).toHaveBeenCalledTimes(2);
   });
+});
 
-  it('keeps the same state object between changes', () => {
-    const store = newStore();
-    store.startCareer('oscar-piastri');
+describe('actions', () => {
+  it('starts a career as the chosen driver, before any race', async () => {
+    const { store } = await loaded();
+
+    await store.startCareer('oscar-piastri');
+
+    expect(game(store)?.career?.playerDriverId).toBe('oscar-piastri');
+    expect(game(store)?.career?.season.results).toEqual([]);
+  });
+
+  it('plays out the same for the same seed', async () => {
+    const play = async () => {
+      const { store } = await loaded();
+      await store.startCareer('oscar-piastri');
+      await store.nextRace();
+      return game(store);
+    };
+
+    expect(await play()).toEqual(await play());
+  });
+
+  it('keeps the same state object between changes', async () => {
+    const { store } = await loaded();
 
     expect(store.getState()).toBe(store.getState());
   });
 
-  it('refuses to race without a career', () => {
-    expect(() => newStore().nextRace()).toThrow(RangeError);
+  it('refuses actions before loading finishes', () => {
+    const store = createGameStore(world, () => 1, memorySaveSlot());
+
+    expect(() => store.startCareer('oscar-piastri')).toThrow(RangeError);
   });
 
-  it('refuses to race past the end of the season, leaving the state as it was', () => {
-    const store = newStore();
-    store.startCareer('oscar-piastri');
-    for (let i = 0; i < world.circuits.length; i++) store.nextRace();
+  it('refuses to race without a career', async () => {
+    const { store } = await loaded();
+
+    expect(() => store.nextRace()).toThrow(RangeError);
+  });
+
+  it('refuses to race past the end of the season, leaving the state as it was', async () => {
+    const { store } = await loaded();
+    await store.startCareer('oscar-piastri');
+    for (let i = 0; i < world.circuits.length; i++) await store.nextRace();
     const finished = store.getState();
 
     expect(() => store.nextRace()).toThrow(RangeError);
     expect(store.getState()).toBe(finished);
+  });
+
+  it('deletes a broken save only when asked, leaving no game', async () => {
+    const { store, slot } = await loaded(memorySaveSlot('{'));
+
+    await store.deleteSave();
+
+    expect(slot.peek()).toBeNull();
+    expect(game(store)).toBeNull();
   });
 });

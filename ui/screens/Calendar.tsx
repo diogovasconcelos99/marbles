@@ -7,6 +7,8 @@ interface CalendarProps {
   readonly driverName: string;
   readonly teamName: string;
   readonly rounds: readonly CalendarRound[];
+  /** Next race is disabled while true, for example while the last race is being saved. */
+  readonly busy?: boolean;
   readonly onNextRace: () => void;
   readonly onStandings: () => void;
   readonly onMenu: () => void;
@@ -18,6 +20,7 @@ export function Calendar({
   driverName,
   teamName,
   rounds,
+  busy = false,
   onNextRace,
   onStandings,
   onMenu,
@@ -36,7 +39,7 @@ export function Calendar({
             Standings
           </button>
           {next ? (
-            <button type="button" onClick={onNextRace}>
+            <button type="button" onClick={onNextRace} disabled={busy}>
               Next race
             </button>
           ) : (
