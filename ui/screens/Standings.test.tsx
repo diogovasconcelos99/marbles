@@ -35,7 +35,7 @@ const standings: StandingsView = {
 };
 
 const setup = (view = standings) => {
-  const callbacks = { onCalendar: vi.fn(), onNewGame: vi.fn() };
+  const callbacks = { onCalendar: vi.fn(), onNextSeason: vi.fn() };
   render(<Standings standings={view} {...callbacks} />);
   return callbacks;
 };
@@ -64,23 +64,23 @@ describe('Standings', () => {
     ]);
   });
 
-  it('names no champion and offers no New game mid-season', () => {
+  it('names no champion and offers no Next season mid-season', () => {
     const { onCalendar } = setup();
 
     expect(screen.queryByText(/Champion/)).toBeNull();
-    expect(screen.queryByRole('button', { name: 'New game' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Next season' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Calendar' }));
     expect(onCalendar).toHaveBeenCalledOnce();
   });
 
-  it('names both champions and offers New game once the season is complete', () => {
-    const { onNewGame } = setup({ ...standings, complete: true });
+  it('names both champions and offers Next season once the season is complete', () => {
+    const { onNextSeason } = setup({ ...standings, complete: true });
 
     expect(screen.getByRole('heading', { name: 'Final standings' })).toBeTruthy();
     expect(screen.getByText(/^Champion:/).textContent).toBe(
       "Champion: Ana. Constructors' champion: Alpha.",
     );
-    fireEvent.click(screen.getByRole('button', { name: 'New game' }));
-    expect(onNewGame).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole('button', { name: 'Next season' }));
+    expect(onNextSeason).toHaveBeenCalledOnce();
   });
 });

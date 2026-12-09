@@ -6,7 +6,9 @@ interface StandingsProps {
   readonly standings: StandingsView;
   readonly onCalendar: () => void;
   /** Offered once the season is complete. */
-  readonly onNewGame: () => void;
+  readonly onNextSeason: () => void;
+  /** Next season is disabled while true, for example while the last race is being saved. */
+  readonly busy?: boolean;
 }
 
 function StandingsTable({
@@ -47,7 +49,7 @@ function StandingsTable({
   );
 }
 
-export function Standings({ standings, onCalendar, onNewGame }: StandingsProps) {
+export function Standings({ standings, onCalendar, onNextSeason, busy = false }: StandingsProps) {
   const { drivers, constructors, complete } = standings;
   const [champion] = drivers;
   const [constructorsChampion] = constructors;
@@ -60,8 +62,8 @@ export function Standings({ standings, onCalendar, onNewGame }: StandingsProps) 
             Calendar
           </button>
           {complete && (
-            <button type="button" onClick={onNewGame}>
-              New game
+            <button type="button" onClick={onNextSeason} disabled={busy}>
+              Next season
             </button>
           )}
         </>

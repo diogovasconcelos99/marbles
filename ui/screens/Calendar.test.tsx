@@ -47,9 +47,9 @@ const setup = (rounds = midSeason) => {
     onNextRace: vi.fn(),
     onStandings: vi.fn(),
     onMenu: vi.fn(),
-    onNewGame: vi.fn(),
+    onNextSeason: vi.fn(),
   };
-  render(<Calendar driverName="Ana" teamName="Alpha" rounds={rounds} {...callbacks} />);
+  render(<Calendar year={2027} driverName="Ana" teamName="Alpha" rounds={rounds} {...callbacks} />);
   return callbacks;
 };
 
@@ -73,9 +73,10 @@ describe('Calendar', () => {
     }
   });
 
-  it('names the next race', () => {
+  it('names the year and the next race', () => {
     setup();
 
+    expect(screen.getByRole('heading', { name: '2027 calendar' })).toBeTruthy();
     expect(screen.getByText('Next: Gamma Bay, Gabon, round 3 of 4')).toBeTruthy();
   });
 
@@ -89,13 +90,13 @@ describe('Calendar', () => {
     expect(cells('Delta Hill')).toEqual(['4', 'Delta HillDenmark', '', '']);
   });
 
-  it('offers New game instead of Next race once the season is complete', () => {
-    const { onNewGame } = setup(complete);
+  it('offers Next season instead of Next race once the season is complete', () => {
+    const { onNextSeason } = setup(complete);
 
     expect(screen.queryByRole('button', { name: 'Next race' })).toBeNull();
     expect(screen.getByText('The season is complete.')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'New game' }));
-    expect(onNewGame).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole('button', { name: 'Next season' }));
+    expect(onNextSeason).toHaveBeenCalledOnce();
   });
 
   it('disables Next race while busy', () => {
@@ -103,14 +104,44 @@ describe('Calendar', () => {
       onNextRace: vi.fn(),
       onStandings: vi.fn(),
       onMenu: vi.fn(),
-      onNewGame: vi.fn(),
+      onNextSeason: vi.fn(),
     };
-    render(<Calendar driverName="Ana" teamName="Alpha" rounds={midSeason} busy {...callbacks} />);
+    render(
+      <Calendar
+        year={2027}
+        driverName="Ana"
+        teamName="Alpha"
+        rounds={midSeason}
+        busy
+        {...callbacks}
+      />,
+    );
     const button = screen.getByRole('button', { name: 'Next race' });
 
     fireEvent.click(button);
 
     expect(button).toHaveProperty('disabled', true);
     expect(callbacks.onNextRace).not.toHaveBeenCalled();
+  });
+
+  it('disables Next season while busy', () => {
+    const onNextSeason = vi.fn();
+    render(
+      <Calendar
+        year={2027}
+        driverName="Ana"
+        teamName="Alpha"
+        rounds={complete}
+        busy
+        onNextRace={vi.fn()}
+        onStandings={vi.fn()}
+        onMenu={vi.fn()}
+        onNextSeason={onNextSeason}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: 'Next season' }));
+
+    expect(onNextSeason).not.toHaveBeenCalled();
   });
 });

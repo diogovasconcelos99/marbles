@@ -1,8 +1,9 @@
 import { Screen } from '../components/Screen';
 
 interface ConfirmNewGameProps {
-  /** The season that would be replaced. */
+  /** The career that would be replaced, and where it stands. */
   readonly driverName: string;
+  readonly year: number;
   readonly racesRun: number;
   readonly rounds: number;
   readonly onConfirm: () => void;
@@ -11,6 +12,7 @@ interface ConfirmNewGameProps {
 
 export function ConfirmNewGame({
   driverName,
+  year,
   racesRun,
   rounds,
   onConfirm,
@@ -31,8 +33,8 @@ export function ConfirmNewGame({
       }
     >
       <p>
-        Your season as {driverName} is not finished ({racesRun} of {rounds} races run). Starting a
-        new game replaces it once you choose a driver.
+        Your career as {driverName} is in progress ({year} season, {racesRun} of {rounds} races
+        run). Starting a new game replaces it once you choose a driver.
       </p>
     </Screen>
   );

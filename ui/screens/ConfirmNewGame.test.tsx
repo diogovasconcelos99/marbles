@@ -7,16 +7,16 @@ afterEach(cleanup);
 
 const setup = () => {
   const callbacks = { onConfirm: vi.fn(), onCancel: vi.fn() };
-  render(<ConfirmNewGame driverName="Ana" racesRun={5} rounds={23} {...callbacks} />);
+  render(<ConfirmNewGame driverName="Ana" year={2028} racesRun={5} rounds={23} {...callbacks} />);
   return callbacks;
 };
 
 describe('ConfirmNewGame', () => {
-  it('describes the season that would be replaced', () => {
+  it('describes the career that would be replaced', () => {
     setup();
 
     expect(
-      screen.getByText(/Your season as Ana is not finished \(5 of 23 races run\)/),
+      screen.getByText(/Your career as Ana is in progress \(2028 season, 5 of 23 races run\)/),
     ).toBeTruthy();
   });
 

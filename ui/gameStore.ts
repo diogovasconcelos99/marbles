@@ -6,6 +6,7 @@ import {
   SEED_YEAR,
   serializeGameState,
   startCareer,
+  startNextSeason,
   type GameState,
   type World,
 } from '../engine';
@@ -43,6 +44,8 @@ export interface GameStore {
   startCareer(driverId: string): Promise<void>;
   /** Runs the next race and saves. Throws without a career, after the last race or while saving. */
   nextRace(): Promise<void>;
+  /** Starts the next season of the career and saves. Throws unless the current one is complete. */
+  nextSeason(): Promise<void>;
   /** Deletes the save, broken or not, leaving no game. */
   deleteSave(): Promise<void>;
 }
@@ -124,6 +127,14 @@ export function createGameStore(world: World, newSeed: () => number, slot: SaveS
         throw new RangeError('The season is already complete');
       }
       return commit(advanceRace(game));
+    },
+    nextSeason() {
+      const { game } = ready();
+      if (!game?.career) throw new RangeError('No career has been started');
+      if (!isSeasonComplete(game.career.season)) {
+        throw new RangeError('The season is not complete yet');
+      }
+      return commit(startNextSeason(game));
     },
     async deleteSave() {
       if (state.status === 'ready') ready();

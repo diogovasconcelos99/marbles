@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { seasonSchema } from './domain';
 import { createRng, isUint32 } from './rng';
-import { createSeason, runNextRace } from './season';
+import { createSeason, isSeasonComplete, runNextRace } from './season';
 import { worldSchema, type World } from './world';
 
 /**
@@ -22,9 +22,12 @@ const careerSchema = z
      * alter it. A breaking change to the world schema is therefore a breaking change to saves.
      */
     world: worldSchema,
+    /** The season being played. */
     season: seasonSchema,
+    /** Completed seasons before the current one, oldest first. */
+    history: z.array(seasonSchema).readonly(),
   })
-  .superRefine(({ playerDriverId, world, season }, ctx) => {
+  .superRefine(({ playerDriverId, world, season, history }, ctx) => {
     const report = (message: string, path: PropertyKey[]) =>
       ctx.addIssue({ code: 'custom', message, path });
 
@@ -42,6 +45,18 @@ const careerSchema = z
     if (!season.calendar.every((circuitId) => circuits.has(circuitId))) {
       report('The calendar has a circuit missing from its world', ['season', 'calendar']);
     }
+    history.forEach((past, index) => {
+      if (!isSeasonComplete(past)) {
+        report('A past season is not complete', ['history', index]);
+      }
+      if (past.year !== season.year - (history.length - index)) {
+        report('Past seasons must be consecutive years before the current one', [
+          'history',
+          index,
+          'year',
+        ]);
+      }
+    });
   })
   .readonly();
 
@@ -70,7 +85,7 @@ export function startCareer(
     throw new RangeError(`Driver is not on the grid: ${playerDriverId}`);
   }
   const { season, rng } = createSeason(world, year, state.rng);
-  return { ...state, career: { playerDriverId, world, season }, rng };
+  return { ...state, career: { playerDriverId, world, season, history: [] }, rng };
 }
 
 export function advanceRace(state: GameState): GameState {
@@ -78,6 +93,24 @@ export function advanceRace(state: GameState): GameState {
   const { career } = state;
   const { season, rng } = runNextRace(career.world, career.season, state.rng);
   return { ...state, career: { ...career, season }, rng };
+}
+
+/**
+ * Files the finished season under history and starts the next year with a fresh form roll. The
+ * grid and ratings carry over unchanged for now; ageing, the market and car development will
+ * change the career's world here, between seasons.
+ */
+export function startNextSeason(state: GameState): GameState {
+  if (!state.career) throw new RangeError('No career has been started');
+  const { career } = state;
+  if (!isSeasonComplete(career.season)) throw new RangeError('The season is not complete yet');
+
+  const { season, rng } = createSeason(career.world, career.season.year + 1, state.rng);
+  return {
+    ...state,
+    career: { ...career, season, history: [...career.history, career.season] },
+    rng,
+  };
 }
 
 export function serializeGameState(state: GameState): string {

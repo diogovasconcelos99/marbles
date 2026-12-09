@@ -6,14 +6,23 @@ import {
   serializeGameState,
   SCHEMA_VERSION,
   startCareer,
+  startNextSeason,
   type GameState,
 } from './gameState';
 import { nextFloat } from './rng';
+import { isSeasonComplete } from './season';
 import { loadSeedWorld } from './seed';
 
 const world = loadSeedWorld();
 const start = (seed: number) => startCareer(world, createGameState(seed), 'max-verstappen', 2026);
 const reload = (data: unknown) => deserializeGameState(JSON.stringify(data));
+
+/** Runs every remaining race of the current season. */
+const finishSeason = (state: GameState) => {
+  let next = state;
+  while (next.career && !isSeasonComplete(next.career.season)) next = advanceRace(next);
+  return next;
+};
 
 describe('GameState', () => {
   it('survives a round trip, including the PRNG position', () => {
@@ -100,6 +109,71 @@ describe('career', () => {
       'a circuit missing from the world',
       corrupt(({ world: w }) => ({ world: { ...w, circuits: w.circuits.slice(1) } })),
       'circuit missing from its world',
+    ],
+  ])('rejects a save with %s', (_label, data, message) => {
+    expect(() => reload(data)).toThrow(message);
+  });
+});
+
+describe('season rollover', () => {
+  const finished = finishSeason(start(5));
+  const next = startNextSeason(finished);
+
+  it('files the finished season under history and starts the next year unraced', () => {
+    expect(next.career?.history).toEqual([finished.career?.season]);
+    expect(next.career?.season.year).toBe(2027);
+    expect(next.career?.season.results).toEqual([]);
+  });
+
+  it('keeps the player, the world and the grid', () => {
+    expect(next.career?.playerDriverId).toBe('max-verstappen');
+    expect(next.career?.world).toBe(finished.career?.world);
+    expect(next.career?.season.entries).toEqual(finished.career?.season.entries);
+  });
+
+  it('rolls new form for the new season', () => {
+    expect(next.career?.season.form).not.toEqual(finished.career?.season.form);
+  });
+
+  it('chains ten seasons deterministically, through saves', () => {
+    const play = (viaSaves: boolean) => {
+      let state = start(9);
+      for (let year = 0; year < 10; year++) {
+        state = finishSeason(state);
+        if (viaSaves) state = deserializeGameState(serializeGameState(state));
+        if (year < 9) state = startNextSeason(state);
+      }
+      return state;
+    };
+
+    const career = play(false).career;
+    expect(career?.history.map((season) => season.year)).toEqual([
+      2026, 2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034,
+    ]);
+    expect(career?.season.year).toBe(2035);
+    expect(play(true)).toEqual(play(false));
+  });
+
+  it('refuses to start a new season before the current one is complete', () => {
+    expect(() => startNextSeason(advanceRace(start(5)))).toThrow(RangeError);
+    expect(() => startNextSeason(createGameState(1))).toThrow(RangeError);
+  });
+
+  const withHistory = (change: (career: NonNullable<GameState['career']>) => object) => {
+    if (!next.career) throw new Error('Expected a career');
+    return { ...next, career: { ...next.career, ...change(next.career) } };
+  };
+
+  it.each([
+    [
+      'an unfinished past season',
+      withHistory(({ history }) => ({ history: history.map((s) => ({ ...s, results: [] })) })),
+      'A past season is not complete',
+    ],
+    [
+      'a gap between past seasons and the current one',
+      withHistory(({ history }) => ({ history: history.map((s) => ({ ...s, year: 2020 })) })),
+      'consecutive years',
     ],
   ])('rejects a save with %s', (_label, data, message) => {
     expect(() => reload(data)).toThrow(message);
