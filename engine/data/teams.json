@@ -3,13 +3,13 @@
     "id": "mercedes",
     "name": "Mercedes",
     "carRating": 92,
-    "reliability": 0.93
+    "reliability": 0.92
   },
   {
     "id": "ferrari",
     "name": "Ferrari",
     "carRating": 90,
-    "reliability": 0.92
+    "reliability": 0.93
   },
   {
     "id": "red-bull",
