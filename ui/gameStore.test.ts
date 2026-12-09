@@ -184,6 +184,30 @@ describe('actions', () => {
     expect(store.getState()).toBe(finished);
   });
 
+  it('starts the next season once the current one is complete, and saves it', async () => {
+    const { store, slot } = await loaded();
+    await store.startCareer('oscar-piastri');
+    for (let i = 0; i < world.circuits.length; i++) await store.nextRace();
+
+    await store.nextSeason();
+
+    expect(game(store)?.career?.season).toMatchObject({ year: 2027, results: [] });
+    expect(game(store)?.career?.history).toHaveLength(1);
+    expect(deserializeGameState(slot.peek() ?? '')).toEqual(game(store));
+  });
+
+  it('refuses to start the next season mid-season, leaving the state as it was', async () => {
+    const { store } = await loaded();
+    expect(() => store.nextSeason()).toThrow(RangeError);
+
+    await store.startCareer('oscar-piastri');
+    await store.nextRace();
+    const midSeason = store.getState();
+
+    expect(() => store.nextSeason()).toThrow(RangeError);
+    expect(store.getState()).toBe(midSeason);
+  });
+
   it('deletes a broken save only when asked, leaving no game', async () => {
     const { store, slot } = await loaded(memorySaveSlot('{'));
 

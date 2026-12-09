@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { isSeasonComplete, loadSeedWorld } from '../engine';
+import { loadSeedWorld } from '../engine';
 import { calendarView } from './calendarView';
 import { SaveWarning } from './components/SaveWarning';
 import { teamOptions } from './driverOptions';
@@ -61,24 +61,27 @@ export function App({ store }: AppProps) {
       void store.nextRace();
       setScreen('race-result');
     };
-    // Only a season still in progress is worth confirming before it is replaced.
-    const unfinished = career && !isSeasonComplete(career.season) ? career : null;
+    const nextSeason = () => {
+      void store.nextSeason();
+      setScreen('calendar');
+    };
 
     switch (screen) {
       case 'menu':
         return (
           <MainMenu
-            onNewGame={show(unfinished ? 'confirm-new-game' : 'choose-driver')}
+            onNewGame={show(career ? 'confirm-new-game' : 'choose-driver')}
             onContinue={career ? show('calendar') : undefined}
           />
         );
       case 'confirm-new-game':
-        if (!unfinished) return null;
+        if (!career) return null;
         return (
           <ConfirmNewGame
-            driverName={playerSeat(unfinished).driverName}
-            racesRun={unfinished.season.results.length}
-            rounds={unfinished.season.calendar.length}
+            driverName={playerSeat(career).driverName}
+            year={career.season.year}
+            racesRun={career.season.results.length}
+            rounds={career.season.calendar.length}
             onConfirm={show('choose-driver')}
             onCancel={show('menu')}
           />
@@ -90,13 +93,14 @@ export function App({ store }: AppProps) {
         if (!career) return null;
         return (
           <Calendar
+            year={career.season.year}
             {...playerSeat(career)}
             rounds={calendarView(career)}
             busy={saving}
             onNextRace={nextRace}
             onStandings={show('standings')}
             onMenu={show('menu')}
-            onNewGame={show('choose-driver')}
+            onNextSeason={nextSeason}
           />
         );
       case 'race-result': {
@@ -111,8 +115,9 @@ export function App({ store }: AppProps) {
         return (
           <Standings
             standings={standingsView(career)}
+            busy={saving}
             onCalendar={show('calendar')}
-            onNewGame={show('choose-driver')}
+            onNextSeason={nextSeason}
           />
         );
     }

@@ -3,20 +3,22 @@ import { Screen } from '../components/Screen';
 import table from '../components/Table.module.css';
 
 interface CalendarProps {
+  readonly year: number;
   /** Who the player races as. */
   readonly driverName: string;
   readonly teamName: string;
   readonly rounds: readonly CalendarRound[];
-  /** Next race is disabled while true, for example while the last race is being saved. */
+  /** Next race and Next season are disabled while true, for example while the last race is being saved. */
   readonly busy?: boolean;
   readonly onNextRace: () => void;
   readonly onStandings: () => void;
   readonly onMenu: () => void;
   /** Offered instead of Next race once every round is run. */
-  readonly onNewGame: () => void;
+  readonly onNextSeason: () => void;
 }
 
 export function Calendar({
+  year,
   driverName,
   teamName,
   rounds,
@@ -24,12 +26,12 @@ export function Calendar({
   onNextRace,
   onStandings,
   onMenu,
-  onNewGame,
+  onNextSeason,
 }: CalendarProps) {
   const next = rounds.find((r) => r.status === 'next');
   return (
     <Screen
-      title="Calendar"
+      title={`${year} calendar`}
       actions={
         <>
           <button type="button" onClick={onMenu}>
@@ -43,8 +45,8 @@ export function Calendar({
               Next race
             </button>
           ) : (
-            <button type="button" onClick={onNewGame}>
-              New game
+            <button type="button" onClick={onNextSeason} disabled={busy}>
+              Next season
             </button>
           )}
         </>

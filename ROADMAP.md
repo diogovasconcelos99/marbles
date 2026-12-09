@@ -62,7 +62,7 @@ Each milestone ends with something playable or testable, and each one adds a lay
 
 **Goal:** seasons chain together into a coherent multi-year world.
 
-- [ ] End-of-season rollover
+- [x] End-of-season rollover
 - [ ] Driver ageing, progression and retirement
 - [ ] New rookies entering the world each year
 - [ ] Contract system: offers, negotiation, being dropped or signed
