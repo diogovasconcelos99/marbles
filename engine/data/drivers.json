@@ -2,22 +2,22 @@
   {
     "id": "george-russell",
     "name": "George Russell",
-    "skill": 89
+    "skill": 90
   },
   {
     "id": "kimi-antonelli",
     "name": "Kimi Antonelli",
-    "skill": 91
+    "skill": 92
   },
   {
     "id": "charles-leclerc",
     "name": "Charles Leclerc",
-    "skill": 90
+    "skill": 91
   },
   {
     "id": "lewis-hamilton",
     "name": "Lewis Hamilton",
-    "skill": 90
+    "skill": 91
   },
   {
     "id": "max-verstappen",
@@ -37,27 +37,27 @@
   {
     "id": "oscar-piastri",
     "name": "Oscar Piastri",
-    "skill": 88
+    "skill": 89
   },
   {
     "id": "liam-lawson",
     "name": "Liam Lawson",
-    "skill": 84
+    "skill": 85
   },
   {
     "id": "arvid-lindblad",
     "name": "Arvid Lindblad",
-    "skill": 79
+    "skill": 80
   },
   {
     "id": "pierre-gasly",
     "name": "Pierre Gasly",
-    "skill": 84
+    "skill": 85
   },
   {
     "id": "franco-colapinto",
     "name": "Franco Colapinto",
-    "skill": 80
+    "skill": 81
   },
   {
     "id": "esteban-ocon",
@@ -67,22 +67,22 @@
   {
     "id": "oliver-bearman",
     "name": "Oliver Bearman",
-    "skill": 81
+    "skill": 82
   },
   {
     "id": "nico-hulkenberg",
     "name": "Nico Hülkenberg",
-    "skill": 81
+    "skill": 83
   },
   {
     "id": "gabriel-bortoleto",
     "name": "Gabriel Bortoleto",
-    "skill": 80
+    "skill": 82
   },
   {
     "id": "alexander-albon",
     "name": "Alexander Albon",
-    "skill": 80
+    "skill": 81
   },
   {
     "id": "carlos-sainz",
@@ -92,17 +92,17 @@
   {
     "id": "fernando-alonso",
     "name": "Fernando Alonso",
-    "skill": 87
+    "skill": 88
   },
   {
     "id": "lance-stroll",
     "name": "Lance Stroll",
-    "skill": 76
+    "skill": 77
   },
   {
     "id": "sergio-perez",
     "name": "Sergio Pérez",
-    "skill": 79
+    "skill": 80
   },
   {
     "id": "valtteri-bottas",
