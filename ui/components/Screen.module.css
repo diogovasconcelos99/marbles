@@ -10,3 +10,8 @@
   gap: 0.75rem;
   margin-top: 2rem;
 }
+
+/* Focus moves here on each new screen. It is not a control, so it gets no focus ring. */
+.title:focus {
+  outline: none;
+}

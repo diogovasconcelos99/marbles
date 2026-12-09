@@ -24,6 +24,10 @@
   text-align: right;
 }
 
+.table .number {
+  text-align: right;
+}
+
 .table tbody tr:nth-child(odd) {
   background: #1c1f24;
 }

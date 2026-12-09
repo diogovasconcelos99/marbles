@@ -49,6 +49,25 @@ run `npx vitest run -u` and commit the updated snapshots.
 The engine may import only its own modules and `zod`, has no DOM types, and cannot use
 `Math.random` or the current time. ESLint and the TypeScript config enforce this.
 
+### How the UI works
+
+Data flows one way:
+
+1. **Engine** (`engine/`): pure functions that take a `GameState` and return the next one.
+2. **Store** (`ui/gameStore.ts`): holds the current state, runs player actions through the engine
+   and saves after each change through a `SaveSlot` (IndexedDB in the browser, in memory in tests).
+   It is plain TypeScript, so it is tested without React.
+3. **Views** (`ui/*View.ts`): plain functions that turn a career into what a screen shows, such as
+   `standingsView`. Logic lives here, not in components.
+4. **Screens** (`ui/screens/`): React components that render the data they are given and report
+   clicks through callbacks. `ui/App.tsx` connects them to the store and decides which screen is open.
+
+Component tests check this contract (what is shown, which callback fires), not looks.
+
+A save is the serialized `GameState`, including a copy of the world it started with. Changing the
+shape of `GameState` or of the world data needs a new `schemaVersion` and a migration in
+`engine/gameState.ts`.
+
 ## Roadmap
 
 See [ROADMAP.md](./ROADMAP.md).
