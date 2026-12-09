@@ -55,7 +55,7 @@ export function Calendar({
       </p>
       <p>
         {next
-          ? `Next: ${next.circuitName}, round ${next.round} of ${rounds.length}`
+          ? `Next: ${next.circuitName}, ${next.country}, round ${next.round} of ${rounds.length}`
           : 'The season is complete.'}
       </p>
       <table className={table.table}>
@@ -71,7 +71,10 @@ export function Calendar({
           {rounds.map((r) => (
             <tr key={r.round} className={r.status === 'next' ? table.highlight : undefined}>
               <td>{r.round}</td>
-              <td>{r.circuitName}</td>
+              <td>
+                {r.circuitName}
+                <span className={table.detail}>{r.country}</span>
+              </td>
               <td>{r.winnerName ?? (r.status === 'next' ? 'Next' : '')}</td>
               <td>{r.playerFinish ?? ''}</td>
             </tr>

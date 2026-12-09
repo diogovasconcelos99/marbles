@@ -1,7 +1,7 @@
 import { openDB } from 'idb';
 
 /**
- * Where the single saved game lives, as serialized JSON. Validation and migrations are the
+ * Where the single saved game lives, as serialized JSON. Validation is the
  * engine's job (`deserializeGameState`), so a slot only stores and returns text.
  */
 export interface SaveSlot {

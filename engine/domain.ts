@@ -23,7 +23,15 @@ export const teamSchema = z
   })
   .readonly();
 
-export const circuitSchema = z.strictObject({ id, name }).readonly();
+export const circuitSchema = z
+  .strictObject({
+    id,
+    /** The circuit's official name, such as Autodromo Nazionale Monza. */
+    name,
+    /** Where the circuit is, in English. Not always the country a race is named after. */
+    country: name,
+  })
+  .readonly();
 
 /** One car on the grid. */
 export const entrySchema = z.strictObject({ driverId: id, teamId: id }).readonly();

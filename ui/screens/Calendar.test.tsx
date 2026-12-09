@@ -7,10 +7,38 @@ import { Calendar } from './Calendar';
 afterEach(cleanup);
 
 const midSeason: CalendarRound[] = [
-  { round: 1, circuitName: 'Alpha Ring', status: 'done', winnerName: 'Ana', playerFinish: 'P4' },
-  { round: 2, circuitName: 'Beta Park', status: 'done', winnerName: 'Bruno', playerFinish: 'DNF' },
-  { round: 3, circuitName: 'Gamma Bay', status: 'next', winnerName: null, playerFinish: null },
-  { round: 4, circuitName: 'Delta Hill', status: 'upcoming', winnerName: null, playerFinish: null },
+  {
+    round: 1,
+    circuitName: 'Alpha Ring',
+    country: 'Aland',
+    status: 'done',
+    winnerName: 'Ana',
+    playerFinish: 'P4',
+  },
+  {
+    round: 2,
+    circuitName: 'Beta Park',
+    country: 'Bermuda',
+    status: 'done',
+    winnerName: 'Bruno',
+    playerFinish: 'DNF',
+  },
+  {
+    round: 3,
+    circuitName: 'Gamma Bay',
+    country: 'Gabon',
+    status: 'next',
+    winnerName: null,
+    playerFinish: null,
+  },
+  {
+    round: 4,
+    circuitName: 'Delta Hill',
+    country: 'Denmark',
+    status: 'upcoming',
+    winnerName: null,
+    playerFinish: null,
+  },
 ];
 const complete = midSeason.map((r) => ({ ...r, status: 'done' as const }));
 
@@ -48,16 +76,17 @@ describe('Calendar', () => {
   it('names the next race', () => {
     setup();
 
-    expect(screen.getByText('Next: Gamma Bay, round 3 of 4')).toBeTruthy();
+    expect(screen.getByText('Next: Gamma Bay, Gabon, round 3 of 4')).toBeTruthy();
   });
 
-  it('shows every round with its winner and the player finish', () => {
+  it('shows every round with its country, winner and the player finish', () => {
     setup();
 
-    expect(cells('Alpha Ring')).toEqual(['1', 'Alpha Ring', 'Ana', 'P4']);
-    expect(cells('Beta Park')).toEqual(['2', 'Beta Park', 'Bruno', 'DNF']);
-    expect(cells('Gamma Bay')).toEqual(['3', 'Gamma Bay', 'Next', '']);
-    expect(cells('Delta Hill')).toEqual(['4', 'Delta Hill', '', '']);
+    expect(screen.getByText('Aland').closest('td')?.firstChild?.textContent).toBe('Alpha Ring');
+    expect(cells('Alpha Ring')).toEqual(['1', 'Alpha RingAland', 'Ana', 'P4']);
+    expect(cells('Beta Park')).toEqual(['2', 'Beta ParkBermuda', 'Bruno', 'DNF']);
+    expect(cells('Gamma Bay')).toEqual(['3', 'Gamma BayGabon', 'Next', '']);
+    expect(cells('Delta Hill')).toEqual(['4', 'Delta HillDenmark', '', '']);
   });
 
   it('offers New game instead of Next race once the season is complete', () => {

@@ -13,6 +13,7 @@ export interface ResultRow {
 
 export interface RaceResultView {
   readonly circuitName: string;
+  readonly country: string;
   /** 1-based. */
   readonly round: number;
   readonly rounds: number;
@@ -40,6 +41,7 @@ export function latestRaceResult({ playerDriverId, world, season }: Career): Rac
 
   return {
     circuitName: names.circuit(result.circuitId),
+    country: names.circuitCountry(result.circuitId),
     round: season.results.length,
     rounds: season.calendar.length,
     rows: [

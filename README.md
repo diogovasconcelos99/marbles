@@ -64,9 +64,9 @@ Data flows one way:
 
 Component tests check this contract (what is shown, which callback fires), not looks.
 
-A save is the serialized `GameState`, including a copy of the world it started with. Changing the
-shape of `GameState` or of the world data needs a new `schemaVersion` and a migration in
-`engine/gameState.ts`.
+A save is the serialized `GameState`, including a copy of the world it started with. During early
+development `schemaVersion` stays at 1 and saves are not migrated: after a change to the shape of
+`GameState` or of the world data, an older save shows the "Saved game unavailable" screen.
 
 ## Roadmap
 

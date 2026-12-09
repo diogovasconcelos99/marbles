@@ -24,6 +24,7 @@ describe('calendarView', () => {
       'next',
       'upcoming',
     ]);
+    expect(rounds[0]?.country).toBe(career.world.circuits[0]?.country);
     expect(rounds[0]?.winnerName).toBe(career.world.drivers.find((d) => d.id === winnerId)?.name);
   });
 

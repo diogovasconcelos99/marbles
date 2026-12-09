@@ -5,6 +5,7 @@ export interface CalendarRound {
   /** 1-based. */
   readonly round: number;
   readonly circuitName: string;
+  readonly country: string;
   readonly status: 'done' | 'next' | 'upcoming';
   /** Null until the race is run. */
   readonly winnerName: string | null;
@@ -25,6 +26,7 @@ export function calendarView(career: Career): CalendarRound[] {
     return {
       round: index + 1,
       circuitName: names.circuit(circuitId),
+      country: names.circuitCountry(circuitId),
       status: index < raced ? 'done' : index === raced ? 'next' : 'upcoming',
       winnerName: winner ? names.driver(winner.driverId) : null,
       playerFinish: result ? (position >= 0 ? `P${position + 1}` : 'DNF') : null,

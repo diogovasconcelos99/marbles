@@ -9,7 +9,6 @@ import {
   type GameState,
 } from './gameState';
 import { nextFloat } from './rng';
-import { createSeason } from './season';
 import { loadSeedWorld } from './seed';
 
 const world = loadSeedWorld();
@@ -104,22 +103,5 @@ describe('career', () => {
     ],
   ])('rejects a save with %s', (_label, data, message) => {
     expect(() => reload(data)).toThrow(message);
-  });
-});
-
-describe('migrations', () => {
-  const rng = { state: 5 };
-
-  it.each([
-    ['version 1', { schemaVersion: 1, seed: 5, rng }],
-    ['version 2 without a season', { schemaVersion: 2, seed: 5, rng, season: null }],
-  ])('upgrades a %s save', (_label, old) => {
-    expect(reload(old)).toEqual(createGameState(5));
-  });
-
-  it('rejects a version 2 save with a season, which records no player', () => {
-    const { season } = createSeason(world, 2026, rng);
-
-    expect(() => reload({ schemaVersion: 2, seed: 5, rng, season })).toThrow();
   });
 });

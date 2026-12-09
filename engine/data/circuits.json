@@ -1,94 +1,117 @@
 [
   {
     "id": "albert-park",
-    "name": "Albert Park"
+    "name": "Albert Park Circuit",
+    "country": "Australia"
   },
   {
     "id": "shanghai",
-    "name": "Shanghai"
+    "name": "Shanghai International Circuit",
+    "country": "China"
   },
   {
     "id": "suzuka",
-    "name": "Suzuka"
+    "name": "Suzuka Circuit",
+    "country": "Japan"
   },
   {
     "id": "miami",
-    "name": "Miami"
+    "name": "Miami International Autodrome",
+    "country": "United States"
   },
   {
     "id": "gilles-villeneuve",
-    "name": "Gilles Villeneuve"
+    "name": "Circuit Gilles Villeneuve",
+    "country": "Canada"
   },
   {
     "id": "monaco",
-    "name": "Monaco"
+    "name": "Circuit de Monaco",
+    "country": "Monaco"
   },
   {
     "id": "barcelona-catalunya",
-    "name": "Barcelona-Catalunya"
+    "name": "Circuit de Barcelona-Catalunya",
+    "country": "Spain"
   },
   {
     "id": "red-bull-ring",
-    "name": "Red Bull Ring"
+    "name": "Red Bull Ring",
+    "country": "Austria"
   },
   {
     "id": "silverstone",
-    "name": "Silverstone"
+    "name": "Silverstone Circuit",
+    "country": "United Kingdom"
   },
   {
     "id": "spa-francorchamps",
-    "name": "Spa-Francorchamps"
+    "name": "Circuit de Spa-Francorchamps",
+    "country": "Belgium"
   },
   {
     "id": "hungaroring",
-    "name": "Hungaroring"
+    "name": "Hungaroring",
+    "country": "Hungary"
   },
   {
     "id": "zandvoort",
-    "name": "Zandvoort"
+    "name": "Circuit Zandvoort",
+    "country": "Netherlands"
   },
   {
     "id": "monza",
-    "name": "Monza"
+    "name": "Autodromo Nazionale Monza",
+    "country": "Italy"
   },
   {
     "id": "madring",
-    "name": "Madring"
+    "name": "Madring",
+    "country": "Spain"
   },
   {
     "id": "baku",
-    "name": "Baku"
+    "name": "Baku City Circuit",
+    "country": "Azerbaijan"
   },
   {
     "id": "sepang",
-    "name": "Sepang"
+    "name": "Sepang International Circuit",
+    "country": "Malaysia"
   },
   {
     "id": "marina-bay",
-    "name": "Marina Bay"
+    "name": "Marina Bay Street Circuit",
+    "country": "Singapore"
   },
   {
     "id": "circuit-of-the-americas",
-    "name": "Circuit of the Americas"
+    "name": "Circuit of the Americas",
+    "country": "United States"
   },
   {
     "id": "hermanos-rodriguez",
-    "name": "Hermanos Rodríguez"
+    "name": "Autódromo Hermanos Rodríguez",
+    "country": "Mexico"
   },
   {
     "id": "interlagos",
-    "name": "Interlagos"
+    "name": "Autódromo José Carlos Pace",
+    "country": "Brazil"
   },
   {
     "id": "las-vegas",
-    "name": "Las Vegas"
+    "name": "Las Vegas Strip Circuit",
+    "country": "United States"
   },
   {
     "id": "lusail",
-    "name": "Lusail"
+    "name": "Lusail International Circuit",
+    "country": "Qatar"
   },
   {
     "id": "yas-marina",
-    "name": "Yas Marina"
+    "name": "Yas Marina Circuit",
+    "country": "United Arab Emirates"
   }
 ]
