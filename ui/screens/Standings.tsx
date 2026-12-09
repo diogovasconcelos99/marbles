@@ -26,7 +26,9 @@ function StandingsTable({
           <th scope="col">Pos</th>
           <th scope="col">{withTeam ? 'Driver' : 'Team'}</th>
           {withTeam && <th scope="col">Team</th>}
-          <th scope="col">Wins</th>
+          <th scope="col" className={table.number}>
+            Wins
+          </th>
           <th scope="col">Pts</th>
         </tr>
       </thead>
@@ -36,7 +38,7 @@ function StandingsTable({
             <td>{row.position}</td>
             <td>{row.name}</td>
             {withTeam && <td>{row.teamName}</td>}
-            <td>{row.wins}</td>
+            <td className={table.number}>{row.wins}</td>
             <td>{row.points}</td>
           </tr>
         ))}
