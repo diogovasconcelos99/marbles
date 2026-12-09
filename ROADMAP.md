@@ -71,11 +71,30 @@ Each milestone ends with something playable or testable, and each one adds a lay
 
 **Done when:** you can play 10+ consecutive seasons and the world still feels coherent.
 
-> **Go/no-go checkpoint.** If this milestone is not fun, nothing after it will save the project. Evaluate before investing in eras and real data.
+> **Boundary:** career code depends only on `RaceResult`, never on how a race is simulated, so Milestone 4 can replace the race model without touching it.
 
 ---
 
-## Milestone 4: Depth in decisions
+## Milestone 4: Race strategy
+
+**Goal:** the player makes decisions during the race, not just between races.
+
+- [ ] Stint-based race model: a race is a sequence of stints, each with a tyre compound and a length in laps
+- [ ] Tyre compounds and pit rules defined as data in the ruleset (pace, wear rate, drop-off, pit-stop time loss)
+- [ ] Decision points: starting tyre, pit windows, and room for events (safety car, weather) later
+- [ ] Race as a resumable `RaceState`: `state + action -> new state`, seeded and deterministic
+- [ ] AI strategies (e.g. one-stop vs. two-stop, matched to the circuit)
+- [ ] Quick-sim path that skips the decisions, producing the same `RaceResult` shape
+- [ ] Race UI for the decision points
+- [ ] Saving and resuming in the middle of a race: the save stores the race seed plus the decisions made so far, and loading replays them to return to the same decision point (no restarting a race to try another strategy)
+
+**Done when:** the player's strategy calls visibly change race outcomes, the same seed and strategy give identical results, and a race can be skipped with a quick sim.
+
+> **Go/no-go checkpoint.** If the career loop with race strategy is not fun, nothing after it will save the project. Evaluate before investing in eras and real data.
+
+---
+
+## Milestone 5: Depth in decisions
 
 **Goal:** turn the simulation into a game with real trade-offs.
 
@@ -88,7 +107,7 @@ Each milestone ends with something playable or testable, and each one adds a lay
 
 ---
 
-## Milestone 5: Feeder categories and multiple series
+## Milestone 6: Feeder categories and multiple series
 
 **Goal:** prove the architecture generalizes.
 
@@ -100,7 +119,7 @@ Each milestone ends with something playable or testable, and each one adds a lay
 
 ---
 
-## Milestone 6: Real data and eras
+## Milestone 7: Real data and eras
 
 **Goal:** historical depth.
 
@@ -114,7 +133,7 @@ Each milestone ends with something playable or testable, and each one adds a lay
 
 ---
 
-## Milestone 7: Team principal mode
+## Milestone 8: Team principal mode
 
 **Goal:** a second way to play, reusing the same engine.
 
@@ -126,7 +145,7 @@ Each milestone ends with something playable or testable, and each one adds a lay
 
 ---
 
-## Milestone 8: Polish and release
+## Milestone 9: Polish and release
 
 - [ ] Internationalization (i18n)
 - [ ] Audio and animations
