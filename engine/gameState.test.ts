@@ -122,4 +122,46 @@ describe('migrations', () => {
 
     expect(() => reload({ schemaVersion: 2, seed: 5, rng, season })).toThrow();
   });
+
+  const asV3 = (state: GameState) => {
+    if (!state.career) throw new Error('Expected a career');
+    const { world } = state.career;
+    return {
+      ...state,
+      schemaVersion: 3,
+      career: {
+        ...state.career,
+        world: { ...world, circuits: world.circuits.map(({ id, name }) => ({ id, name })) },
+      },
+    };
+  };
+
+  it('upgrades a version 3 career by adding circuit countries, keeping saved names', () => {
+    const current = advanceRace(start(9));
+    const old = asV3(current);
+    old.career.world.circuits[0] = { id: 'albert-park', name: 'Albert Park' };
+
+    const upgraded = reload(old);
+
+    expect(upgraded.career?.world.circuits[0]).toEqual({
+      id: 'albert-park',
+      name: 'Albert Park',
+      country: 'Australia',
+    });
+    expect(upgraded.career?.world.circuits.slice(1)).toEqual(
+      current.career?.world.circuits.slice(1),
+    );
+    expect(upgraded.career?.season).toEqual(current.career?.season);
+  });
+
+  it('upgrades a version 3 state without a career', () => {
+    expect(reload({ ...createGameState(5), schemaVersion: 3 })).toEqual(createGameState(5));
+  });
+
+  it('rejects a version 3 career with a circuit it cannot place', () => {
+    const old = asV3(start(9));
+    old.career.world.circuits[0] = { id: 'nowhere', name: 'Nowhere' };
+
+    expect(() => reload(old)).toThrow();
+  });
 });

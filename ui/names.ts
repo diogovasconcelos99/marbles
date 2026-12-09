@@ -8,6 +8,7 @@ export function namesOf({ world, season }: Pick<Career, 'world' | 'season'>) {
     driver: (id: string) => find(world.drivers, id),
     team: (id: string) => find(world.teams, id),
     circuit: (id: string) => find(world.circuits, id),
+    circuitCountry: (id: string) => world.circuits.find((c) => c.id === id)?.country ?? '',
     /** Name of the team the driver races for this season. */
     teamOfDriver: (driverId: string) => {
       const teamId = season.entries.find((entry) => entry.driverId === driverId)?.teamId;

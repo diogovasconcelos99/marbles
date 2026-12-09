@@ -24,7 +24,7 @@ export function RaceResult({ race, onCalendar, onStandings }: RaceResultProps) {
       }
     >
       <p>
-        Round {race.round} of {race.rounds}
+        Round {race.round} of {race.rounds}, {race.country}
       </p>
       <table className={table.table}>
         <thead>

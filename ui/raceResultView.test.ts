@@ -22,6 +22,7 @@ describe('latestRaceResult', () => {
     expect(view?.round).toBe(2);
     expect(view?.rounds).toBe(world.circuits.length);
     expect(view?.circuitName).toBe(world.circuits[1]?.name);
+    expect(view?.country).toBe(world.circuits[1]?.country);
   });
 
   it('lists finishers in order with their points, then retirements without either', () => {

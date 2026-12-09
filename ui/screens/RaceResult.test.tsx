@@ -8,6 +8,7 @@ afterEach(cleanup);
 
 const race: RaceResultView = {
   circuitName: 'Test Ring',
+  country: 'Testland',
   round: 4,
   rounds: 20,
   rows: [
@@ -54,7 +55,7 @@ describe('RaceResult', () => {
     setup();
 
     expect(screen.getByRole('heading', { name: 'Test Ring' })).toBeTruthy();
-    expect(screen.getByText('Round 4 of 20')).toBeTruthy();
+    expect(screen.getByText('Round 4 of 20, Testland')).toBeTruthy();
   });
 
   it('shows every row it is given, in order, with retirements as DNF', () => {
