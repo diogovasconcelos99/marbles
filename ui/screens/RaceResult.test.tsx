@@ -40,7 +40,7 @@ const race: RaceResultView = {
 };
 
 const setup = () => {
-  const callbacks = { onCalendar: vi.fn(), onStandings: vi.fn() };
+  const callbacks = { onCalendar: vi.fn(), onStandings: vi.fn(), onDriver: vi.fn() };
   render(<RaceResult race={race} {...callbacks} />);
   return callbacks;
 };
@@ -77,5 +77,13 @@ describe('RaceResult', () => {
     for (const [name, callback] of Object.entries(callbacks)) {
       expect(callback).toHaveBeenCalledTimes(name === expected ? 1 : 0);
     }
+  });
+
+  it("opens a driver's profile from their name", () => {
+    const { onDriver } = setup();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Carla' }));
+
+    expect(onDriver).toHaveBeenCalledExactlyOnceWith('carla');
   });
 });

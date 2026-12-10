@@ -1,3 +1,4 @@
+import { DriverLink } from '../components/DriverLink';
 import { Screen } from '../components/Screen';
 import type { RaceResultView } from '../raceResultView';
 import table from '../components/Table.module.css';
@@ -6,9 +7,11 @@ interface RaceResultProps {
   readonly race: RaceResultView;
   readonly onCalendar: () => void;
   readonly onStandings: () => void;
+  /** Opens a driver's profile. */
+  readonly onDriver: (driverId: string) => void;
 }
 
-export function RaceResult({ race, onCalendar, onStandings }: RaceResultProps) {
+export function RaceResult({ race, onCalendar, onStandings, onDriver }: RaceResultProps) {
   return (
     <Screen
       title={race.circuitName}
@@ -39,7 +42,9 @@ export function RaceResult({ race, onCalendar, onStandings }: RaceResultProps) {
           {race.rows.map((row) => (
             <tr key={row.driverId} className={row.isPlayer ? table.highlight : undefined}>
               <td>{row.position ?? 'DNF'}</td>
-              <td>{row.driverName}</td>
+              <td>
+                <DriverLink driverId={row.driverId} name={row.driverName} onDriver={onDriver} />
+              </td>
               <td>{row.teamName}</td>
               <td>{row.points}</td>
             </tr>

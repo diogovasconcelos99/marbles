@@ -5,7 +5,7 @@ import { SaveWarning } from './components/SaveWarning';
 import { teamOptions } from './driverOptions';
 import type { GameStore } from './gameStore';
 import { playerSeat } from './playerSeat';
-import { latestRaceResult } from './raceResultView';
+import { raceResultView } from './raceResultView';
 import { BrokenSave } from './screens/BrokenSave';
 import { Calendar } from './screens/Calendar';
 import { ChooseDriver } from './screens/ChooseDriver';
@@ -50,6 +50,8 @@ export function App({ store }: AppProps) {
   const [screen, setScreen] = useState<ScreenName>('menu');
   // A driver profile opens over the current screen, and Back closes it.
   const [profileDriverId, setProfileDriverId] = useState<string | null>(null);
+  // The round shown on Race result; null shows the latest race.
+  const [raceRound, setRaceRound] = useState<number | null>(null);
 
   if (state.status === 'loading') return <Loading />;
   if (state.status === 'broken') {
@@ -84,6 +86,11 @@ export function App({ store }: AppProps) {
     };
     const nextRace = () => {
       void store.nextRace();
+      setRaceRound(null);
+      setScreen('race-result');
+    };
+    const openRace = (round: number) => {
+      setRaceRound(round);
       setScreen('race-result');
     };
     const simToSeasonEnd = () => {
@@ -137,14 +144,21 @@ export function App({ store }: AppProps) {
             onRecords={show('records')}
             onSimSeasons={simSeasons}
             onMenu={show('menu')}
+            onRace={openRace}
+            onDriver={openDriver}
             onNextSeason={nextSeason}
           />
         );
       case 'race-result': {
-        const race = career && latestRaceResult(career);
+        const race = career && raceResultView(career, raceRound ?? career.season.results.length);
         if (!race) return null;
         return (
-          <RaceResult race={race} onCalendar={show('calendar')} onStandings={show('standings')} />
+          <RaceResult
+            race={race}
+            onCalendar={show('calendar')}
+            onStandings={show('standings')}
+            onDriver={openDriver}
+          />
         );
       }
       case 'standings':

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { advanceRace, createGameState, loadSeedWorld, startCareer } from '../engine';
-import { latestRaceResult } from './raceResultView';
+import { latestRaceResult, raceResultView } from './raceResultView';
 
 const world = loadSeedWorld();
 const started = startCareer(world, createGameState(3), 'lando-norris', 2026);
@@ -42,5 +42,26 @@ describe('latestRaceResult', () => {
     const marked = view?.rows.filter((row) => row.isPlayer).map((row) => row.driverId);
 
     expect(marked).toEqual(['lando-norris']);
+  });
+});
+
+describe('raceResultView', () => {
+  const raced = career(advanceRace(advanceRace(advanceRace(started))));
+
+  it('describes any round already run', () => {
+    const first = raceResultView(raced, 1);
+
+    expect(first?.round).toBe(1);
+    expect(first?.circuitName).toBe(world.circuits[0]?.name);
+    expect(first?.rows.map((row) => row.driverId)).toEqual([
+      ...(raced.season.results[0]?.classified ?? []).map((entry) => entry.driverId),
+      ...(raced.season.results[0]?.retired ?? []).map((entry) => entry.driverId),
+    ]);
+    expect(raceResultView(raced, 3)).toEqual(latestRaceResult(raced));
+  });
+
+  it('is null for a round not run yet, or out of range', () => {
+    expect(raceResultView(raced, 4)).toBeNull();
+    expect(raceResultView(raced, 0)).toBeNull();
   });
 });

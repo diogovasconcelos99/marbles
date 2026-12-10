@@ -21,9 +21,12 @@ export interface RaceResultView {
   readonly rows: readonly ResultRow[];
 }
 
-/** The latest race of the career, ready to display. Null before the first race. */
-export function latestRaceResult({ playerDriverId, world, season }: Career): RaceResultView | null {
-  const result = season.results.at(-1);
+/** A race of the current season, by its 1-based round. Null if that round has not been run. */
+export function raceResultView(
+  { playerDriverId, world, season }: Career,
+  round: number,
+): RaceResultView | null {
+  const result = round >= 1 ? season.results[round - 1] : undefined;
   if (!result) return null;
 
   const names = namesOf({ world, season });
@@ -42,11 +45,16 @@ export function latestRaceResult({ playerDriverId, world, season }: Career): Rac
   return {
     circuitName: names.circuit(result.circuitId),
     country: names.circuitCountry(result.circuitId),
-    round: season.results.length,
+    round,
     rounds: season.calendar.length,
     rows: [
       ...result.classified.map((entry, index) => row(entry, index + 1)),
       ...result.retired.map((entry) => row(entry, null)),
     ],
   };
+}
+
+/** The latest race of the career, ready to display. Null before the first race. */
+export function latestRaceResult(career: Career): RaceResultView | null {
+  return raceResultView(career, career.season.results.length);
 }

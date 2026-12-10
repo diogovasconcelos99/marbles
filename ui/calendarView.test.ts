@@ -8,7 +8,9 @@ describe('calendarView', () => {
 
     expect(rounds).toHaveLength(23);
     expect(rounds.map((r) => r.status)).toEqual(['next', ...Array<string>(22).fill('upcoming')]);
-    expect(rounds.every((r) => r.winnerName === null && r.playerFinish === null)).toBe(true);
+    expect(
+      rounds.every((r) => r.winnerId === null && r.winnerName === null && r.playerFinish === null),
+    ).toBe(true);
   });
 
   it('fills in the races already run, then marks the next one', () => {
@@ -25,6 +27,7 @@ describe('calendarView', () => {
       'upcoming',
     ]);
     expect(rounds[0]?.country).toBe(career.world.circuits[0]?.country);
+    expect(rounds[0]?.winnerId).toBe(winnerId);
     expect(rounds[0]?.winnerName).toBe(career.world.drivers.find((d) => d.id === winnerId)?.name);
   });
 
