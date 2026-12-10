@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { advanceRace, createGameState, loadSeedWorld, startCareer } from '../engine';
-import { latestRaceResult, raceResultView } from './raceResultView';
+import { raceResultView } from './raceResultView';
 
 const world = loadSeedWorld();
 const started = startCareer(world, createGameState(3), 'lando-norris', 2026);
@@ -9,13 +9,13 @@ const career = (state: typeof started) => {
   return state.career;
 };
 
-describe('latestRaceResult', () => {
+describe('raceResultView of the latest round', () => {
   it('is null before the first race', () => {
-    expect(latestRaceResult(career(started))).toBeNull();
+    expect(raceResultView(career(started), 1)).toBeNull();
   });
 
   const raced = career(advanceRace(advanceRace(started)));
-  const view = latestRaceResult(raced);
+  const view = raceResultView(raced, raced.season.results.length);
   const result = raced.season.results[1];
 
   it('describes the latest race', () => {
@@ -57,7 +57,7 @@ describe('raceResultView', () => {
       ...(raced.season.results[0]?.classified ?? []).map((entry) => entry.driverId),
       ...(raced.season.results[0]?.retired ?? []).map((entry) => entry.driverId),
     ]);
-    expect(raceResultView(raced, 3)).toEqual(latestRaceResult(raced));
+    expect(raceResultView(raced, 3)?.round).toBe(3);
   });
 
   it('is null for a round not run yet, or out of range', () => {

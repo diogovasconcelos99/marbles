@@ -1,4 +1,5 @@
 import type { Career } from '../engine';
+import { position as formatPosition } from './format';
 import { namesOf } from './names';
 
 export interface CalendarRound {
@@ -31,7 +32,7 @@ export function calendarView(career: Career): CalendarRound[] {
       status: index < raced ? 'done' : index === raced ? 'next' : 'upcoming',
       winnerId: winner?.driverId ?? null,
       winnerName: winner ? names.driver(winner.driverId) : null,
-      playerFinish: result ? (position >= 0 ? `P${position + 1}` : 'DNF') : null,
+      playerFinish: result ? (position >= 0 ? formatPosition(position + 1) : 'DNF') : null,
     };
   });
 }

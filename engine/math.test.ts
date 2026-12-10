@@ -1,0 +1,31 @@
+import { describe, expect, it } from 'vitest';
+import { average, compareIds, longestRun, standardDeviation, sum, sumBy } from './math';
+
+describe('math helpers', () => {
+  it('sums values and values of items', () => {
+    expect(sum([1, 2, 3.5])).toBe(6.5);
+    expect(sum([])).toBe(0);
+    expect(sumBy([{ n: 2 }, { n: 5 }], (item) => item.n)).toBe(7);
+  });
+
+  it('averages, NaN for nothing', () => {
+    expect(average([2, 4, 9])).toBe(5);
+    expect(average([])).toBeNaN();
+  });
+
+  it('gives the population standard deviation', () => {
+    expect(standardDeviation([2, 4, 4, 4, 5, 5, 7, 9])).toBe(2);
+    expect(standardDeviation([3, 3, 3])).toBe(0);
+  });
+
+  it('finds the longest run of true', () => {
+    expect(longestRun([true, false, true, true, true, false, true])).toBe(3);
+    expect(longestRun([false, false])).toBe(0);
+    expect(longestRun([])).toBe(0);
+  });
+
+  it('orders ids by code unit', () => {
+    expect(['b', 'a-b', 'a', 'B'].sort(compareIds)).toEqual(['B', 'a', 'a-b', 'b']);
+    expect(compareIds('x', 'x')).toBe(0);
+  });
+});

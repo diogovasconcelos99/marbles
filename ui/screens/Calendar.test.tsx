@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { rowCells } from '../testing/tables';
 import type { CalendarRound } from '../calendarView';
 import { Calendar } from './Calendar';
 
@@ -74,11 +75,6 @@ const setup = (rounds = midSeason, busy = false) => {
   return callbacks;
 };
 
-const cells = (circuit: string) =>
-  within(screen.getByRole('row', { name: new RegExp(circuit) }))
-    .getAllByRole('cell')
-    .map((cell) => cell.textContent);
-
 describe('Calendar', () => {
   it.each([
     ['Next race', 'onNextRace'],
@@ -109,10 +105,10 @@ describe('Calendar', () => {
     setup();
 
     expect(screen.getByText('Aland').closest('td')?.firstChild?.textContent).toBe('Alpha Ring');
-    expect(cells('Alpha Ring')).toEqual(['1', 'Alpha RingAland', 'Ana', 'P4']);
-    expect(cells('Beta Park')).toEqual(['2', 'Beta ParkBermuda', 'Bruno', 'DNF']);
-    expect(cells('Gamma Bay')).toEqual(['3', 'Gamma BayGabon', 'Next', '']);
-    expect(cells('Delta Hill')).toEqual(['4', 'Delta HillDenmark', '', '']);
+    expect(rowCells('Alpha Ring')).toEqual(['1', 'Alpha RingAland', 'Ana', 'P4']);
+    expect(rowCells('Beta Park')).toEqual(['2', 'Beta ParkBermuda', 'Bruno', 'DNF']);
+    expect(rowCells('Gamma Bay')).toEqual(['3', 'Gamma BayGabon', 'Next', '']);
+    expect(rowCells('Delta Hill')).toEqual(['4', 'Delta HillDenmark', '', '']);
   });
 
   it('offers Next season instead of Next race once the season is complete', () => {

@@ -5,7 +5,9 @@
  * Every function takes seasons oldest first: a career's history followed by its current season.
  */
 import type { Entry, Season } from './domain';
-import { isSeasonComplete } from './season';
+import { average, compareIds, longestRun, sumBy } from './math';
+import { basePace } from './race';
+import { driversOfTeam, isSeasonComplete, teamOfDriver, teamsOf } from './season';
 import { constructorStandings, driverStandings, type Standing } from './standings';
 import type { PointsSystem, World } from './world';
 
@@ -95,7 +97,7 @@ export interface TeamStats {
   readonly bySeason: readonly TeamSeason[];
 }
 
-export interface Champions {
+export interface Champion {
   readonly year: number;
   readonly driverId: string;
   /** The team the champion drove for. */
@@ -107,7 +109,7 @@ export interface CareerStats {
   readonly drivers: ReadonlyMap<string, DriverStats>;
   readonly teams: ReadonlyMap<string, TeamStats>;
   /** One line per completed season, oldest first. */
-  readonly champions: readonly Champions[];
+  readonly champions: readonly Champion[];
 }
 
 const NO_H2H: HeadToHead = { racesAhead: 0, racesBehind: 0, seasonsAhead: 0, seasonsBehind: 0 };
@@ -119,17 +121,6 @@ const addHeadToHead = (a: HeadToHead, b: HeadToHead): HeadToHead => ({
   seasonsBehind: a.seasonsBehind + b.seasonsBehind,
 });
 
-/** Length of the longest run of `true`. */
-function longestRun(flags: readonly boolean[]): number {
-  let best = 0;
-  let current = 0;
-  for (const flag of flags) {
-    current = flag ? current + 1 : 0;
-    best = Math.max(best, current);
-  }
-  return best;
-}
-
 function driverSeason(
   season: Season,
   entry: Entry,
@@ -137,9 +128,7 @@ function driverSeason(
   points: PointsSystem,
 ): { line: DriverSeason; finishes: number[]; wonRace: boolean[]; scored: number } {
   const { driverId, teamId } = entry;
-  const teammates = season.entries
-    .filter((e) => e.teamId === teamId && e.driverId !== driverId)
-    .map((e) => e.driverId);
+  const teammates = driversOfTeam(season, teamId).filter((id) => id !== driverId);
 
   const finishes: number[] = [];
   const wonRace: boolean[] = [];
@@ -219,7 +208,7 @@ function teamSeason(season: Season, teamId: string, standings: readonly Standing
   const row = standings.find((r) => r.id === teamId);
   return {
     year: season.year,
-    driverIds: season.entries.filter((e) => e.teamId === teamId).map((e) => e.driverId),
+    driverIds: driversOfTeam(season, teamId),
     carRating: season.ratings.cars[teamId]?.carRating ?? 0,
     reliability: season.ratings.cars[teamId]?.reliability ?? 0,
     position: row?.position ?? 0,
@@ -237,7 +226,7 @@ function teamSeason(season: Season, teamId: string, standings: readonly Standing
 export function careerStats(seasons: readonly Season[], points: PointsSystem): CareerStats {
   const driverLines = new Map<string, ReturnType<typeof driverSeason>[]>();
   const teamLines = new Map<string, TeamSeason[]>();
-  const champions: Champions[] = [];
+  const champions: Champion[] = [];
 
   for (const season of seasons) {
     const drivers = driverStandings(season, points);
@@ -248,7 +237,7 @@ export function careerStats(seasons: readonly Season[], points: PointsSystem): C
       lines.push(driverSeason(season, entry, drivers, points));
       driverLines.set(entry.driverId, lines);
     }
-    for (const teamId of new Set(season.entries.map((e) => e.teamId))) {
+    for (const teamId of teamsOf(season)) {
       const lines = teamLines.get(teamId) ?? [];
       lines.push(teamSeason(season, teamId, teams));
       teamLines.set(teamId, lines);
@@ -260,7 +249,7 @@ export function careerStats(seasons: readonly Season[], points: PointsSystem): C
       champions.push({
         year: season.year,
         driverId: driverChampion.id,
-        driverTeamId: season.entries.find((e) => e.driverId === driverChampion.id)?.teamId ?? '',
+        driverTeamId: teamOfDriver(season, driverChampion.id) ?? '',
         constructorId: constructorChampion.id,
       });
     }
@@ -268,8 +257,6 @@ export function careerStats(seasons: readonly Season[], points: PointsSystem): C
 
   const driverTitles = (id: string) => champions.map((c) => c.driverId === id);
   const teamTitles = (id: string) => champions.map((c) => c.constructorId === id);
-  const sum = <T>(items: readonly T[], value: (item: T) => number) =>
-    items.reduce((total, item) => total + value(item), 0);
 
   const driverStats = new Map<string, DriverStats>();
   for (const [id, seasonsRaced] of driverLines) {
@@ -278,15 +265,15 @@ export function careerStats(seasons: readonly Season[], points: PointsSystem): C
     driverStats.set(id, {
       id,
       seasons: lines.length,
-      starts: sum(lines, (l) => l.starts),
-      wins: sum(lines, (l) => l.wins),
-      podiums: sum(lines, (l) => l.podiums),
-      pointsFinishes: sum(seasonsRaced, (s) => s.scored),
-      dnfs: sum(lines, (l) => l.dnfs),
-      points: sum(lines, (l) => l.points),
+      starts: sumBy(lines, (l) => l.starts),
+      wins: sumBy(lines, (l) => l.wins),
+      podiums: sumBy(lines, (l) => l.podiums),
+      pointsFinishes: sumBy(seasonsRaced, (s) => s.scored),
+      dnfs: sumBy(lines, (l) => l.dnfs),
+      points: sumBy(lines, (l) => l.points),
       titles: driverTitles(id).filter(Boolean).length,
       bestFinish: finishes.length > 0 ? Math.min(...finishes) : null,
-      avgFinish: finishes.length > 0 ? sum(finishes, (p) => p) / finishes.length : null,
+      avgFinish: finishes.length > 0 ? average(finishes) : null,
       teamIds: [...new Set(lines.map((l) => l.teamId))],
       headToHead: lines.reduce((total, l) => addHeadToHead(total, l.headToHead), NO_H2H),
       longestWinStreak: longestRun(seasonsRaced.flatMap((s) => s.wonRace)),
@@ -300,12 +287,12 @@ export function careerStats(seasons: readonly Season[], points: PointsSystem): C
     teamStats.set(id, {
       id,
       seasons: lines.length,
-      starts: sum(lines, (l) => l.starts),
-      wins: sum(lines, (l) => l.wins),
-      podiums: sum(lines, (l) => l.podiums),
-      oneTwos: sum(lines, (l) => l.oneTwos),
-      dnfs: sum(lines, (l) => l.dnfs),
-      points: sum(lines, (l) => l.points),
+      starts: sumBy(lines, (l) => l.starts),
+      wins: sumBy(lines, (l) => l.wins),
+      podiums: sumBy(lines, (l) => l.podiums),
+      oneTwos: sumBy(lines, (l) => l.oneTwos),
+      dnfs: sumBy(lines, (l) => l.dnfs),
+      points: sumBy(lines, (l) => l.points),
       titles: teamTitles(id).filter(Boolean).length,
       mostConsecutiveTitles: longestRun(teamTitles(id)),
       bySeason: lines,
@@ -316,17 +303,11 @@ export function careerStats(seasons: readonly Season[], points: PointsSystem): C
 }
 
 /**
- * Each car's pace before race noise and reliability: the race model's weighted car rating and
- * driver skill, each with its season form, using the ratings the season was raced with.
+ * Each car's pace before race noise and reliability, from the ratings the season was raced with.
+ * The same formula the race uses.
  */
 export function expectedPace(world: World, season: Season, entry: Entry): number {
-  const { weights } = world.balance;
-  const car = season.ratings.cars[entry.teamId]?.carRating ?? 0;
-  const skill = season.ratings.drivers[entry.driverId] ?? 0;
-  return (
-    weights.car * (car + (season.form.teams[entry.teamId] ?? 0)) +
-    weights.driver * (skill + (season.form.drivers[entry.driverId] ?? 0))
-  );
+  return basePace(world.balance.weights, season, entry);
 }
 
 /** Where each driver and team would rank on pace alone: 1 is the fastest. */
@@ -334,7 +315,7 @@ export function expectedPositions(world: World, season: Season) {
   const rank = (scores: Map<string, number>) =>
     new Map(
       [...scores]
-        .sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))
+        .sort((a, b) => b[1] - a[1] || compareIds(a[0], b[0]))
         .map(([id], index) => [id, index + 1]),
     );
 

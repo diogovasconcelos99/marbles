@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { tableRows } from '../testing/tables';
 import type { StandingsView } from '../standingsView';
 import { Standings } from './Standings';
 
@@ -74,25 +75,15 @@ const setup = (view = standings) => {
   return callbacks;
 };
 
-const rows = (caption: string) =>
-  within(screen.getByRole('table', { name: caption }))
-    .getAllByRole('row')
-    .slice(1)
-    .map((row) =>
-      within(row)
-        .getAllByRole('cell')
-        .map((cell) => cell.textContent),
-    );
-
 describe('Standings', () => {
   it('shows both tables in the order given, with stats and debug columns', () => {
     setup();
 
-    expect(rows('Drivers')).toEqual([
+    expect(tableRows('Drivers').slice(1)).toEqual([
       ['1', 'Ana', 'Alpha', '1', '2', '0', '90', '+1.3', '2', '43'],
       ['2', 'Bruno', 'Beta', '1', '1', '1', '85', '-0.5', '1', '25'],
     ]);
-    expect(rows('Constructors')).toEqual([
+    expect(tableRows('Constructors').slice(1)).toEqual([
       ['1', 'Alpha', '1', '2', '0', '88', '92%', '+0.0', '1', '43'],
       ['2', 'Beta', '1', '1', '3', '80', '89%', '-2.0', '2', '25'],
     ]);

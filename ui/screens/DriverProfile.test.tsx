@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { tableRows } from '../testing/tables';
 import type { DriverProfileView } from '../statsView';
 import { DriverProfile } from './DriverProfile';
 
@@ -50,11 +51,6 @@ const profile: DriverProfileView = {
   ],
 };
 
-const rows = (caption: string) =>
-  within(screen.getByRole('table', { name: caption }))
-    .getAllByRole('row')
-    .map((row) => [...row.querySelectorAll('th, td')].map((cell) => cell.textContent));
-
 describe('DriverProfile', () => {
   it('shows the name, team and debug skill', () => {
     render(<DriverProfile profile={profile} onBack={vi.fn()} onTeam={vi.fn()} onClose={vi.fn()} />);
@@ -67,15 +63,15 @@ describe('DriverProfile', () => {
   it('shows totals, head-to-head and every season, marking the running one', () => {
     render(<DriverProfile profile={profile} onBack={vi.fn()} onTeam={vi.fn()} onClose={vi.fn()} />);
 
-    expect(rows('Career')).toEqual([
+    expect(tableRows('Career')).toEqual([
       ['Wins', '3'],
       ['Titles', '1'],
     ]);
-    expect(rows('Against teammates').slice(1)).toEqual([
+    expect(tableRows('Against teammates').slice(1)).toEqual([
       ['Races (both finished)', '30', '10'],
       ['Seasons (standings)', '2', '0'],
     ]);
-    expect(rows('Season by season').slice(1)).toEqual([
+    expect(tableRows('Season by season').slice(1)).toEqual([
       ['2026', 'Alpha', 'Bea', '13v10', 'P1', '3', '8', '1', '90', '300'],
       ['2027', 'Alpha', 'Bea', '2v1', 'P4 (running)', '0', '1', '0', '91', '20'],
     ]);

@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { seasonSchema } from './domain';
 import { createRng } from './rng';
-import { createSeason, isSeasonComplete, runNextRace, simulateSeason } from './season';
+import {
+  createSeason,
+  driversOfTeam,
+  isSeasonComplete,
+  runNextRace,
+  simulateSeason,
+  teamOfDriver,
+  teamsOf,
+} from './season';
 import { loadSeedWorld } from './seed';
 
 const world = loadSeedWorld();
@@ -42,5 +50,26 @@ describe('season loop', () => {
   it('refuses to race past the end of the calendar', () => {
     const done = simulateSeason(world, 2026, createRng(1));
     expect(() => runNextRace(world, done.season, done.rng)).toThrow(RangeError);
+  });
+});
+
+describe('season lookups', () => {
+  const season = {
+    entries: [
+      { driverId: 'ana', teamId: 'alpha' },
+      { driverId: 'carl', teamId: 'beta' },
+      { driverId: 'bea', teamId: 'alpha' },
+    ],
+  };
+
+  it("finds a driver's team, undefined when not entered", () => {
+    expect(teamOfDriver(season, 'bea')).toBe('alpha');
+    expect(teamOfDriver(season, 'nobody')).toBeUndefined();
+  });
+
+  it("lists a team's drivers and every team, in entry order", () => {
+    expect(driversOfTeam(season, 'alpha')).toEqual(['ana', 'bea']);
+    expect(driversOfTeam(season, 'gamma')).toEqual([]);
+    expect(teamsOf(season)).toEqual(['alpha', 'beta']);
   });
 });

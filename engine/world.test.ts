@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { standardDeviation } from './math';
 import { loadSeedWorld } from './seed';
 import { worldSchema, type World } from './world';
 
@@ -22,13 +23,12 @@ describe('seed world', () => {
 });
 
 describe('seed balance', () => {
-  // Share of the pace differences across the grid that comes from the car. The car should
-  // dominate, without making driver skill irrelevant.
+  /*
+   * Share of the pace differences across the grid that comes from the car. The car should
+   * dominate, without making driver skill irrelevant.
+   */
   it('makes the car matter more than the driver', () => {
-    const variance = (values: number[]) => {
-      const mean = values.reduce((sum, v) => sum + v, 0) / values.length;
-      return values.reduce((sum, v) => sum + (v - mean) ** 2, 0) / values.length;
-    };
+    const variance = (values: number[]) => standardDeviation(values) ** 2;
     const { car, driver } = world.balance.weights;
     const carPart = variance(
       world.entries.map((e) => car * (world.teams.find((t) => t.id === e.teamId)?.carRating ?? 0)),

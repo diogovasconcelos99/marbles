@@ -7,17 +7,9 @@
  * the same: only the order moves. Every rating also stays within the configured range.
  * Reliability does not change yet.
  */
+import { average, standardDeviation, sum } from './math';
 import { nextGaussian, type Rng } from './rng';
 import type { World } from './world';
-
-const average = (values: readonly number[]) =>
-  values.reduce((sum, value) => sum + value, 0) / values.length;
-
-/** Standard deviation: how far, typically, the values sit from their average. */
-const standardDeviation = (values: readonly number[]) => {
-  const mean = average(values);
-  return Math.sqrt(average(values.map((value) => (value - mean) ** 2)));
-};
 
 /**
  * Moves and stretches `ratings` so their average becomes `targetAverage` and their standard
@@ -40,7 +32,7 @@ function rescale(
  */
 function roundKeepingTotal(ratings: readonly number[], targetTotal: number): number[] {
   const wholeRatings = ratings.map(Math.floor);
-  let pointsToHandOut = targetTotal - wholeRatings.reduce((sum, rating) => sum + rating, 0);
+  let pointsToHandOut = targetTotal - sum(wholeRatings);
 
   const closestToNextPoint = ratings
     .map((rating, index) => ({ index, fraction: rating - Math.floor(rating) }))
@@ -73,12 +65,14 @@ export function developCars(world: World, year: number, rng: Rng): { world: Worl
     return rating + randomChange.value * typicalChange;
   });
 
-  // 2. Random changes alone would spread the field further every year, so put the field's
-  //    average back where it was and its spread back to `carSpread`.
+  /*
+   * 2. Random changes alone would spread the field further every year, so put the field's
+   *    average back where it was and its spread back to `carSpread`.
+   */
   const rescaledRatings = rescale(changedRatings, average(lastYearRatings), carSpread);
 
   // 3. Whole ratings, without losing any points from the field's total.
-  const fieldTotal = lastYearRatings.reduce((sum, rating) => sum + rating, 0);
+  const fieldTotal = sum(lastYearRatings);
   const newRatings = roundKeepingTotal(rescaledRatings, fieldTotal);
 
   const withinRange = (rating: number) => Math.min(maxCarRating, Math.max(minCarRating, rating));
