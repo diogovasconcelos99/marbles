@@ -13,6 +13,7 @@ import { ConfirmNewGame } from './screens/ConfirmNewGame';
 import { Loading } from './screens/Loading';
 import { MainMenu } from './screens/MainMenu';
 import { RaceResult } from './screens/RaceResult';
+import { openProfile, type Profile } from './profileStack';
 import { DriverProfile } from './screens/DriverProfile';
 import { TeamProfile } from './screens/TeamProfile';
 import { History } from './screens/History';
@@ -32,12 +33,6 @@ type ScreenName =
   | 'history'
   | 'records';
 
-/** A driver or team profile, opened over the current screen. */
-interface Profile {
-  readonly kind: 'driver' | 'team';
-  readonly id: string;
-}
-
 /** How many seasons the debug button on the calendar completes. */
 const DEBUG_SIM_SEASONS = 10;
 
@@ -55,8 +50,8 @@ interface AppProps {
 export function App({ store }: AppProps) {
   const state = useStoreState(store);
   const [screen, setScreen] = useState<ScreenName>('menu');
-  // Driver and team profiles open over the current screen and over each other; Back closes the
-  // top one.
+  // Driver and team profiles open over the current screen and over each other, a few at most and
+  // never twice (see openProfile). Back closes the top one; Close closes them all.
   const [profiles, setProfiles] = useState<readonly Profile[]>([]);
   // The round shown on Race result; null shows the latest race.
   const [raceRound, setRaceRound] = useState<number | null>(null);
@@ -81,19 +76,24 @@ export function App({ store }: AppProps) {
       setProfiles([]);
       setScreen(next);
     };
-    const open = (profile: Profile) => setProfiles((open) => [...open, profile]);
+    const open = (profile: Profile) => setProfiles((open) => openProfile(open, profile));
     const openDriver = (id: string) => open({ kind: 'driver', id });
     const openTeam = (id: string) => open({ kind: 'team', id });
     const back = () => setProfiles((open) => open.slice(0, -1));
+    const close = () => setProfiles([]);
 
     const top = profiles.at(-1);
     if (career && top?.kind === 'driver') {
       const profile = driverProfileView(career, top.id);
-      if (profile) return <DriverProfile profile={profile} onTeam={openTeam} onBack={back} />;
+      if (profile)
+        return <DriverProfile profile={profile} onTeam={openTeam} onBack={back} onClose={close} />;
     }
     if (career && top?.kind === 'team') {
       const profile = teamProfileView(career, top.id);
-      if (profile) return <TeamProfile profile={profile} onDriver={openDriver} onBack={back} />;
+      if (profile)
+        return (
+          <TeamProfile profile={profile} onDriver={openDriver} onBack={back} onClose={close} />
+        );
     }
 
     const choose = (driverId: string) => {

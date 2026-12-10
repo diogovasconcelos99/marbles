@@ -57,7 +57,7 @@ const rows = (caption: string) =>
 
 describe('DriverProfile', () => {
   it('shows the name, team and debug skill', () => {
-    render(<DriverProfile profile={profile} onBack={vi.fn()} onTeam={vi.fn()} />);
+    render(<DriverProfile profile={profile} onBack={vi.fn()} onTeam={vi.fn()} onClose={vi.fn()} />);
 
     expect(screen.getByRole('heading', { name: 'Ana' })).toBeTruthy();
     expect(screen.getByText(/Drives for/).textContent).toMatch(/^You\. Drives for Alpha\./);
@@ -65,7 +65,7 @@ describe('DriverProfile', () => {
   });
 
   it('shows totals, head-to-head and every season, marking the running one', () => {
-    render(<DriverProfile profile={profile} onBack={vi.fn()} onTeam={vi.fn()} />);
+    render(<DriverProfile profile={profile} onBack={vi.fn()} onTeam={vi.fn()} onClose={vi.fn()} />);
 
     expect(rows('Career')).toEqual([
       ['Wins', '3'],
@@ -87,6 +87,7 @@ describe('DriverProfile', () => {
         profile={{ ...profile, teamId: '', teamName: '' }}
         onBack={vi.fn()}
         onTeam={vi.fn()}
+        onClose={vi.fn()}
       />,
     );
 
@@ -95,7 +96,7 @@ describe('DriverProfile', () => {
 
   it('Back calls onBack', () => {
     const onBack = vi.fn();
-    render(<DriverProfile profile={profile} onBack={onBack} onTeam={vi.fn()} />);
+    render(<DriverProfile profile={profile} onBack={onBack} onTeam={vi.fn()} onClose={vi.fn()} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
 
@@ -104,11 +105,20 @@ describe('DriverProfile', () => {
 
   it("opens the team's profile from the current team and from each season", () => {
     const onTeam = vi.fn();
-    render(<DriverProfile profile={profile} onBack={vi.fn()} onTeam={onTeam} />);
+    render(<DriverProfile profile={profile} onBack={vi.fn()} onTeam={onTeam} onClose={vi.fn()} />);
 
     for (const button of screen.getAllByRole('button', { name: 'Alpha' })) fireEvent.click(button);
 
     expect(onTeam).toHaveBeenCalledTimes(3);
     expect(onTeam).toHaveBeenCalledWith('alpha');
+  });
+
+  it('Close calls onClose', () => {
+    const onClose = vi.fn();
+    render(<DriverProfile profile={profile} onBack={vi.fn()} onTeam={vi.fn()} onClose={onClose} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+
+    expect(onClose).toHaveBeenCalledOnce();
   });
 });

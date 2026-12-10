@@ -7,19 +7,26 @@ interface DriverProfileProps {
   readonly profile: DriverProfileView;
   /** Returns to the screen the profile was opened from. */
   readonly onBack: () => void;
+  /** Closes every open profile, back to the screen underneath. */
+  readonly onClose: () => void;
   /** Opens a team's profile. */
   readonly onTeam: (teamId: string) => void;
 }
 
-export function DriverProfile({ profile, onBack, onTeam }: DriverProfileProps) {
+export function DriverProfile({ profile, onBack, onTeam, onClose }: DriverProfileProps) {
   const { headToHead: h2h } = profile;
   return (
     <Screen
       title={profile.name}
       actions={
-        <button type="button" onClick={onBack}>
-          Back
-        </button>
+        <>
+          <button type="button" onClick={onBack}>
+            Back
+          </button>
+          <button type="button" onClick={onClose}>
+            Close
+          </button>
+        </>
       }
     >
       <p>

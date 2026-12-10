@@ -59,7 +59,7 @@ const rows = (caption: string) =>
     .map((row) => [...row.querySelectorAll('th, td')].map((cell) => cell.textContent));
 
 const setup = (view = profile) => {
-  const callbacks = { onDriver: vi.fn(), onBack: vi.fn() };
+  const callbacks = { onDriver: vi.fn(), onBack: vi.fn(), onClose: vi.fn() };
   render(<TeamProfile profile={view} {...callbacks} />);
   return callbacks;
 };
@@ -89,14 +89,16 @@ describe('TeamProfile', () => {
     ]);
   });
 
-  it('opens drivers and goes back', () => {
-    const { onDriver, onBack } = setup();
+  it('opens drivers, goes back and closes', () => {
+    const { onDriver, onBack, onClose } = setup();
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Bea' })[0] as HTMLElement);
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
 
     expect(onDriver).toHaveBeenCalledExactlyOnceWith('bea');
     expect(onBack).toHaveBeenCalledOnce();
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(onClose).toHaveBeenCalledOnce();
   });
 
   it('says when the team is not on the grid, without a This season table', () => {
