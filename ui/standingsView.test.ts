@@ -34,6 +34,24 @@ describe('standingsView', () => {
     expect(view.constructors.filter((r) => r.isPlayer).map((r) => r.id)).toEqual(['mclaren']);
   });
 
+  it('adds podiums, DNFs and the debug ratings', () => {
+    const norris = view.drivers.find((r) => r.id === 'lando-norris');
+    const mclaren = view.constructors.find((r) => r.id === 'mclaren');
+    const races = (rows: readonly { podiums: number }[]) =>
+      rows.reduce((sum, r) => sum + r.podiums, 0);
+
+    expect(races(view.drivers)).toBe(15);
+    expect(races(view.constructors)).toBe(15);
+    expect(norris?.debug).toMatchObject({
+      rating: 91,
+      form: career.season.form.drivers['lando-norris'],
+    });
+    expect(mclaren?.debug).toMatchObject({ rating: 88, reliability: 0.89 });
+    expect(view.drivers.map((r) => r.debug.expected).sort((a, b) => a - b)).toEqual(
+      view.drivers.map((_, i) => i + 1),
+    );
+  });
+
   it('is complete only after the last race', () => {
     expect(view.complete).toBe(false);
     expect(standingsView(careerAfter(23)).complete).toBe(true);

@@ -44,3 +44,41 @@
   background: #2c3e5c;
   font-weight: 600;
 }
+
+/* A name that opens a profile: a real button, styled to read as text. */
+.link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.link:hover {
+  text-decoration-style: solid;
+}
+
+/* Debug columns: visible while the game is balanced, quieter than the real stats. */
+.table .debug {
+  color: #9aa3ad;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.table .number {
+  font-variant-numeric: tabular-nums;
+}
+
+/* A short label-and-value table, sized to its content. */
+.table.compact {
+  width: auto;
+  min-width: 24rem;
+}
+
+.table th[scope='row'] {
+  text-align: left;
+}

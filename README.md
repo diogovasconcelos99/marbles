@@ -64,6 +64,12 @@ Data flows one way:
 
 Component tests check this contract (what is shown, which callback fires), not looks.
 
+Career stats (wins, podiums, titles, head-to-heads, records) are derived from the stored seasons by
+`engine/stats.ts` whenever a screen needs them, and are never saved. While the game is being
+balanced, the standings and driver profiles also show debug values from the world: ratings,
+season form and the position pace alone would give. The calendar has a **Sim 10 seasons (debug)**
+button to build up history quickly.
+
 A save is the serialized `GameState`, including a copy of the world it started with. During early
 development `schemaVersion` stays at 1 and saves are not migrated: after a change to the shape of
 `GameState` or of the world data, an older save shows the "Saved game unavailable" screen.

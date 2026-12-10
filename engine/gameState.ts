@@ -126,6 +126,23 @@ export function startNextSeason(state: GameState): GameState {
   };
 }
 
+/**
+ * Completes the next `count` seasons, rolling over between them: from mid-season the current
+ * season counts as the first, and from a finished season the next one does. Ends on a finished
+ * season. Meant for debugging and balancing.
+ */
+export function simulateSeasons(state: GameState, count: number): GameState {
+  if (!state.career) throw new RangeError('No career has been started');
+  if (!Number.isInteger(count) || count < 1) throw new RangeError('Expected a positive count');
+
+  let next = state;
+  for (let i = 0; i < count; i++) {
+    if (next.career && isSeasonComplete(next.career.season)) next = startNextSeason(next);
+    next = advanceToSeasonEnd(next);
+  }
+  return next;
+}
+
 export function serializeGameState(state: GameState): string {
   return JSON.stringify(state);
 }

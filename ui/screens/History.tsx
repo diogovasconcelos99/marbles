@@ -1,0 +1,52 @@
+import { DriverLink } from '../components/DriverLink';
+import { Screen } from '../components/Screen';
+import table from '../components/Table.module.css';
+import type { HistoryRow } from '../statsView';
+
+interface HistoryProps {
+  /** Newest first. */
+  readonly rows: readonly HistoryRow[];
+  readonly onDriver: (driverId: string) => void;
+  readonly onBack: () => void;
+}
+
+export function History({ rows, onDriver, onBack }: HistoryProps) {
+  return (
+    <Screen
+      title="History"
+      actions={
+        <button type="button" onClick={onBack}>
+          Back
+        </button>
+      }
+    >
+      {rows.length === 0 ? (
+        <p>No season has been completed yet.</p>
+      ) : (
+        <table className={table.table}>
+          <caption>Champions</caption>
+          <thead>
+            <tr>
+              <th scope="col">Year</th>
+              <th scope="col">Drivers' champion</th>
+              <th scope="col">Driving for</th>
+              <th scope="col">Constructors' champion</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row) => (
+              <tr key={row.year} className={row.isPlayer ? table.highlight : undefined}>
+                <td>{row.year}</td>
+                <td>
+                  <DriverLink driverId={row.driverId} name={row.driverName} onDriver={onDriver} />
+                </td>
+                <td>{row.driverTeamName}</td>
+                <td>{row.constructorName}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </Screen>
+  );
+}

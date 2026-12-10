@@ -6,6 +6,7 @@ import {
   isSeasonComplete,
   SEED_YEAR,
   serializeGameState,
+  simulateSeasons,
   startCareer,
   startNextSeason,
   type GameState,
@@ -47,6 +48,11 @@ export interface GameStore {
   nextRace(): Promise<void>;
   /** Runs every remaining race of the season, then saves once. Same guards as `nextRace`. */
   simToSeasonEnd(): Promise<void>;
+  /**
+   * Debug: completes the next `count` seasons, rolling over between them, then saves once. An
+   * unfinished season counts as the first. Throws without a career or while saving.
+   */
+  simSeasons(count: number): Promise<void>;
   /** Starts the next season of the career and saves. Throws unless the current one is complete. */
   nextSeason(): Promise<void>;
   /** Deletes the save, broken or not, leaving no game. */
@@ -138,6 +144,11 @@ export function createGameStore(world: World, newSeed: () => number, slot: SaveS
         throw new RangeError('The season is already complete');
       }
       return commit(advanceToSeasonEnd(game));
+    },
+    simSeasons(count) {
+      const { game } = ready();
+      if (!game?.career) throw new RangeError('No career has been started');
+      return commit(simulateSeasons(game, count));
     },
     nextSeason() {
       const { game } = ready();
