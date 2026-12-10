@@ -66,6 +66,19 @@ describe('career summary', () => {
     }
   });
 
+  it("gives each driver's age in their last season and the grid's average age", () => {
+    const lastYear = SEED_YEAR + seasonCount - 1;
+    const birthYearOf = (id: string) => world.drivers.find((d) => d.id === id)?.birthYear ?? 0;
+
+    for (const driver of summary.driverSkills) {
+      expect(driver.lastAge).toBe(lastYear - birthYearOf(driver.driverId));
+    }
+    const firstSeasonAges = world.entries.map((e) => SEED_YEAR - birthYearOf(e.driverId));
+    expect(summary.seasons[0]?.averageAge).toBeCloseTo(
+      firstSeasonAges.reduce((a, b) => a + b, 0) / firstSeasonAges.length,
+    );
+  });
+
   it('marks the first season under new regulations', () => {
     const regulationYears = summary.seasons.filter((season) => season.regulationYear);
     expect(regulationYears.map((season) => season.year)).toEqual([2031]);

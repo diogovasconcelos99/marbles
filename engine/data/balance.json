@@ -13,5 +13,14 @@
     "carSpread": 7,
     "minCarRating": 60,
     "maxCarRating": 99
+  },
+  "ageing": {
+    "growthReferenceAge": 18,
+    "growthAtReferenceAge": 3.5,
+    "peakFromAge": 27,
+    "declineFromAge": 33,
+    "declineReferenceAge": 48,
+    "declineAtReferenceAge": 2.5,
+    "growthSlowsWithin": 15
   }
 }

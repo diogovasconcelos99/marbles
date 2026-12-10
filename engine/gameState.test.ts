@@ -13,6 +13,7 @@ import {
   startNextSeason,
   type GameState,
 } from './gameState';
+import type { Driver } from './domain';
 import { nextFloat } from './rng';
 import { isSeasonComplete } from './season';
 import { loadSeedWorld } from './seed';
@@ -144,9 +145,22 @@ describe('season rollover', () => {
   });
 
   it('keeps the player, the drivers and the grid', () => {
+    const identity = (drivers: readonly Driver[] = []) =>
+      drivers.map(({ id, name, birthYear }) => ({ id, name, birthYear }));
+
     expect(next.career?.playerDriverId).toBe('max-verstappen');
-    expect(next.career?.world.drivers).toBe(finished.career?.world.drivers);
+    expect(identity(next.career?.world.drivers)).toEqual(identity(finished.career?.world.drivers));
     expect(next.career?.season.entries).toEqual(finished.career?.season.entries);
+  });
+
+  it('ages the drivers, and the new season is raced with the new skills', () => {
+    const before = finished.career?.world.drivers.map((d) => d.skill);
+    const after = next.career?.world.drivers.map((d) => d.skill);
+
+    expect(after).not.toEqual(before);
+    for (const driver of next.career?.world.drivers ?? []) {
+      expect(next.career?.season.ratings.drivers[driver.id]).toBe(driver.skill);
+    }
   });
 
   it('develops the cars, and the new season is raced with the new ratings', () => {

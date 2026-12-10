@@ -29,7 +29,7 @@ describe('driverProfileView', () => {
       name: 'Lando Norris',
       teamName: 'McLaren',
       isPlayer: true,
-      skill: 91,
+      skill: career.season.ratings.drivers['lando-norris'],
     });
     expect(profile?.seasons.map((s) => s.year)).toEqual([2026, 2027, 2028]);
     expect(Object.fromEntries(profile?.totals ?? [])).toMatchObject({
@@ -53,6 +53,13 @@ describe('driverProfileView', () => {
       lines.map((l) => `${l.headToHead.racesAhead}v${l.headToHead.racesBehind}`),
     );
     expect(profile?.seasons[0]?.headToHead).toMatch(/^\d+v\d+$/);
+  });
+
+  it('gives the age now and in each season', () => {
+    const profile = driverProfileView(career, 'lando-norris');
+
+    expect(profile).toMatchObject({ birthYear: 1999, age: career.season.year - 1999 });
+    expect(profile?.seasons.map((s) => s.age)).toEqual([27, 28, 29]);
   });
 
   it('is null for a driver who never raced', () => {

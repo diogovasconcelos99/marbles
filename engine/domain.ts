@@ -9,11 +9,28 @@ import { z } from 'zod';
 
 const id = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'Expected a kebab-case id');
 const name = z.string().trim().min(1);
-const rating = z.number().int().min(0).max(100);
+/** Car ratings are whole numbers in this range, and driver skills any number in it. */
+export const MIN_RATING = 0;
+export const MAX_RATING = 100;
+
+const rating = z.number().int().min(MIN_RATING).max(MAX_RATING);
+/**
+ * A driver's skill, on the same scale as a rating but with decimals: ageing moves it by fractions
+ * of a point every winter. Screens round it.
+ */
+const skill = z.number().min(MIN_RATING).max(MAX_RATING);
 /** Probability that one car finishes a race. */
 const reliability = z.number().min(0).max(1);
 
-export const driverSchema = z.strictObject({ id, name, skill: rating }).readonly();
+export const driverSchema = z
+  .strictObject({
+    id,
+    name,
+    /** Ages are counted in whole years: a driver's age in a season is its year minus this. */
+    birthYear: z.number().int(),
+    skill,
+  })
+  .readonly();
 
 export const teamSchema = z
   .strictObject({
@@ -67,7 +84,7 @@ export const seasonSchema = z
         cars: z
           .record(id, z.strictObject({ carRating: rating, reliability }).readonly())
           .readonly(),
-        drivers: z.record(id, rating).readonly(),
+        drivers: z.record(id, skill).readonly(),
       })
       .readonly(),
     /** Completed races: results[i] was run at calendar[i]. */

@@ -1,4 +1,5 @@
 // Public API of the engine. The UI imports from here only.
+export * from './ageing';
 export * from './development';
 export * from './domain';
 export * from './gameState';

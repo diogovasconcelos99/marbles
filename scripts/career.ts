@@ -4,6 +4,7 @@
  * car ratings and champions are there for context.
  */
 import {
+  ageIn,
   average,
   careerSeasons,
   careerStats,
@@ -20,6 +21,8 @@ import {
 /** One driver's skill in every season they were entered, from the ratings it was raced with. */
 export interface DriverSkillHistory {
   readonly driverId: string;
+  /** The driver's age in the last season they raced. */
+  readonly lastAge: number;
   /** Keyed by year. Years the driver was not entered are missing. */
   readonly skillByYear: ReadonlyMap<number, number>;
   readonly firstSkill: number;
@@ -42,6 +45,7 @@ export interface CareerSeasonSummary {
   readonly regulationYear: boolean;
   /** Over the drivers entered that season. */
   readonly averageSkill: number;
+  readonly averageAge: number;
   readonly skillSpread: number;
   readonly bestDriverId: string;
   readonly bestDriverSkill: number;
@@ -132,7 +136,8 @@ export function summariseCareer(world: World, seasonCount: number, seed: number)
       const skill = season.ratings.drivers[driverId] ?? 0;
       record(skillsByDriver, driverId, season.year, skill);
       record(ratingsByTeam, teamId, season.year, season.ratings.cars[teamId]?.carRating ?? 0);
-      return { driverId, skill };
+      const driver = career.world.drivers.find((d) => d.id === driverId);
+      return { driverId, skill, age: driver ? ageIn(driver, season.year) : Number.NaN };
     });
     const [best] = byCountDescending(
       skills,
@@ -144,6 +149,7 @@ export function summariseCareer(world: World, seasonCount: number, seed: number)
       year: season.year,
       regulationYear: isRegulationYear(career.world, season.year),
       averageSkill: average(skills.map((s) => s.skill)),
+      averageAge: average(skills.map((s) => s.age)),
       skillSpread: standardDeviation(skills.map((s) => s.skill)),
       bestDriverId: best?.driverId ?? '',
       bestDriverSkill: best?.skill ?? 0,
@@ -156,8 +162,11 @@ export function summariseCareer(world: World, seasonCount: number, seed: number)
   const driverSkills = [...skillsByDriver].map(([driverId, skillByYear]): DriverSkillHistory => {
     const history = [...skillByYear].map(([year, skill]) => ({ year, skill }));
     const peak = history.reduce((best, entry) => (entry.skill > best.skill ? entry : best));
+    const lastYear = history.at(-1)?.year ?? SEED_YEAR;
+    const driver = career.world.drivers.find((d) => d.id === driverId);
     return {
       driverId,
+      lastAge: driver ? ageIn(driver, lastYear) : Number.NaN,
       skillByYear,
       firstSkill: history[0]?.skill ?? 0,
       lastSkill: history.at(-1)?.skill ?? 0,

@@ -71,6 +71,14 @@ plus a small seeded change, with bigger shake-ups in regulation years (every 5 y
 The field's average and spread are held, so only the order moves. Tuning lives under
 `development` in `engine/data/balance.json`. Each season records the ratings it was raced with.
 
+Drivers age too (`engine/ageing.ts`). A driver's age in a season is its year minus their birth
+year. Each winter their skill moves by an amount that depends only on that age: young drivers
+improve less every year until 27, skill holds until 33, then the decline starts slowly and speeds
+up. Both sides of the curve are parabolas, and gains shrink near the top rating. There is no
+randomness in ageing, since season form already varies how a driver performs from year to year.
+Skills keep their decimals so small changes add up; screens round them. Tuning lives under
+`ageing` in `engine/data/balance.json`. Nobody retires yet.
+
 Career stats (wins, podiums, titles, head-to-heads, records) are derived from the stored seasons by
 `engine/stats.ts` whenever a screen needs them, and are never saved. While the game is being
 balanced, the standings and driver profiles also show debug values from the world: ratings,

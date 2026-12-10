@@ -49,8 +49,25 @@ describe('domain schemas', () => {
     expect(seasonSchema.safeParse({ ...season, ...override }).success).toBe(false);
   });
 
-  it.each([-1, 101, 50.5])('rejects the rating %s', (skill) => {
-    expect(driverSchema.safeParse({ id: 'alice', name: 'Alice', skill }).success).toBe(false);
+  it.each([-1, 101])('rejects the skill %s', (skill) => {
+    const driver = { id: 'alice', name: 'Alice', birthYear: 2000, skill };
+    expect(driverSchema.safeParse(driver).success).toBe(false);
+  });
+
+  it('accepts a skill with decimals', () => {
+    const driver = { id: 'alice', name: 'Alice', birthYear: 2000, skill: 80.25 };
+    expect(driverSchema.safeParse(driver).success).toBe(true);
+  });
+
+  it('accepts a driver with a whole birth year and rejects any other', () => {
+    const driver = { id: 'alice', name: 'Alice', birthYear: 2000, skill: 80 };
+    expect(driverSchema.safeParse(driver).success).toBe(true);
+    expect(driverSchema.safeParse({ ...driver, birthYear: 2000.5 }).success).toBe(false);
+  });
+
+  it('rejects a car rating with decimals', () => {
+    const team = { id: 'red', name: 'Red', carRating: 80.5, reliability: 0.9 };
+    expect(teamSchema.safeParse(team).success).toBe(false);
   });
 
   it('rejects a reliability above 1', () => {

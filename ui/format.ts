@@ -8,6 +8,11 @@ export function percent(share: number, decimals = 0): string {
   return `${(share * 100).toFixed(decimals)}%`;
 }
 
+/** A rating or skill as a whole number: driver skills keep decimals that screens do not show. */
+export function rating(value: number): string {
+  return String(Math.round(value));
+}
+
 /** One decimal, or NO_VALUE for null: "5.3". */
 export function decimal(value: number | null): string {
   return value === null ? NO_VALUE : value.toFixed(1);

@@ -1,4 +1,5 @@
 import {
+  ageIn,
   careerSeasons,
   careerStats,
   driversOfTeam,
@@ -20,6 +21,8 @@ export function statsOf(career: Career) {
 
 export interface ProfileSeasonRow {
   readonly year: number;
+  /** The driver's age that season. */
+  readonly age: number;
   readonly teamId: string;
   readonly teamName: string;
   /** Debug: the driver's skill that season. */
@@ -44,6 +47,9 @@ export interface DriverProfileView {
   readonly teamId: string;
   readonly teamName: string;
   readonly isPlayer: boolean;
+  /** The driver's age in the current season. */
+  readonly age: number;
+  readonly birthYear: number;
   /** Debug: the driver's skill rating in the career's world. */
   readonly skill: number | null;
   /** Label and value pairs, in display order. */
@@ -55,7 +61,8 @@ export interface DriverProfileView {
 
 export function driverProfileView(career: Career, driverId: string): DriverProfileView | null {
   const stats = statsOf(career).drivers.get(driverId);
-  if (!stats) return null;
+  const driver = career.world.drivers.find((d) => d.id === driverId);
+  if (!stats || !driver) return null;
   const names = namesOf(career);
   const seasonsByYear = new Map(careerSeasons(career).map((season) => [season.year, season]));
   const teammatesIn = (year: number, teamId: string) => {
@@ -72,6 +79,8 @@ export function driverProfileView(career: Career, driverId: string): DriverProfi
     teamId: teamOfDriver(career.season, driverId) ?? '',
     teamName: names.teamOfDriver(driverId),
     isPlayer: driverId === career.playerDriverId,
+    age: ageIn(driver, career.season.year),
+    birthYear: driver.birthYear,
     skill: career.season.ratings.drivers[driverId] ?? null,
     totals: [
       ['Seasons', String(stats.seasons)],
@@ -91,6 +100,7 @@ export function driverProfileView(career: Career, driverId: string): DriverProfi
     headToHead: stats.headToHead,
     seasons: stats.bySeason.map((line) => ({
       year: line.year,
+      age: ageIn(driver, line.year),
       teamId: line.teamId,
       teamName: names.team(line.teamId),
       skill: line.skill,
