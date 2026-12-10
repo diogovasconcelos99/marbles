@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { constructorStandings, driverStandings } from '../engine';
 import { standingsView } from './standingsView';
-import { careerAfter } from './viewTestCareer';
+import { careerAfter, careerInSecondSeason } from './testing/careers';
 
 describe('standingsView', () => {
   const career = careerAfter(5);
@@ -55,5 +55,19 @@ describe('standingsView', () => {
   it('is complete only after the last race', () => {
     expect(view.complete).toBe(false);
     expect(standingsView(careerAfter(23)).complete).toBe(true);
+  });
+});
+
+describe('standingsView of a past season', () => {
+  it("shows that season's final standings and ratings", () => {
+    const career = careerInSecondSeason();
+    const [past] = career.history;
+    if (!past) throw new Error('Expected a past season');
+    const view = standingsView(career, past);
+    const mclaren = view.constructors.find((r) => r.id === 'mclaren');
+
+    expect(view).toMatchObject({ year: 2026, complete: true });
+    expect(view.drivers[0]?.id).toBe(driverStandings(past, career.world.points)[0]?.id);
+    expect(mclaren?.debug.rating).toBe(past.ratings.cars['mclaren']?.carRating);
   });
 });

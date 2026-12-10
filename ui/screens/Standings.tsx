@@ -1,4 +1,5 @@
 import { DriverLink } from '../components/DriverLink';
+import { SeasonPicker } from '../components/SeasonPicker';
 import { Screen } from '../components/Screen';
 import { TeamLink } from '../components/TeamLink';
 import table from '../components/Table.module.css';
@@ -7,6 +8,12 @@ import type { StandingRow, StandingsView } from '../standingsView';
 
 interface StandingsProps {
   readonly standings: StandingsView;
+  /** Every season of the career, oldest first, for the season picker. */
+  readonly years: readonly number[];
+  /** False for a past season: Next season is then not offered. */
+  readonly currentYear: boolean;
+  /** Shows another season of the career. */
+  readonly onYear: (year: number) => void;
   readonly onCalendar: () => void;
   /** Opens a driver's profile. */
   readonly onDriver: (driverId: string) => void;
@@ -100,6 +107,9 @@ function StandingsTable({
 
 export function Standings({
   standings,
+  years,
+  currentYear,
+  onYear,
   onCalendar,
   onDriver,
   onTeam,
@@ -117,7 +127,7 @@ export function Standings({
           <button type="button" onClick={onCalendar}>
             Calendar
           </button>
-          {complete && (
+          {currentYear && complete && (
             <button type="button" onClick={onNextSeason} disabled={busy}>
               Next season
             </button>
@@ -125,6 +135,9 @@ export function Standings({
         </>
       }
     >
+      <p>
+        <SeasonPicker year={year} years={years} onYear={onYear} />
+      </p>
       {complete && champion && constructorsChampion && (
         <p>
           Champion: <strong>{champion.name}</strong>. Constructors' champion:{' '}

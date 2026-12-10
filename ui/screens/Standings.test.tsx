@@ -64,14 +64,17 @@ const standings: StandingsView = {
   complete: false,
 };
 
-const setup = (view = standings) => {
+const setup = (view = standings, currentYear = true) => {
   const callbacks = {
     onCalendar: vi.fn(),
     onDriver: vi.fn(),
     onTeam: vi.fn(),
     onNextSeason: vi.fn(),
+    onYear: vi.fn(),
   };
-  render(<Standings standings={view} {...callbacks} />);
+  render(
+    <Standings standings={view} years={[2026, 2027]} currentYear={currentYear} {...callbacks} />,
+  );
   return callbacks;
 };
 
@@ -119,5 +122,22 @@ describe('Standings', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Next season' }));
     expect(onNextSeason).toHaveBeenCalledOnce();
+  });
+
+  it('picks another season of the career', () => {
+    const { onYear } = setup();
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Season' }), {
+      target: { value: '2026' },
+    });
+
+    expect(onYear).toHaveBeenCalledExactlyOnceWith(2026);
+  });
+
+  it('does not offer Next season for a past season', () => {
+    setup({ ...standings, complete: true }, false);
+
+    expect(screen.getByRole('heading', { name: '2027 final standings' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Next season' })).toBeNull();
   });
 });

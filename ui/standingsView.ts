@@ -6,6 +6,7 @@ import {
   isSeasonComplete,
   teamOfDriver,
   type Career,
+  type Season,
 } from '../engine';
 import { namesOf } from './names';
 
@@ -46,9 +47,10 @@ export interface StandingsView {
   readonly complete: boolean;
 }
 
-export function standingsView(career: Career): StandingsView {
-  const { playerDriverId, world, season } = career;
-  const names = namesOf(career);
+/** The standings of a season of the career, the current one by default. */
+export function standingsView(career: Career, season: Season = career.season): StandingsView {
+  const { playerDriverId, world } = career;
+  const names = namesOf({ world, season });
   const playerTeamId = teamOfDriver(season, playerDriverId);
   const stats = careerStats([season], world.points);
   const expected = expectedPositions(world, season);

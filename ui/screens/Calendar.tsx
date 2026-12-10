@@ -1,10 +1,20 @@
 import type { CalendarRound } from '../calendarView';
 import { DriverLink } from '../components/DriverLink';
+import { SeasonPicker } from '../components/SeasonPicker';
 import { Screen } from '../components/Screen';
 import table from '../components/Table.module.css';
 
 interface CalendarProps {
   readonly year: number;
+  /** Every season of the career, oldest first, for the season picker. */
+  readonly years: readonly number[];
+  /**
+   * False for a past season, shown for reference: the buttons that play the game are then
+   * hidden, since they always act on the current season.
+   */
+  readonly currentYear: boolean;
+  /** Shows another season of the career. */
+  readonly onYear: (year: number) => void;
   /** Who the player races as. */
   readonly driverName: string;
   readonly teamName: string;
@@ -30,6 +40,9 @@ interface CalendarProps {
 
 export function Calendar({
   year,
+  years,
+  currentYear,
+  onYear,
   driverName,
   teamName,
   rounds,
@@ -63,10 +76,12 @@ export function Calendar({
           <button type="button" onClick={onRecords}>
             Records
           </button>
-          <button type="button" onClick={onSimSeasons} disabled={busy}>
-            Sim 10 seasons (debug)
-          </button>
-          {next ? (
+          {currentYear && (
+            <button type="button" onClick={onSimSeasons} disabled={busy}>
+              Sim 10 seasons (debug)
+            </button>
+          )}
+          {!currentYear ? null : next ? (
             <>
               <button type="button" onClick={onSimToSeasonEnd} disabled={busy}>
                 Sim to season end
@@ -84,7 +99,10 @@ export function Calendar({
       }
     >
       <p>
-        Racing as {driverName} for {teamName}.
+        <SeasonPicker year={year} years={years} onYear={onYear} />
+      </p>
+      <p>
+        {currentYear ? 'Racing' : 'Raced'} as {driverName} for {teamName}.
       </p>
       <p>
         {next

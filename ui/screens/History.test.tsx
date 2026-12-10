@@ -32,7 +32,9 @@ const rows: HistoryRow[] = [
 
 describe('History', () => {
   it('lists champions in the order given', () => {
-    render(<History rows={rows} onDriver={vi.fn()} onTeam={vi.fn()} onBack={vi.fn()} />);
+    render(
+      <History rows={rows} onDriver={vi.fn()} onTeam={vi.fn()} onYear={vi.fn()} onBack={vi.fn()} />,
+    );
 
     expect(tableRows('Champions').slice(1)).toEqual([
       ['2027', 'Bea', 'Beta', 'Alpha'],
@@ -43,7 +45,9 @@ describe('History', () => {
   it("opens a champion's profile and goes back", () => {
     const onDriver = vi.fn();
     const onBack = vi.fn();
-    render(<History rows={rows} onDriver={onDriver} onTeam={vi.fn()} onBack={onBack} />);
+    render(
+      <History rows={rows} onDriver={onDriver} onTeam={vi.fn()} onYear={vi.fn()} onBack={onBack} />,
+    );
 
     fireEvent.click(screen.getByRole('button', { name: 'Bea' }));
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
@@ -53,7 +57,9 @@ describe('History', () => {
   });
 
   it('says so before any season is complete', () => {
-    render(<History rows={[]} onDriver={vi.fn()} onTeam={vi.fn()} onBack={vi.fn()} />);
+    render(
+      <History rows={[]} onDriver={vi.fn()} onTeam={vi.fn()} onYear={vi.fn()} onBack={vi.fn()} />,
+    );
 
     expect(screen.getByText('No season has been completed yet.')).toBeTruthy();
     expect(screen.queryByRole('table')).toBeNull();
@@ -61,11 +67,24 @@ describe('History', () => {
 
   it('opens team profiles from both team columns', () => {
     const onTeam = vi.fn();
-    render(<History rows={rows} onDriver={vi.fn()} onTeam={onTeam} onBack={vi.fn()} />);
+    render(
+      <History rows={rows} onDriver={vi.fn()} onTeam={onTeam} onYear={vi.fn()} onBack={vi.fn()} />,
+    );
 
     fireEvent.click(screen.getByRole('button', { name: 'Beta' }));
 
     expect(onTeam).toHaveBeenCalledExactlyOnceWith('beta');
     expect(screen.getAllByRole('button', { name: 'Alpha' })).toHaveLength(3);
+  });
+
+  it("opens a year's standings", () => {
+    const onYear = vi.fn();
+    render(
+      <History rows={rows} onDriver={vi.fn()} onTeam={vi.fn()} onYear={onYear} onBack={vi.fn()} />,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: '2026' }));
+
+    expect(onYear).toHaveBeenCalledExactlyOnceWith(2026);
   });
 });

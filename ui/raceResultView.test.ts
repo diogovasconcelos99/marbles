@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { advanceRace, createGameState, loadSeedWorld, startCareer } from '../engine';
 import { raceResultView } from './raceResultView';
+import { careerInSecondSeason } from './testing/careers';
 
 const world = loadSeedWorld();
 const started = startCareer(world, createGameState(3), 'lando-norris', 2026);
@@ -63,5 +64,19 @@ describe('raceResultView', () => {
   it('is null for a round not run yet, or out of range', () => {
     expect(raceResultView(raced, 4)).toBeNull();
     expect(raceResultView(raced, 0)).toBeNull();
+  });
+});
+
+describe('raceResultView of a past season', () => {
+  it('describes a round of that season, with its year', () => {
+    const career = careerInSecondSeason();
+    const [past] = career.history;
+    if (!past) throw new Error('Expected a past season');
+
+    const view = raceResultView(career, 5, past);
+
+    expect(view).toMatchObject({ year: 2026, round: 5 });
+    expect(view?.rows[0]?.driverId).toBe(past.results[4]?.classified[0]?.driverId);
+    expect(raceResultView(career, 5)).toBeNull();
   });
 });

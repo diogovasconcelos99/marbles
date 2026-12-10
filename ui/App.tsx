@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { loadSeedWorld } from '../engine';
+import { careerSeason, careerSeasons, loadSeedWorld } from '../engine';
 import { calendarView } from './calendarView';
 import { SaveWarning } from './components/SaveWarning';
 import { teamOptions } from './driverOptions';
@@ -55,6 +55,8 @@ export function App({ store }: AppProps) {
    * never twice (see openProfile). Back closes the top one; Close closes them all.
    */
   const [profiles, setProfiles] = useState<readonly Profile[]>([]);
+  // The season shown on Calendar, Standings and Race result; null shows the current one.
+  const [viewedYear, setViewedYear] = useState<number | null>(null);
   // The round shown on Race result; null shows the latest race.
   const [raceRound, setRaceRound] = useState<number | null>(null);
 
@@ -78,6 +80,20 @@ export function App({ store }: AppProps) {
       setProfiles([]);
       setScreen(next);
     };
+    // Playing the game always returns to the current season.
+    const play = (next: ScreenName) => {
+      setViewedYear(null);
+      setScreen(next);
+    };
+    const viewedSeason =
+      (career && viewedYear !== null && careerSeason(career, viewedYear)) || career?.season;
+    const isCurrent = viewedSeason === career?.season;
+    const years = career ? careerSeasons(career).map((s) => s.year) : [];
+    const pickYear = (year: number) => setViewedYear(year === career?.season.year ? null : year);
+    const openYearStandings = (year: number) => {
+      pickYear(year);
+      setScreen('standings');
+    };
     const open = (profile: Profile) => setProfiles((open) => openProfile(open, profile));
     const openDriver = (id: string) => open({ kind: 'driver', id });
     const openTeam = (id: string) => open({ kind: 'team', id });
@@ -100,12 +116,12 @@ export function App({ store }: AppProps) {
 
     const choose = (driverId: string) => {
       void store.startCareer(driverId);
-      setScreen('calendar');
+      play('calendar');
     };
     const nextRace = () => {
       void store.nextRace();
       setRaceRound(null);
-      setScreen('race-result');
+      play('race-result');
     };
     const openRace = (round: number) => {
       setRaceRound(round);
@@ -113,15 +129,15 @@ export function App({ store }: AppProps) {
     };
     const simToSeasonEnd = () => {
       void store.simToSeasonEnd();
-      setScreen('standings');
+      play('standings');
     };
     const simSeasons = () => {
       void store.simSeasons(DEBUG_SIM_SEASONS);
-      setScreen('history');
+      play('history');
     };
     const nextSeason = () => {
       void store.nextSeason();
-      setScreen('calendar');
+      play('calendar');
     };
 
     switch (screen) {
@@ -129,7 +145,7 @@ export function App({ store }: AppProps) {
         return (
           <MainMenu
             onNewGame={show(career ? 'confirm-new-game' : 'choose-driver')}
-            onContinue={career ? show('calendar') : undefined}
+            onContinue={career ? () => play('calendar') : undefined}
           />
         );
       case 'confirm-new-game':
@@ -148,12 +164,15 @@ export function App({ store }: AppProps) {
         return <ChooseDriver teams={teams} onChoose={choose} onBack={show('menu')} />;
       case 'calendar':
         // Only reachable once a driver is chosen; this also narrows the type.
-        if (!career) return null;
+        if (!career || !viewedSeason) return null;
         return (
           <Calendar
-            year={career.season.year}
-            {...playerSeat(career)}
-            rounds={calendarView(career)}
+            year={viewedSeason.year}
+            years={years}
+            currentYear={isCurrent}
+            onYear={pickYear}
+            {...playerSeat(career, viewedSeason)}
+            rounds={calendarView(career, viewedSeason)}
             busy={saving}
             onNextRace={nextRace}
             onSimToSeasonEnd={simToSeasonEnd}
@@ -168,7 +187,10 @@ export function App({ store }: AppProps) {
           />
         );
       case 'race-result': {
-        const race = career && raceResultView(career, raceRound ?? career.season.results.length);
+        const race =
+          career &&
+          viewedSeason &&
+          raceResultView(career, raceRound ?? viewedSeason.results.length, viewedSeason);
         if (!race) return null;
         return (
           <RaceResult
@@ -184,7 +206,10 @@ export function App({ store }: AppProps) {
         if (!career) return null;
         return (
           <Standings
-            standings={standingsView(career)}
+            standings={standingsView(career, viewedSeason)}
+            years={years}
+            currentYear={isCurrent}
+            onYear={pickYear}
             busy={saving}
             onCalendar={show('calendar')}
             onDriver={openDriver}
@@ -199,6 +224,7 @@ export function App({ store }: AppProps) {
             rows={historyView(career)}
             onDriver={openDriver}
             onTeam={openTeam}
+            onYear={openYearStandings}
             onBack={show('calendar')}
           />
         );

@@ -30,7 +30,7 @@ export function RaceResult({ race, onCalendar, onStandings, onDriver, onTeam }: 
       }
     >
       <p>
-        Round {race.round} of {race.rounds}, {race.country}
+        {race.year}, round {race.round} of {race.rounds}, {race.country}
       </p>
       <table className={table.table}>
         <thead>

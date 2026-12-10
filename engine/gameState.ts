@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { seasonSchema } from './domain';
+import { seasonSchema, type Season } from './domain';
 import { developCars } from './development';
 import { createRng, isUint32 } from './rng';
 import { createSeason, isSeasonComplete, runNextRace } from './season';
@@ -70,6 +70,16 @@ export const gameStateSchema = z.strictObject({
 
 export type Career = z.infer<typeof careerSchema>;
 export type GameState = Readonly<z.infer<typeof gameStateSchema>>;
+
+/** Every season of the career, oldest first: the completed ones, then the current one. */
+export function careerSeasons(career: Career): readonly Season[] {
+  return [...career.history, career.season];
+}
+
+/** The career's season raced in `year`, past or current. Undefined for any other year. */
+export function careerSeason(career: Career, year: number): Season | undefined {
+  return careerSeasons(career).find((season) => season.year === year);
+}
 
 export function createGameState(seed: number): GameState {
   return { schemaVersion: SCHEMA_VERSION, seed, rng: createRng(seed), career: null };
