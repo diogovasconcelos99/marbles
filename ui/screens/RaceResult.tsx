@@ -1,5 +1,6 @@
 import { DriverLink } from '../components/DriverLink';
 import { Screen } from '../components/Screen';
+import { TeamLink } from '../components/TeamLink';
 import type { RaceResultView } from '../raceResultView';
 import table from '../components/Table.module.css';
 
@@ -9,9 +10,11 @@ interface RaceResultProps {
   readonly onStandings: () => void;
   /** Opens a driver's profile. */
   readonly onDriver: (driverId: string) => void;
+  /** Opens a team's profile. */
+  readonly onTeam: (teamId: string) => void;
 }
 
-export function RaceResult({ race, onCalendar, onStandings, onDriver }: RaceResultProps) {
+export function RaceResult({ race, onCalendar, onStandings, onDriver, onTeam }: RaceResultProps) {
   return (
     <Screen
       title={race.circuitName}
@@ -45,7 +48,9 @@ export function RaceResult({ race, onCalendar, onStandings, onDriver }: RaceResu
               <td>
                 <DriverLink driverId={row.driverId} name={row.driverName} onDriver={onDriver} />
               </td>
-              <td>{row.teamName}</td>
+              <td>
+                <TeamLink teamId={row.teamId} name={row.teamName} onTeam={onTeam} />
+              </td>
               <td>{row.points}</td>
             </tr>
           ))}

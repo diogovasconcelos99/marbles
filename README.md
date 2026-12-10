@@ -64,6 +64,11 @@ Data flows one way:
 
 Component tests check this contract (what is shown, which callback fires), not looks.
 
+Between seasons every car develops (`engine/development.ts`): each team keeps last year's rating
+plus a small seeded change, with bigger shake-ups in regulation years (every 5 years from 2031).
+The field's average and spread are held, so only the order moves. Tuning lives under
+`development` in `engine/data/balance.json`. Each season records the ratings it was raced with.
+
 Career stats (wins, podiums, titles, head-to-heads, records) are derived from the stored seasons by
 `engine/stats.ts` whenever a screen needs them, and are never saved. While the game is being
 balanced, the standings and driver profiles also show debug values from the world: ratings,

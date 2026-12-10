@@ -13,6 +13,7 @@ const standings: StandingsView = {
       id: 'ana',
       position: 1,
       name: 'Ana',
+      teamId: 'alpha',
       teamName: 'Alpha',
       points: 43,
       wins: 1,
@@ -25,6 +26,7 @@ const standings: StandingsView = {
       id: 'bruno',
       position: 2,
       name: 'Bruno',
+      teamId: 'beta',
       teamName: 'Beta',
       points: 25,
       wins: 1,
@@ -62,7 +64,12 @@ const standings: StandingsView = {
 };
 
 const setup = (view = standings) => {
-  const callbacks = { onCalendar: vi.fn(), onDriver: vi.fn(), onNextSeason: vi.fn() };
+  const callbacks = {
+    onCalendar: vi.fn(),
+    onDriver: vi.fn(),
+    onTeam: vi.fn(),
+    onNextSeason: vi.fn(),
+  };
   render(<Standings standings={view} {...callbacks} />);
   return callbacks;
 };
@@ -91,13 +98,15 @@ describe('Standings', () => {
     ]);
   });
 
-  it('opens a driver from the drivers table only', () => {
-    const { onDriver } = setup();
+  it('opens drivers from the drivers table and teams from both tables', () => {
+    const { onDriver, onTeam } = setup();
 
     fireEvent.click(screen.getByRole('button', { name: 'Bruno' }));
+    for (const button of screen.getAllByRole('button', { name: 'Beta' })) fireEvent.click(button);
 
     expect(onDriver).toHaveBeenCalledExactlyOnceWith('bruno');
-    expect(screen.queryByRole('button', { name: 'Alpha' })).toBeNull();
+    expect(onTeam).toHaveBeenCalledTimes(2);
+    expect(onTeam).toHaveBeenCalledWith('beta');
   });
 
   it('names no champion and offers no Next season mid-season', () => {

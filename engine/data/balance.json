@@ -1,5 +1,17 @@
 {
-  "weights": { "car": 0.7, "driver": 0.3 },
+  "weights": {
+    "car": 0.7,
+    "driver": 0.3
+  },
   "raceNoise": 2,
-  "seasonForm": 3
+  "seasonForm": 3,
+  "development": {
+    "yearlySwing": 1.5,
+    "regulationSwing": 4,
+    "firstRegulationYear": 2031,
+    "regulationEvery": 5,
+    "carSpread": 7,
+    "minCarRating": 60,
+    "maxCarRating": 99
+  }
 }

@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { createGameState, loadSeedWorld, simulateSeasons, startCareer } from '../engine';
-import { driverProfileView, historyView, recordsView, RECORD_ROWS, statsOf } from './statsView';
+import {
+  driverProfileView,
+  historyView,
+  recordsView,
+  RECORD_ROWS,
+  statsOf,
+  teamProfileView,
+} from './statsView';
 import { careerAfter } from './viewTestCareer';
 
 const threeSeasons = () => {
@@ -91,5 +98,48 @@ describe('recordsView', () => {
 
     expect(new Set(marked).size).toBeLessThanOrEqual(2);
     expect(marked.every((id) => id === 'lando-norris' || id === 'mclaren')).toBe(true);
+  });
+});
+
+describe('teamProfileView', () => {
+  const profile = teamProfileView(career, 'mclaren');
+  const seasons = [...career.history, career.season];
+
+  it("names the team, this season's drivers and the player's team", () => {
+    expect(profile).toMatchObject({
+      name: 'McLaren',
+      isPlayerTeam: true,
+      drivers: [
+        { driverId: 'lando-norris', name: 'Lando Norris' },
+        { driverId: 'oscar-piastri', name: 'Oscar Piastri' },
+      ],
+    });
+    expect(teamProfileView(career, 'ferrari')?.isPlayerTeam).toBe(false);
+  });
+
+  it('shows the car rating of each season as it was then', () => {
+    expect(profile?.seasons.map((s) => s.carRating)).toEqual(
+      seasons.map((s) => s.ratings.cars['mclaren']?.carRating),
+    );
+    expect(Object.fromEntries(profile?.info ?? [])).toMatchObject({
+      Season: '2028',
+      'Car rating (debug)': String(career.season.ratings.cars['mclaren']?.carRating),
+      'Reliability (debug)': '89%',
+    });
+  });
+
+  it('totals the career, including titles won by its drivers', () => {
+    const stats = statsOf(career);
+    const totals = Object.fromEntries(profile?.totals ?? []);
+
+    expect(totals).toMatchObject({
+      Seasons: '3',
+      Wins: String(stats.teams.get('mclaren')?.wins),
+      "Drivers' titles": String(stats.champions.filter((c) => c.driverTeamId === 'mclaren').length),
+    });
+  });
+
+  it('is null for a team that never raced', () => {
+    expect(teamProfileView(career, 'nobody')).toBeNull();
   });
 });

@@ -1,5 +1,6 @@
 import { DriverLink } from '../components/DriverLink';
 import { Screen } from '../components/Screen';
+import { TeamLink } from '../components/TeamLink';
 import table from '../components/Table.module.css';
 import type { HistoryRow } from '../statsView';
 
@@ -7,10 +8,11 @@ interface HistoryProps {
   /** Newest first. */
   readonly rows: readonly HistoryRow[];
   readonly onDriver: (driverId: string) => void;
+  readonly onTeam: (teamId: string) => void;
   readonly onBack: () => void;
 }
 
-export function History({ rows, onDriver, onBack }: HistoryProps) {
+export function History({ rows, onDriver, onTeam, onBack }: HistoryProps) {
   return (
     <Screen
       title="History"
@@ -40,8 +42,12 @@ export function History({ rows, onDriver, onBack }: HistoryProps) {
                 <td>
                   <DriverLink driverId={row.driverId} name={row.driverName} onDriver={onDriver} />
                 </td>
-                <td>{row.driverTeamName}</td>
-                <td>{row.constructorName}</td>
+                <td>
+                  <TeamLink teamId={row.driverTeamId} name={row.driverTeamName} onTeam={onTeam} />
+                </td>
+                <td>
+                  <TeamLink teamId={row.constructorId} name={row.constructorName} onTeam={onTeam} />
+                </td>
               </tr>
             ))}
           </tbody>

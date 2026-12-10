@@ -11,7 +11,9 @@ const rows: HistoryRow[] = [
     year: 2027,
     driverId: 'bea',
     driverName: 'Bea',
+    driverTeamId: 'beta',
     driverTeamName: 'Beta',
+    constructorId: 'alpha',
     constructorName: 'Alpha',
     isPlayer: false,
   },
@@ -19,7 +21,9 @@ const rows: HistoryRow[] = [
     year: 2026,
     driverId: 'ana',
     driverName: 'Ana',
+    driverTeamId: 'alpha',
     driverTeamName: 'Alpha',
+    constructorId: 'alpha',
     constructorName: 'Alpha',
     isPlayer: true,
   },
@@ -27,7 +31,7 @@ const rows: HistoryRow[] = [
 
 describe('History', () => {
   it('lists champions in the order given', () => {
-    render(<History rows={rows} onDriver={vi.fn()} onBack={vi.fn()} />);
+    render(<History rows={rows} onDriver={vi.fn()} onTeam={vi.fn()} onBack={vi.fn()} />);
 
     const cells = within(screen.getByRole('table', { name: 'Champions' }))
       .getAllByRole('row')
@@ -46,7 +50,7 @@ describe('History', () => {
   it("opens a champion's profile and goes back", () => {
     const onDriver = vi.fn();
     const onBack = vi.fn();
-    render(<History rows={rows} onDriver={onDriver} onBack={onBack} />);
+    render(<History rows={rows} onDriver={onDriver} onTeam={vi.fn()} onBack={onBack} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Bea' }));
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
@@ -56,9 +60,19 @@ describe('History', () => {
   });
 
   it('says so before any season is complete', () => {
-    render(<History rows={[]} onDriver={vi.fn()} onBack={vi.fn()} />);
+    render(<History rows={[]} onDriver={vi.fn()} onTeam={vi.fn()} onBack={vi.fn()} />);
 
     expect(screen.getByText('No season has been completed yet.')).toBeTruthy();
     expect(screen.queryByRole('table')).toBeNull();
+  });
+
+  it('opens team profiles from both team columns', () => {
+    const onTeam = vi.fn();
+    render(<History rows={rows} onDriver={vi.fn()} onTeam={onTeam} onBack={vi.fn()} />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Beta' }));
+
+    expect(onTeam).toHaveBeenCalledExactlyOnceWith('beta');
+    expect(screen.getAllByRole('button', { name: 'Alpha' })).toHaveLength(3);
   });
 });

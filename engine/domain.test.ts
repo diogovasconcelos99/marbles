@@ -9,6 +9,10 @@ const season: Season = {
   calendar: ['north-ring', 'south-park'],
   entries: [alice, bruno],
   form: { drivers: { alice: 1.5, bruno: -2 }, teams: { red: 0, blue: 3 } },
+  ratings: {
+    cars: { red: { carRating: 90, reliability: 0.9 }, blue: { carRating: 80, reliability: 0.95 } },
+    drivers: { alice: 88, bruno: 84 },
+  },
   results: [{ circuitId: 'north-ring', classified: [bruno], retired: [alice] }],
 };
 
@@ -19,6 +23,14 @@ const result = (classified: Season['entries'], retired: Season['entries'] = []) 
 });
 
 describe('domain schemas', () => {
+  it('rejects a season with an entry missing its ratings', () => {
+    const missing = { ...season, ratings: { ...season.ratings, drivers: { alice: 88 } } };
+
+    expect(seasonSchema.safeParse(missing).error?.issues[0]?.message).toBe(
+      'Every entry needs ratings',
+    );
+  });
+
   it('accepts a season in progress', () => {
     expect(seasonSchema.parse(season)).toEqual(season);
   });

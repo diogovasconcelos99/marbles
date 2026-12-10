@@ -67,7 +67,7 @@ Each milestone ends with something playable or testable, and each one adds a lay
 - [ ] New rookies entering the world each year
 - [ ] Contract system: offers, negotiation, being dropped or signed
 - [ ] Simple driver market
-- [ ] Team strength changing year to year (development, budget swings)
+- [x] Team strength changing year to year (development, regulation shake-ups every 5 years; budgets later)
 
 **Done when:** you can play 10+ consecutive seasons and the world still feels coherent.
 

@@ -6,6 +6,7 @@ export interface ResultRow {
   readonly position: number | null;
   readonly driverId: string;
   readonly driverName: string;
+  readonly teamId: string;
   readonly teamName: string;
   readonly points: number;
   readonly isPlayer: boolean;
@@ -37,6 +38,7 @@ export function raceResultView(
     position,
     driverId: entry.driverId,
     driverName: names.driver(entry.driverId),
+    teamId: entry.teamId,
     teamName: names.team(entry.teamId),
     points: position === null ? 0 : (world.points.race[position - 1] ?? 0),
     isPlayer: entry.driverId === playerDriverId,

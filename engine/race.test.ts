@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { seasonSchema, type Season } from './domain';
 import { simulateRace, type RaceInput } from './race';
 import { createRng } from './rng';
+import { createSeason } from './season';
 import { loadSeedWorld } from './seed';
 import type { World } from './world';
 
@@ -37,6 +38,7 @@ describe('simulateRace', () => {
       calendar: ['monza'],
       entries: world.entries,
       form: noForm,
+      ratings: createSeason(world, 2026, createRng(1)).season.ratings,
       results: [simulateRace(input()).result],
     };
     expect(seasonSchema.safeParse(season).success).toBe(true);
@@ -61,7 +63,7 @@ describe('simulateRace', () => {
         { driverId: 'average', teamId: 'fast-car' },
         { driverId: 'star', teamId: 'slow-car' },
       ],
-      balance: { weights: { car, driver: 1 - car }, raceNoise: 0, seasonForm: 0 },
+      balance: { ...world.balance, weights: { car, driver: 1 - car }, raceNoise: 0, seasonForm: 0 },
     };
 
     const { result } = simulateRace(input({ world: duel, entries: duel.entries }));

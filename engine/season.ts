@@ -22,11 +22,22 @@ export function createSeason(world: World, year: number, rng: Rng): SeasonStep {
   const teams = rollForm(world.teams);
   const drivers = rollForm(world.drivers);
 
+  const entered = new Set(world.entries.flatMap((e) => [e.driverId, e.teamId]));
   const season: Season = {
     year,
     calendar: world.circuits.map((circuit) => circuit.id),
     entries: world.entries,
     form: { drivers, teams },
+    ratings: {
+      cars: Object.fromEntries(
+        world.teams
+          .filter((t) => entered.has(t.id))
+          .map((t) => [t.id, { carRating: t.carRating, reliability: t.reliability }]),
+      ),
+      drivers: Object.fromEntries(
+        world.drivers.filter((d) => entered.has(d.id)).map((d) => [d.id, d.skill]),
+      ),
+    },
     results: [],
   };
   return { season, rng };

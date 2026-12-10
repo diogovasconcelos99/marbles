@@ -14,6 +14,27 @@ export const balanceSchema = z
     raceNoise: z.number().min(0),
     /** Standard deviation of the season-long offset of each team and driver, in rating points. */
     seasonForm: z.number().min(0),
+    /** How car ratings change between seasons. */
+    development: z
+      .strictObject({
+        /** Standard deviation of a car rating's change in an ordinary winter, in rating points. */
+        yearlySwing: z.number().min(0),
+        /** The same, in a winter before new regulations, when the order shuffles more. */
+        regulationSwing: z.number().min(0),
+        /** The first season raced under new regulations, then every `regulationEvery` years. */
+        firstRegulationYear: z.number().int(),
+        regulationEvery: z.number().int().min(1),
+        /**
+         * Standard deviation of car ratings across the field, restored every winter so the gap
+         * between the front and the back of the grid stays the same over the decades.
+         */
+        carSpread: z.number().min(0),
+        /** Car ratings stay within this range, which must contain the starting field. */
+        minCarRating: z.number().int().min(0).max(100),
+        maxCarRating: z.number().int().min(0).max(100),
+      })
+      .refine((d) => d.minCarRating <= d.maxCarRating, 'minCarRating is above maxCarRating')
+      .readonly(),
   })
   .readonly();
 

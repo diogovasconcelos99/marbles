@@ -13,12 +13,14 @@ import { ConfirmNewGame } from './screens/ConfirmNewGame';
 import { Loading } from './screens/Loading';
 import { MainMenu } from './screens/MainMenu';
 import { RaceResult } from './screens/RaceResult';
+import { openProfile, type Profile } from './profileStack';
 import { DriverProfile } from './screens/DriverProfile';
+import { TeamProfile } from './screens/TeamProfile';
 import { History } from './screens/History';
 import { Records } from './screens/Records';
 import { Standings } from './screens/Standings';
 import { standingsView } from './standingsView';
-import { driverProfileView, historyView, recordsView } from './statsView';
+import { driverProfileView, historyView, recordsView, teamProfileView } from './statsView';
 import { useStoreState } from './useStoreState';
 
 type ScreenName =
@@ -48,8 +50,9 @@ interface AppProps {
 export function App({ store }: AppProps) {
   const state = useStoreState(store);
   const [screen, setScreen] = useState<ScreenName>('menu');
-  // A driver profile opens over the current screen, and Back closes it.
-  const [profileDriverId, setProfileDriverId] = useState<string | null>(null);
+  // Driver and team profiles open over the current screen and over each other, a few at most and
+  // never twice (see openProfile). Back closes the top one; Close closes them all.
+  const [profiles, setProfiles] = useState<readonly Profile[]>([]);
   // The round shown on Race result; null shows the latest race.
   const [raceRound, setRaceRound] = useState<number | null>(null);
 
@@ -70,14 +73,27 @@ export function App({ store }: AppProps) {
     const { game, saving } = state;
     const career = game?.career;
     const show = (next: ScreenName) => () => {
-      setProfileDriverId(null);
+      setProfiles([]);
       setScreen(next);
     };
-    const openDriver = (driverId: string) => setProfileDriverId(driverId);
+    const open = (profile: Profile) => setProfiles((open) => openProfile(open, profile));
+    const openDriver = (id: string) => open({ kind: 'driver', id });
+    const openTeam = (id: string) => open({ kind: 'team', id });
+    const back = () => setProfiles((open) => open.slice(0, -1));
+    const close = () => setProfiles([]);
 
-    const profile = career && profileDriverId && driverProfileView(career, profileDriverId);
-    if (profile) {
-      return <DriverProfile profile={profile} onBack={() => setProfileDriverId(null)} />;
+    const top = profiles.at(-1);
+    if (career && top?.kind === 'driver') {
+      const profile = driverProfileView(career, top.id);
+      if (profile)
+        return <DriverProfile profile={profile} onTeam={openTeam} onBack={back} onClose={close} />;
+    }
+    if (career && top?.kind === 'team') {
+      const profile = teamProfileView(career, top.id);
+      if (profile)
+        return (
+          <TeamProfile profile={profile} onDriver={openDriver} onBack={back} onClose={close} />
+        );
     }
 
     const choose = (driverId: string) => {
@@ -158,6 +174,7 @@ export function App({ store }: AppProps) {
             onCalendar={show('calendar')}
             onStandings={show('standings')}
             onDriver={openDriver}
+            onTeam={openTeam}
           />
         );
       }
@@ -169,18 +186,29 @@ export function App({ store }: AppProps) {
             busy={saving}
             onCalendar={show('calendar')}
             onDriver={openDriver}
+            onTeam={openTeam}
             onNextSeason={nextSeason}
           />
         );
       case 'history':
         if (!career) return null;
         return (
-          <History rows={historyView(career)} onDriver={openDriver} onBack={show('calendar')} />
+          <History
+            rows={historyView(career)}
+            onDriver={openDriver}
+            onTeam={openTeam}
+            onBack={show('calendar')}
+          />
         );
       case 'records':
         if (!career) return null;
         return (
-          <Records tables={recordsView(career)} onDriver={openDriver} onBack={show('calendar')} />
+          <Records
+            tables={recordsView(career)}
+            onDriver={openDriver}
+            onTeam={openTeam}
+            onBack={show('calendar')}
+          />
         );
     }
   }

@@ -21,6 +21,8 @@ export interface HeadToHead {
 export interface DriverSeason {
   readonly year: number;
   readonly teamId: string;
+  /** The driver's skill that season. */
+  readonly skill: number;
   /** Position in the drivers' standings; provisional while the season is running. */
   readonly position: number;
   readonly points: number;
@@ -60,6 +62,11 @@ export interface DriverStats {
 
 export interface TeamSeason {
   readonly year: number;
+  /** The drivers entered for the team that season, in entry order. */
+  readonly driverIds: readonly string[];
+  /** The car's ratings that season. */
+  readonly carRating: number;
+  readonly reliability: number;
   /** Position in the constructors' standings; provisional while the season is running. */
   readonly position: number;
   readonly points: number;
@@ -169,6 +176,7 @@ function driverSeason(
   const line: DriverSeason = {
     year: season.year,
     teamId,
+    skill: season.ratings.drivers[driverId] ?? 0,
     position: own,
     points: row?.points ?? 0,
     starts: season.results.length,
@@ -211,6 +219,9 @@ function teamSeason(season: Season, teamId: string, standings: readonly Standing
   const row = standings.find((r) => r.id === teamId);
   return {
     year: season.year,
+    driverIds: season.entries.filter((e) => e.teamId === teamId).map((e) => e.driverId),
+    carRating: season.ratings.cars[teamId]?.carRating ?? 0,
+    reliability: season.ratings.cars[teamId]?.reliability ?? 0,
     position: row?.position ?? 0,
     points: row?.points ?? 0,
     starts,
@@ -306,16 +317,15 @@ export function careerStats(seasons: readonly Season[], points: PointsSystem): C
 
 /**
  * Each car's pace before race noise and reliability: the race model's weighted car rating and
- * driver skill, each with its season form. Uses the given world's ratings, so it is only
- * meaningful for a season raced with that world (the current one).
+ * driver skill, each with its season form, using the ratings the season was raced with.
  */
 export function expectedPace(world: World, season: Season, entry: Entry): number {
   const { weights } = world.balance;
-  const team = world.teams.find((t) => t.id === entry.teamId);
-  const driver = world.drivers.find((d) => d.id === entry.driverId);
+  const car = season.ratings.cars[entry.teamId]?.carRating ?? 0;
+  const skill = season.ratings.drivers[entry.driverId] ?? 0;
   return (
-    weights.car * ((team?.carRating ?? 0) + (season.form.teams[entry.teamId] ?? 0)) +
-    weights.driver * ((driver?.skill ?? 0) + (season.form.drivers[entry.driverId] ?? 0))
+    weights.car * (car + (season.form.teams[entry.teamId] ?? 0)) +
+    weights.driver * (skill + (season.form.drivers[entry.driverId] ?? 0))
   );
 }
 
