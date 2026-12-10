@@ -8,6 +8,7 @@ import { RaceResult } from './RaceResult';
 afterEach(cleanup);
 
 const race: RaceResultView = {
+  year: 2027,
   circuitName: 'Test Ring',
   country: 'Testland',
   round: 4,
@@ -59,7 +60,7 @@ describe('RaceResult', () => {
     setup();
 
     expect(screen.getByRole('heading', { name: 'Test Ring' })).toBeTruthy();
-    expect(screen.getByText('Round 4 of 20, Testland')).toBeTruthy();
+    expect(screen.getByText('2027, round 4 of 20, Testland')).toBeTruthy();
   });
 
   it('shows every row it is given, in order, with retirements as DNF', () => {

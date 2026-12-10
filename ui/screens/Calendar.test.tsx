@@ -58,13 +58,16 @@ const callbackMocks = () => ({
   onRace: vi.fn(),
   onDriver: vi.fn(),
   onNextSeason: vi.fn(),
+  onYear: vi.fn(),
 });
 
-const setup = (rounds = midSeason, busy = false) => {
+const setup = (rounds = midSeason, busy = false, currentYear = true) => {
   const callbacks = callbackMocks();
   render(
     <Calendar
       year={2027}
+      years={[2026, 2027]}
+      currentYear={currentYear}
       driverName="Ana"
       teamName="Alpha"
       rounds={rounds}
@@ -159,5 +162,30 @@ describe('Calendar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Bruno' }));
 
     expect(onDriver).toHaveBeenCalledExactlyOnceWith('bruno');
+  });
+
+  it('picks another season of the career', () => {
+    const { onYear } = setup();
+    const picker = screen.getByRole('combobox', { name: 'Season' });
+
+    expect((picker as HTMLSelectElement).value).toBe('2027');
+    fireEvent.change(picker, { target: { value: '2026' } });
+
+    expect(onYear).toHaveBeenCalledExactlyOnceWith(2026);
+  });
+
+  it('shows a past season for reference, without the buttons that play the game', () => {
+    setup(complete, false, false);
+
+    expect(screen.getByText('Raced as Ana for Alpha.')).toBeTruthy();
+    for (const name of [
+      'Next race',
+      'Sim to season end',
+      'Next season',
+      'Sim 10 seasons (debug)',
+    ]) {
+      expect(screen.queryByRole('button', { name })).toBeNull();
+    }
+    expect(screen.getByRole('button', { name: 'Standings' })).toBeTruthy();
   });
 });

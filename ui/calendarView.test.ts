@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { calendarView } from './calendarView';
-import { careerAfter } from './viewTestCareer';
+import { careerAfter, careerInSecondSeason } from './testing/careers';
 
 describe('calendarView', () => {
   it('lists every round, with only the first one next before any race', () => {
@@ -45,5 +45,19 @@ describe('calendarView', () => {
 
   it('has no next round once the season is complete', () => {
     expect(calendarView(careerAfter(23)).every((r) => r.status === 'done')).toBe(true);
+  });
+});
+
+describe('calendarView of a past season', () => {
+  it('shows that season, every round done', () => {
+    const career = careerInSecondSeason();
+    const [past] = career.history;
+    if (!past) throw new Error('Expected a past season');
+    const rounds = calendarView(career, past);
+
+    expect(rounds.every((r) => r.status === 'done')).toBe(true);
+    expect(rounds[0]?.winnerId).toBe(past.results[0]?.classified[0]?.driverId);
+    expect(calendarView(career)[0]?.status).toBe('done');
+    expect(calendarView(career)[1]?.status).toBe('next');
   });
 });

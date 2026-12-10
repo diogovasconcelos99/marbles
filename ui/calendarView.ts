@@ -1,4 +1,4 @@
-import type { Career } from '../engine';
+import type { Career, Season } from '../engine';
 import { position as formatPosition } from './format';
 import { namesOf } from './names';
 
@@ -15,10 +15,10 @@ export interface CalendarRound {
   readonly playerFinish: string | null;
 }
 
-/** Every round of the season, run or not, ready to display. */
-export function calendarView(career: Career): CalendarRound[] {
-  const { playerDriverId, season } = career;
-  const names = namesOf(career);
+/** Every round of a season of the career, run or not, ready to display. The current one by default. */
+export function calendarView(career: Career, season: Season = career.season): CalendarRound[] {
+  const { playerDriverId, world } = career;
+  const names = namesOf({ world, season });
   const raced = season.results.length;
 
   return season.calendar.map((circuitId, index) => {

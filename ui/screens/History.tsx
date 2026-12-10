@@ -9,10 +9,12 @@ interface HistoryProps {
   readonly rows: readonly HistoryRow[];
   readonly onDriver: (driverId: string) => void;
   readonly onTeam: (teamId: string) => void;
+  /** Opens that season's final standings. */
+  readonly onYear: (year: number) => void;
   readonly onBack: () => void;
 }
 
-export function History({ rows, onDriver, onTeam, onBack }: HistoryProps) {
+export function History({ rows, onDriver, onTeam, onYear, onBack }: HistoryProps) {
   return (
     <Screen
       title="History"
@@ -38,7 +40,11 @@ export function History({ rows, onDriver, onTeam, onBack }: HistoryProps) {
           <tbody>
             {rows.map((row) => (
               <tr key={row.year} className={row.isPlayer ? table.highlight : undefined}>
-                <td>{row.year}</td>
+                <td>
+                  <button type="button" className={table.link} onClick={() => onYear(row.year)}>
+                    {row.year}
+                  </button>
+                </td>
                 <td>
                   <DriverLink driverId={row.driverId} name={row.driverName} onDriver={onDriver} />
                 </td>

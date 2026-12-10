@@ -8,7 +8,7 @@ import {
   statsOf,
   teamProfileView,
 } from './statsView';
-import { careerAfter } from './viewTestCareer';
+import { careerAfter } from './testing/careers';
 
 const threeSeasons = () => {
   const state = simulateSeasons(

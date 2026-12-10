@@ -1,4 +1,5 @@
 import {
+  careerSeasons,
   careerStats,
   driversOfTeam,
   expectedPositions,
@@ -14,7 +15,7 @@ export type Fact = readonly [label: string, value: string];
 
 /** Stats over the whole career so far: every past season plus the current one. */
 export function statsOf(career: Career) {
-  return careerStats([...career.history, career.season], career.world.points);
+  return careerStats(careerSeasons(career), career.world.points);
 }
 
 export interface ProfileSeasonRow {
@@ -56,9 +57,7 @@ export function driverProfileView(career: Career, driverId: string): DriverProfi
   const stats = statsOf(career).drivers.get(driverId);
   if (!stats) return null;
   const names = namesOf(career);
-  const seasonsByYear = new Map(
-    [...career.history, career.season].map((season) => [season.year, season]),
-  );
+  const seasonsByYear = new Map(careerSeasons(career).map((season) => [season.year, season]));
   const teammatesIn = (year: number, teamId: string) => {
     const season = seasonsByYear.get(year);
     return (season ? driversOfTeam(season, teamId) : [])
@@ -237,7 +236,7 @@ export function teamProfileView(career: Career, teamId: string): TeamProfileView
   if (!stats) return null;
   const names = namesOf(career);
   const ref = (driverId: string): DriverRef => ({ driverId, name: names.driver(driverId) });
-  const seasons = new Map([...career.history, career.season].map((s) => [s.year, s]));
+  const seasons = new Map(careerSeasons(career).map((s) => [s.year, s]));
 
   const current = stats.bySeason.find((line) => line.year === career.season.year);
   const car = career.season.ratings.cars[teamId];

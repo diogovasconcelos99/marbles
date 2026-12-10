@@ -1,4 +1,4 @@
-import type { Career } from '../engine';
+import type { Career, Season } from '../engine';
 import { namesOf } from './names';
 
 export interface ResultRow {
@@ -13,6 +13,7 @@ export interface ResultRow {
 }
 
 export interface RaceResultView {
+  readonly year: number;
   readonly circuitName: string;
   readonly country: string;
   /** 1-based. */
@@ -22,10 +23,14 @@ export interface RaceResultView {
   readonly rows: readonly ResultRow[];
 }
 
-/** A race of the current season, by its 1-based round. Null if that round has not been run. */
+/**
+ * A race by its 1-based round, in a season of the career (the current one by default). Null if
+ * that round has not been run.
+ */
 export function raceResultView(
-  { playerDriverId, world, season }: Career,
+  { playerDriverId, world, season: current }: Career,
   round: number,
+  season: Season = current,
 ): RaceResultView | null {
   const result = round >= 1 ? season.results[round - 1] : undefined;
   if (!result) return null;
@@ -45,6 +50,7 @@ export function raceResultView(
   });
 
   return {
+    year: season.year,
     circuitName: names.circuit(result.circuitId),
     country: names.circuitCountry(result.circuitId),
     round,

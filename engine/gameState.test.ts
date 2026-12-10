@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   advanceRace,
   advanceToSeasonEnd,
+  careerSeason,
+  careerSeasons,
   createGameState,
   deserializeGameState,
   serializeGameState,
@@ -205,6 +207,21 @@ describe('season rollover', () => {
     ],
   ])('rejects a save with %s', (_label, data, message) => {
     expect(() => reload(data)).toThrow(message);
+  });
+});
+
+describe('career seasons', () => {
+  const career = startNextSeason(finishSeason(start(6))).career;
+  if (!career) throw new Error('Expected a career');
+
+  it('lists the past seasons, then the current one', () => {
+    expect(careerSeasons(career).map((s) => s.year)).toEqual([2026, 2027]);
+  });
+
+  it('finds a season by year, past or current', () => {
+    expect(careerSeason(career, 2026)).toBe(career.history[0]);
+    expect(careerSeason(career, 2027)).toBe(career.season);
+    expect(careerSeason(career, 2025)).toBeUndefined();
   });
 });
 
