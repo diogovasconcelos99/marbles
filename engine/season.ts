@@ -43,6 +43,24 @@ export function createSeason(world: World, year: number, rng: Rng): SeasonStep {
   return { season, rng };
 }
 
+/** The team the driver races for this season, or undefined if the driver is not entered. */
+export function teamOfDriver(
+  season: Pick<Season, 'entries'>,
+  driverId: string,
+): string | undefined {
+  return season.entries.find((entry) => entry.driverId === driverId)?.teamId;
+}
+
+/** The team's drivers this season, in entry order. */
+export function driversOfTeam(season: Pick<Season, 'entries'>, teamId: string): string[] {
+  return season.entries.filter((entry) => entry.teamId === teamId).map((entry) => entry.driverId);
+}
+
+/** Every team entered this season, once each, in entry order. */
+export function teamsOf(season: Pick<Season, 'entries'>): string[] {
+  return [...new Set(season.entries.map((entry) => entry.teamId))];
+}
+
 export function isSeasonComplete(season: Season): boolean {
   return season.results.length >= season.calendar.length;
 }
@@ -51,8 +69,8 @@ export function runNextRace(world: World, season: Season, rng: Rng): SeasonStep 
   const circuitId = season.calendar[season.results.length];
   if (circuitId === undefined) throw new RangeError('The season is already complete');
 
-  const { entries, form } = season;
-  const outcome = simulateRace({ world, entries, form, circuitId, rng });
+  const { entries, form, ratings } = season;
+  const outcome = simulateRace({ balance: world.balance, entries, form, ratings, circuitId, rng });
   return {
     season: { ...season, results: [...season.results, outcome.result] },
     rng: outcome.rng,

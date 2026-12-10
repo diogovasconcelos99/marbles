@@ -1,4 +1,5 @@
 import type { Entry, Season } from './domain';
+import { compareIds } from './math';
 import type { PointsSystem } from './world';
 
 export interface Standing {
@@ -51,7 +52,7 @@ function standings(season: SeasonSoFar, system: PointsSystem, key: keyof Entry):
 
   return [...rows.values()]
     .sort(
-      (a, b) => b.points - a.points || countback(a.finishes, b.finishes) || (a.id < b.id ? -1 : 1),
+      (a, b) => b.points - a.points || countback(a.finishes, b.finishes) || compareIds(a.id, b.id),
     )
     .map((row, index) => ({ ...row, position: index + 1 }));
 }

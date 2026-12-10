@@ -4,6 +4,7 @@ import {
   driverStandings,
   expectedPositions,
   isSeasonComplete,
+  teamOfDriver,
   type Career,
 } from '../engine';
 import { namesOf } from './names';
@@ -48,10 +49,9 @@ export interface StandingsView {
 export function standingsView(career: Career): StandingsView {
   const { playerDriverId, world, season } = career;
   const names = namesOf(career);
-  const playerTeamId = season.entries.find((e) => e.driverId === playerDriverId)?.teamId;
+  const playerTeamId = teamOfDriver(season, playerDriverId);
   const stats = careerStats([season], world.points);
   const expected = expectedPositions(world, season);
-  const teamOf = (driverId: string) => season.entries.find((e) => e.driverId === driverId)?.teamId;
 
   return {
     year: season.year,
@@ -59,7 +59,7 @@ export function standingsView(career: Career): StandingsView {
       id: row.id,
       position: row.position,
       name: names.driver(row.id),
-      teamId: teamOf(row.id) ?? '',
+      teamId: teamOfDriver(season, row.id) ?? '',
       teamName: names.teamOfDriver(row.id),
       points: row.points,
       wins: row.finishes[0] ?? 0,

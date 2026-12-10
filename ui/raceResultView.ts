@@ -55,8 +55,3 @@ export function raceResultView(
     ],
   };
 }
-
-/** The latest race of the career, ready to display. Null before the first race. */
-export function latestRaceResult(career: Career): RaceResultView | null {
-  return raceResultView(career, career.season.results.length);
-}

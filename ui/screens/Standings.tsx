@@ -2,6 +2,7 @@ import { DriverLink } from '../components/DriverLink';
 import { Screen } from '../components/Screen';
 import { TeamLink } from '../components/TeamLink';
 import table from '../components/Table.module.css';
+import { percent, signed } from '../format';
 import type { StandingRow, StandingsView } from '../standingsView';
 
 interface StandingsProps {
@@ -16,8 +17,6 @@ interface StandingsProps {
   /** Next season is disabled while true, for example while the last race is being saved. */
   readonly busy?: boolean;
 }
-
-const signed = (value: number) => (value >= 0 ? '+' : '') + value.toFixed(1);
 
 function StandingsTable({
   caption,
@@ -88,9 +87,7 @@ function StandingsTable({
             <td className={table.number}>{row.podiums}</td>
             <td className={table.number}>{row.dnfs}</td>
             <td className={table.debug}>{row.debug.rating}</td>
-            {!drivers && (
-              <td className={table.debug}>{((row.debug.reliability ?? 0) * 100).toFixed(0)}%</td>
-            )}
+            {!drivers && <td className={table.debug}>{percent(row.debug.reliability ?? 0)}</td>}
             <td className={table.debug}>{signed(row.debug.form)}</td>
             <td className={table.debug}>{row.debug.expected}</td>
             <td>{row.points}</td>

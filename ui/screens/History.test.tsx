@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { tableRows } from '../testing/tables';
 import type { HistoryRow } from '../statsView';
 import { History } from './History';
 
@@ -33,15 +34,7 @@ describe('History', () => {
   it('lists champions in the order given', () => {
     render(<History rows={rows} onDriver={vi.fn()} onTeam={vi.fn()} onBack={vi.fn()} />);
 
-    const cells = within(screen.getByRole('table', { name: 'Champions' }))
-      .getAllByRole('row')
-      .slice(1)
-      .map((row) =>
-        within(row)
-          .getAllByRole('cell')
-          .map((cell) => cell.textContent),
-      );
-    expect(cells).toEqual([
+    expect(tableRows('Champions').slice(1)).toEqual([
       ['2027', 'Bea', 'Beta', 'Alpha'],
       ['2026', 'Ana', 'Alpha', 'Alpha'],
     ]);

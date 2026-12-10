@@ -1,6 +1,7 @@
 /** Usage: npm run simulate -- [--seasons 100] [--seed 1] */
 import { parseArgs } from 'node:util';
 import { loadSeedWorld } from '../engine';
+import { percent } from '../ui/format';
 import { summarise } from './stats';
 
 const { values } = parseArgs({
@@ -19,13 +20,12 @@ const world = loadSeedWorld();
 const { drivers, teamTitleShare } = summarise(world, seasons, seed);
 const nameOf = (items: readonly { id: string; name: string }[], id: string) =>
   items.find((item) => item.id === id)?.name ?? id;
-const percent = (share: number) => `${(share * 100).toFixed(1)}%`;
 
 console.log(`\n${seasons} seasons from seed ${seed}\n`);
 console.table(
   drivers.map((d) => ({
     Driver: nameOf(world.drivers, d.id),
-    Titles: percent(d.titleShare),
+    Titles: percent(d.titleShare, 1),
     'Avg pts': Math.round(d.avgPoints),
     Wins: Number(d.avgWins.toFixed(1)),
     'Avg finish': d.avgFinish === null ? '-' : Number(d.avgFinish.toFixed(1)),
@@ -35,7 +35,7 @@ console.table(
 
 console.log('Constructors titles:');
 for (const [id, share] of teamTitleShare) {
-  console.log(`  ${nameOf(world.teams, id)}: ${percent(share)}`);
+  console.log(`  ${nameOf(world.teams, id)}: ${percent(share, 1)}`);
 }
 
 // Milestone 1 balance target.
@@ -44,5 +44,5 @@ const top = drivers[0]?.titleShare ?? 0;
 const met = champions >= 5 && top <= 0.4;
 console.log(
   `\nBalance target (5+ champions, none above 40%): ${met ? 'MET' : 'NOT MET'} ` +
-    `(${champions} champions, top share ${percent(top)})`,
+    `(${champions} champions, top share ${percent(top, 1)})`,
 );

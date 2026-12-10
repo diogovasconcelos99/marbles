@@ -1,6 +1,8 @@
+import { FactsTable } from '../components/FactsTable';
 import { Screen } from '../components/Screen';
 import { TeamLink } from '../components/TeamLink';
 import table from '../components/Table.module.css';
+import { NO_VALUE, position } from '../format';
 import type { DriverProfileView } from '../statsView';
 
 interface DriverProfileProps {
@@ -38,20 +40,10 @@ export function DriverProfile({ profile, onBack, onTeam, onClose }: DriverProfil
         ) : (
           'Not on the grid this season.'
         )}{' '}
-        <span className={table.detail}>Debug: skill {profile.skill ?? '-'}</span>
+        <span className={table.detail}>Debug: skill {profile.skill ?? NO_VALUE}</span>
       </p>
 
-      <table className={`${table.table} ${table.compact}`}>
-        <caption>Career</caption>
-        <tbody>
-          {profile.totals.map(([label, value]) => (
-            <tr key={label}>
-              <th scope="row">{label}</th>
-              <td>{value}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <FactsTable caption="Career" rows={profile.totals} />
 
       <table className={`${table.table} ${table.compact}`}>
         <caption>Against teammates</caption>
@@ -119,9 +111,7 @@ export function DriverProfile({ profile, onBack, onTeam, onClose }: DriverProfil
               </td>
               <td>{s.teammateNames}</td>
               <td className={table.number}>{s.headToHead}</td>
-              <td className={table.number}>
-                {s.complete ? `P${s.position}` : `P${s.position} (running)`}
-              </td>
+              <td className={table.number}>{position(s.position, s.complete)}</td>
               <td className={table.number}>{s.wins}</td>
               <td className={table.number}>{s.podiums}</td>
               <td className={table.number}>{s.dnfs}</td>

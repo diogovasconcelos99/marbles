@@ -1,0 +1,41 @@
+/** Small numeric helpers shared across the engine. All of them are pure. */
+
+export function sum(values: readonly number[]): number {
+  return values.reduce((total, value) => total + value, 0);
+}
+
+/** Total of `value(item)` over the items. */
+export function sumBy<T>(items: readonly T[], value: (item: T) => number): number {
+  return items.reduce((total, item) => total + value(item), 0);
+}
+
+/** NaN for no values. */
+export function average(values: readonly number[]): number {
+  return sum(values) / values.length;
+}
+
+/** Population standard deviation: how far, typically, the values sit from their average. */
+export function standardDeviation(values: readonly number[]): number {
+  const mean = average(values);
+  return Math.sqrt(average(values.map((value) => (value - mean) ** 2)));
+}
+
+/** Length of the longest run of `true` in a row. */
+export function longestRun(flags: readonly boolean[]): number {
+  let longest = 0;
+  let current = 0;
+  for (const flag of flags) {
+    current = flag ? current + 1 : 0;
+    longest = Math.max(longest, current);
+  }
+  return longest;
+}
+
+/**
+ * Orders ids by code unit, the tie-breaker wherever a ranking could otherwise depend on input
+ * order. Unlike `localeCompare`, the result is the same in every environment.
+ */
+export function compareIds(a: string, b: string): number {
+  if (a === b) return 0;
+  return a < b ? -1 : 1;
+}

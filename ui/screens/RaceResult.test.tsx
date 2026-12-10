@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { rowCells } from '../testing/tables';
 import type { RaceResultView } from '../raceResultView';
 import { RaceResult } from './RaceResult';
 
@@ -53,11 +54,6 @@ const setup = () => {
   return callbacks;
 };
 
-const cells = (driverName: string) =>
-  within(screen.getByRole('row', { name: new RegExp(driverName) }))
-    .getAllByRole('cell')
-    .map((cell) => cell.textContent);
-
 describe('RaceResult', () => {
   it('names the race and its round', () => {
     setup();
@@ -69,9 +65,9 @@ describe('RaceResult', () => {
   it('shows every row it is given, in order, with retirements as DNF', () => {
     setup();
 
-    expect(cells('Ana')).toEqual(['1', 'Ana', 'Alpha', '25']);
-    expect(cells('Bruno')).toEqual(['2', 'Bruno', 'Beta', '18']);
-    expect(cells('Carla')).toEqual(['DNF', 'Carla', 'Alpha', '0']);
+    expect(rowCells('Ana')).toEqual(['1', 'Ana', 'Alpha', '25']);
+    expect(rowCells('Bruno')).toEqual(['2', 'Bruno', 'Beta', '18']);
+    expect(rowCells('Carla')).toEqual(['DNF', 'Carla', 'Alpha', '0']);
   });
 
   it.each([

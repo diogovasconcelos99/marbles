@@ -1,5 +1,16 @@
-import { careerStats, expectedPositions, type Career, type HeadToHead } from '../engine';
+import {
+  careerStats,
+  driversOfTeam,
+  expectedPositions,
+  teamOfDriver,
+  type Career,
+  type HeadToHead,
+} from '../engine';
+import { decimal, NO_VALUE, percent, position } from './format';
 import { namesOf } from './names';
+
+/** A label and its value, as shown in a profile's facts tables. */
+export type Fact = readonly [label: string, value: string];
 
 /** Stats over the whole career so far: every past season plus the current one. */
 export function statsOf(career: Career) {
@@ -35,13 +46,11 @@ export interface DriverProfileView {
   /** Debug: the driver's skill rating in the career's world. */
   readonly skill: number | null;
   /** Label and value pairs, in display order. */
-  readonly totals: readonly (readonly [label: string, value: string])[];
+  readonly totals: readonly Fact[];
   readonly headToHead: HeadToHead;
   /** Oldest first. */
   readonly seasons: readonly ProfileSeasonRow[];
 }
-
-const decimal = (value: number | null) => (value === null ? '-' : value.toFixed(1));
 
 export function driverProfileView(career: Career, driverId: string): DriverProfileView | null {
   const stats = statsOf(career).drivers.get(driverId);
@@ -50,19 +59,21 @@ export function driverProfileView(career: Career, driverId: string): DriverProfi
   const seasonsByYear = new Map(
     [...career.history, career.season].map((season) => [season.year, season]),
   );
-  const teammatesIn = (year: number, teamId: string) =>
-    (seasonsByYear.get(year)?.entries ?? [])
-      .filter((e) => e.teamId === teamId && e.driverId !== driverId)
-      .map((e) => names.driver(e.driverId))
+  const teammatesIn = (year: number, teamId: string) => {
+    const season = seasonsByYear.get(year);
+    return (season ? driversOfTeam(season, teamId) : [])
+      .filter((id) => id !== driverId)
+      .map(names.driver)
       .join(', ');
+  };
 
   return {
     driverId,
     name: names.driver(driverId),
-    teamId: career.season.entries.find((e) => e.driverId === driverId)?.teamId ?? '',
+    teamId: teamOfDriver(career.season, driverId) ?? '',
     teamName: names.teamOfDriver(driverId),
     isPlayer: driverId === career.playerDriverId,
-    skill: career.world.drivers.find((d) => d.id === driverId)?.skill ?? null,
+    skill: career.season.ratings.drivers[driverId] ?? null,
     totals: [
       ['Seasons', String(stats.seasons)],
       ['Titles', String(stats.titles)],
@@ -72,8 +83,8 @@ export function driverProfileView(career: Career, driverId: string): DriverProfi
       ['Points finishes', String(stats.pointsFinishes)],
       ['DNFs', String(stats.dnfs)],
       ['Points', String(stats.points)],
-      ['Win rate', stats.starts > 0 ? `${((stats.wins / stats.starts) * 100).toFixed(1)}%` : '-'],
-      ['Best finish', stats.bestFinish === null ? '-' : `P${stats.bestFinish}`],
+      ['Win rate', stats.starts > 0 ? percent(stats.wins / stats.starts, 1) : NO_VALUE],
+      ['Best finish', position(stats.bestFinish)],
       ['Average finish', decimal(stats.avgFinish)],
       ['Longest win streak', String(stats.longestWinStreak)],
       ['Teams', stats.teamIds.map(names.team).join(', ')],
@@ -213,14 +224,12 @@ export interface TeamProfileView {
   /** This season's drivers. Empty if the team is not entered this season. */
   readonly drivers: readonly DriverRef[];
   /** This season, ready to display as label and value pairs. Debug ratings included. */
-  readonly info: readonly (readonly [label: string, value: string])[];
+  readonly info: readonly Fact[];
   /** Totals since the start of the career, as label and value pairs. */
-  readonly totals: readonly (readonly [label: string, value: string])[];
+  readonly totals: readonly Fact[];
   /** Oldest first. */
   readonly seasons: readonly TeamSeasonRow[];
 }
-
-const percent = (value: number) => `${(value * 100).toFixed(0)}%`;
 
 export function teamProfileView(career: Career, teamId: string): TeamProfileView | null {
   const all = statsOf(career);
@@ -232,34 +241,28 @@ export function teamProfileView(career: Career, teamId: string): TeamProfileView
 
   const current = stats.bySeason.find((line) => line.year === career.season.year);
   const car = career.season.ratings.cars[teamId];
-  const bestPosition = stats.bySeason
-    .filter((line) => line.complete)
-    .reduce<number | null>((best, line) => Math.min(best ?? line.position, line.position), null);
+  const finalPositions = stats.bySeason.filter((line) => line.complete).map((l) => l.position);
+  const bestPosition = finalPositions.length > 0 ? Math.min(...finalPositions) : null;
 
   return {
     teamId,
     name: names.team(teamId),
-    isPlayerTeam: career.season.entries.some(
-      (e) => e.teamId === teamId && e.driverId === career.playerDriverId,
-    ),
+    isPlayerTeam: teamOfDriver(career.season, career.playerDriverId) === teamId,
     drivers: (current?.driverIds ?? []).map(ref),
     info: current
       ? [
           ['Season', String(current.year)],
-          [
-            'Position',
-            current.complete ? `P${current.position}` : `P${current.position} (running)`,
-          ],
+          ['Position', position(current.position, current.complete)],
           ['Points', String(current.points)],
-          ['Car rating (debug)', String(car?.carRating ?? '-')],
-          ['Reliability (debug)', car ? percent(car.reliability) : '-'],
+          ['Car rating (debug)', car ? String(car.carRating) : NO_VALUE],
+          ['Reliability (debug)', car ? percent(car.reliability) : NO_VALUE],
         ]
       : [],
     totals: [
       ['Seasons', String(stats.seasons)],
       ["Constructors' titles", String(stats.titles)],
       ["Drivers' titles", String(all.champions.filter((c) => c.driverTeamId === teamId).length)],
-      ['Best position', bestPosition === null ? '-' : `P${bestPosition}`],
+      ['Best position', position(bestPosition)],
       ['Starts', String(stats.starts)],
       ['Wins', String(stats.wins)],
       ['Podiums', String(stats.podiums)],

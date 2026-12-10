@@ -3,7 +3,6 @@ import {
   advanceToSeasonEnd,
   createGameState,
   deserializeGameState,
-  isSeasonComplete,
   SEED_YEAR,
   serializeGameState,
   simulateSeasons,
@@ -74,6 +73,13 @@ export function createGameStore(world: World, newSeed: () => number, slot: SaveS
     return state;
   };
 
+  /** The game to act on. Throws while the store is busy, or before any game exists. */
+  const playing = () => {
+    const { game } = ready();
+    if (!game) throw new RangeError('No career has been started');
+    return game;
+  };
+
   /** Shows the new game at once, then writes it. A failed write is reported, not thrown. */
   const commit = async (game: GameState) => {
     set({ status: 'ready', game, saving: true, saveFailed: false });
@@ -129,34 +135,21 @@ export function createGameStore(world: World, newSeed: () => number, slot: SaveS
       ready();
       return commit(startCareer(world, createGameState(newSeed()), driverId, SEED_YEAR));
     },
+    /*
+     * The engine refuses an action that does not fit the game (no career, a season already
+     * complete or not yet complete) by throwing before anything is committed or saved.
+     */
     nextRace() {
-      const { game } = ready();
-      if (!game?.career) throw new RangeError('No career has been started');
-      if (isSeasonComplete(game.career.season)) {
-        throw new RangeError('The season is already complete');
-      }
-      return commit(advanceRace(game));
+      return commit(advanceRace(playing()));
     },
     simToSeasonEnd() {
-      const { game } = ready();
-      if (!game?.career) throw new RangeError('No career has been started');
-      if (isSeasonComplete(game.career.season)) {
-        throw new RangeError('The season is already complete');
-      }
-      return commit(advanceToSeasonEnd(game));
+      return commit(advanceToSeasonEnd(playing()));
     },
     simSeasons(count) {
-      const { game } = ready();
-      if (!game?.career) throw new RangeError('No career has been started');
-      return commit(simulateSeasons(game, count));
+      return commit(simulateSeasons(playing(), count));
     },
     nextSeason() {
-      const { game } = ready();
-      if (!game?.career) throw new RangeError('No career has been started');
-      if (!isSeasonComplete(game.career.season)) {
-        throw new RangeError('The season is not complete yet');
-      }
-      return commit(startNextSeason(game));
+      return commit(startNextSeason(playing()));
     },
     async deleteSave() {
       if (state.status === 'ready') ready();

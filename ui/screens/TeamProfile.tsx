@@ -1,6 +1,8 @@
 import { DriverLink } from '../components/DriverLink';
+import { FactsTable } from '../components/FactsTable';
 import { Screen } from '../components/Screen';
 import table from '../components/Table.module.css';
+import { percent, position } from '../format';
 import type { DriverRef, TeamProfileView } from '../statsView';
 
 interface TeamProfileProps {
@@ -25,28 +27,6 @@ function Drivers({
       <DriverLink driverId={d.driverId} name={d.name} onDriver={onDriver} />
     </span>
   ));
-}
-
-function Facts({
-  caption,
-  rows,
-}: {
-  caption: string;
-  rows: readonly (readonly [string, string])[];
-}) {
-  return (
-    <table className={`${table.table} ${table.compact}`}>
-      <caption>{caption}</caption>
-      <tbody>
-        {rows.map(([label, value]) => (
-          <tr key={label}>
-            <th scope="row">{label}</th>
-            <td>{value}</td>
-          </tr>
-        ))}
-      </tbody>
-    </table>
-  );
 }
 
 export function TeamProfile({ profile, onDriver, onBack, onClose }: TeamProfileProps) {
@@ -75,8 +55,8 @@ export function TeamProfile({ profile, onDriver, onBack, onClose }: TeamProfileP
         )}
       </p>
 
-      {profile.info.length > 0 && <Facts caption="This season" rows={profile.info} />}
-      <Facts caption="Career" rows={profile.totals} />
+      {profile.info.length > 0 && <FactsTable caption="This season" rows={profile.info} />}
+      <FactsTable caption="Career" rows={profile.totals} />
 
       <table className={table.table}>
         <caption>Season by season</caption>
@@ -118,15 +98,13 @@ export function TeamProfile({ profile, onDriver, onBack, onClose }: TeamProfileP
               <td>
                 <Drivers drivers={s.drivers} onDriver={onDriver} />
               </td>
-              <td className={table.number}>
-                {s.complete ? `P${s.position}` : `P${s.position} (running)`}
-              </td>
+              <td className={table.number}>{position(s.position, s.complete)}</td>
               <td className={table.number}>{s.wins}</td>
               <td className={table.number}>{s.podiums}</td>
               <td className={table.number}>{s.oneTwos}</td>
               <td className={table.number}>{s.dnfs}</td>
               <td className={table.debug}>{s.carRating}</td>
-              <td className={table.debug}>{(s.reliability * 100).toFixed(0)}%</td>
+              <td className={table.debug}>{percent(s.reliability)}</td>
               <td className={table.debug}>{s.expected}</td>
               <td>{s.points}</td>
             </tr>

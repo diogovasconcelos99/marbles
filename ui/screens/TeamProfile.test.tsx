@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { tableRows } from '../testing/tables';
 import type { TeamProfileView } from '../statsView';
 import { TeamProfile } from './TeamProfile';
 
@@ -53,11 +54,6 @@ const profile: TeamProfileView = {
   ],
 };
 
-const rows = (caption: string) =>
-  within(screen.getByRole('table', { name: caption }))
-    .getAllByRole('row')
-    .map((row) => [...row.querySelectorAll('th, td')].map((cell) => cell.textContent));
-
 const setup = (view = profile) => {
   const callbacks = { onDriver: vi.fn(), onBack: vi.fn(), onClose: vi.fn() };
   render(<TeamProfile profile={view} {...callbacks} />);
@@ -75,15 +71,15 @@ describe('TeamProfile', () => {
   it('shows this season, the career totals and every season with its ratings', () => {
     setup();
 
-    expect(rows('This season')).toEqual([
+    expect(tableRows('This season')).toEqual([
       ['Season', '2027'],
       ['Car rating (debug)', '88'],
     ]);
-    expect(rows('Career')).toEqual([
+    expect(tableRows('Career')).toEqual([
       ['Wins', '12'],
       ['One-twos', '3'],
     ]);
-    expect(rows('Season by season').slice(1)).toEqual([
+    expect(tableRows('Season by season').slice(1)).toEqual([
       ['2026', 'Ana, Bea', 'P1', '12', '25', '3', '4', '90', '92%', '2', '600'],
       ['2027', 'Ana, Bea', 'P3 (running)', '0', '1', '0', '1', '88', '92%', '3', '40'],
     ]);

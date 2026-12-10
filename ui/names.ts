@@ -1,4 +1,4 @@
-import type { Career } from '../engine';
+import { teamOfDriver, type Career } from '../engine';
 
 /** Name lookups for one career's own copy of the world. Unknown ids fall back to the id. */
 export function namesOf({ world, season }: Pick<Career, 'world' | 'season'>) {
@@ -11,7 +11,7 @@ export function namesOf({ world, season }: Pick<Career, 'world' | 'season'>) {
     circuitCountry: (id: string) => world.circuits.find((c) => c.id === id)?.country ?? '',
     /** Name of the team the driver races for this season. */
     teamOfDriver: (driverId: string) => {
-      const teamId = season.entries.find((entry) => entry.driverId === driverId)?.teamId;
+      const teamId = teamOfDriver(season, driverId);
       return teamId === undefined ? '' : find(world.teams, teamId);
     },
   };

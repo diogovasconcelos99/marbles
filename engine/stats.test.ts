@@ -27,8 +27,10 @@ const season = (year: number, results: RaceResult[], rounds = 2): Season => ({
   results,
 });
 
-// 2026: Ana and Alpha champions. 2027: Carl and Beta champions.
-// 2028: one race into three, so not counted for titles.
+/*
+ * 2026: Ana and Alpha champions. 2027: Carl and Beta champions.
+ * 2028: one race into three, so not counted for titles.
+ */
 const seasons = [
   season(2026, [race(['ana', 'bea', 'carl', 'dan']), race(['ana', 'carl', 'bea'], ['dan'])]),
   season(2027, [race(['carl', 'ana', 'bea', 'dan']), race(['carl', 'bea', 'ana'], ['dan'])]),

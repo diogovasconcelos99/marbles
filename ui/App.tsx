@@ -50,8 +50,10 @@ interface AppProps {
 export function App({ store }: AppProps) {
   const state = useStoreState(store);
   const [screen, setScreen] = useState<ScreenName>('menu');
-  // Driver and team profiles open over the current screen and over each other, a few at most and
-  // never twice (see openProfile). Back closes the top one; Close closes them all.
+  /*
+   * Driver and team profiles open over the current screen and over each other, a few at most and
+   * never twice (see openProfile). Back closes the top one; Close closes them all.
+   */
   const [profiles, setProfiles] = useState<readonly Profile[]>([]);
   // The round shown on Race result; null shows the latest race.
   const [raceRound, setRaceRound] = useState<number | null>(null);
