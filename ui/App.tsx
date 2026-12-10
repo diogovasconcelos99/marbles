@@ -13,12 +13,26 @@ import { ConfirmNewGame } from './screens/ConfirmNewGame';
 import { Loading } from './screens/Loading';
 import { MainMenu } from './screens/MainMenu';
 import { RaceResult } from './screens/RaceResult';
+import { DriverProfile } from './screens/DriverProfile';
+import { History } from './screens/History';
+import { Records } from './screens/Records';
 import { Standings } from './screens/Standings';
 import { standingsView } from './standingsView';
+import { driverProfileView, historyView, recordsView } from './statsView';
 import { useStoreState } from './useStoreState';
 
 type ScreenName =
-  'menu' | 'confirm-new-game' | 'choose-driver' | 'calendar' | 'race-result' | 'standings';
+  | 'menu'
+  | 'confirm-new-game'
+  | 'choose-driver'
+  | 'calendar'
+  | 'race-result'
+  | 'standings'
+  | 'history'
+  | 'records';
+
+/** How many seasons the debug button on the calendar completes. */
+const DEBUG_SIM_SEASONS = 10;
 
 // The grid offered on Choose driver. An existing career uses its own copy of the world instead.
 const teams = teamOptions(loadSeedWorld());
@@ -34,6 +48,8 @@ interface AppProps {
 export function App({ store }: AppProps) {
   const state = useStoreState(store);
   const [screen, setScreen] = useState<ScreenName>('menu');
+  // A driver profile opens over the current screen, and Back closes it.
+  const [profileDriverId, setProfileDriverId] = useState<string | null>(null);
 
   if (state.status === 'loading') return <Loading />;
   if (state.status === 'broken') {
@@ -51,7 +67,16 @@ export function App({ store }: AppProps) {
     if (state.status !== 'ready') return null;
     const { game, saving } = state;
     const career = game?.career;
-    const show = (next: ScreenName) => () => setScreen(next);
+    const show = (next: ScreenName) => () => {
+      setProfileDriverId(null);
+      setScreen(next);
+    };
+    const openDriver = (driverId: string) => setProfileDriverId(driverId);
+
+    const profile = career && profileDriverId && driverProfileView(career, profileDriverId);
+    if (profile) {
+      return <DriverProfile profile={profile} onBack={() => setProfileDriverId(null)} />;
+    }
 
     const choose = (driverId: string) => {
       void store.startCareer(driverId);
@@ -64,6 +89,10 @@ export function App({ store }: AppProps) {
     const simToSeasonEnd = () => {
       void store.simToSeasonEnd();
       setScreen('standings');
+    };
+    const simSeasons = () => {
+      void store.simSeasons(DEBUG_SIM_SEASONS);
+      setScreen('history');
     };
     const nextSeason = () => {
       void store.nextSeason();
@@ -104,6 +133,9 @@ export function App({ store }: AppProps) {
             onNextRace={nextRace}
             onSimToSeasonEnd={simToSeasonEnd}
             onStandings={show('standings')}
+            onHistory={show('history')}
+            onRecords={show('records')}
+            onSimSeasons={simSeasons}
             onMenu={show('menu')}
             onNextSeason={nextSeason}
           />
@@ -122,8 +154,19 @@ export function App({ store }: AppProps) {
             standings={standingsView(career)}
             busy={saving}
             onCalendar={show('calendar')}
+            onDriver={openDriver}
             onNextSeason={nextSeason}
           />
+        );
+      case 'history':
+        if (!career) return null;
+        return (
+          <History rows={historyView(career)} onDriver={openDriver} onBack={show('calendar')} />
+        );
+      case 'records':
+        if (!career) return null;
+        return (
+          <Records tables={recordsView(career)} onDriver={openDriver} onBack={show('calendar')} />
         );
     }
   }

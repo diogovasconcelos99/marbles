@@ -7,6 +7,7 @@ import {
   serializeGameState,
   SCHEMA_VERSION,
   startCareer,
+  simulateSeasons,
   startNextSeason,
   type GameState,
 } from './gameState';
@@ -192,5 +193,28 @@ describe('season rollover', () => {
     ],
   ])('rejects a save with %s', (_label, data, message) => {
     expect(() => reload(data)).toThrow(message);
+  });
+});
+
+describe('simulateSeasons', () => {
+  it('completes the next seasons, counting an unfinished one as the first', () => {
+    const fromMidSeason = simulateSeasons(advanceRace(start(2)), 3).career;
+    const fromFinished = simulateSeasons(finishSeason(start(2)), 3).career;
+
+    expect(fromMidSeason?.history.map((s) => s.year)).toEqual([2026, 2027]);
+    expect(fromMidSeason?.season.year).toBe(2028);
+    expect(fromFinished?.season.year).toBe(2029);
+    expect(fromFinished && isSeasonComplete(fromFinished.season)).toBe(true);
+  });
+
+  it('matches playing the same seasons one race at a time', () => {
+    const stepped = startNextSeason(finishSeason(start(2)));
+
+    expect(simulateSeasons(start(2), 2)).toEqual(finishSeason(stepped));
+  });
+
+  it('refuses a bad count or no career', () => {
+    expect(() => simulateSeasons(start(2), 0)).toThrow(RangeError);
+    expect(() => simulateSeasons(createGameState(1), 1)).toThrow(RangeError);
   });
 });

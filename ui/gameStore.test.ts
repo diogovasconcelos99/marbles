@@ -213,6 +213,19 @@ describe('actions', () => {
     expect(store.getState()).toBe(finished);
   });
 
+  it('sims several seasons for debugging, saving once', async () => {
+    const { store, slot } = await loaded();
+    expect(() => store.simSeasons(2)).toThrow(RangeError);
+
+    await store.startCareer('oscar-piastri');
+    const writes = slot.writes;
+    await store.simSeasons(2);
+
+    expect(slot.writes).toBe(writes + 1);
+    expect(game(store)?.career?.history.map((s) => s.year)).toEqual([2026]);
+    expect(game(store)?.career?.season.year).toBe(2027);
+  });
+
   it('starts the next season once the current one is complete, and saves it', async () => {
     const { store, slot } = await loaded();
     await store.startCareer('oscar-piastri');

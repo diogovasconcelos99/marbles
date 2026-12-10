@@ -7,3 +7,4 @@ export * from './season';
 export * from './seed';
 export * from './standings';
 export * from './world';
+export * from './stats';

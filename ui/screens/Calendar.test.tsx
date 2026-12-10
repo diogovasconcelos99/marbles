@@ -42,15 +42,29 @@ const midSeason: CalendarRound[] = [
 ];
 const complete = midSeason.map((r) => ({ ...r, status: 'done' as const }));
 
-const setup = (rounds = midSeason) => {
-  const callbacks = {
-    onNextRace: vi.fn(),
-    onSimToSeasonEnd: vi.fn(),
-    onStandings: vi.fn(),
-    onMenu: vi.fn(),
-    onNextSeason: vi.fn(),
-  };
-  render(<Calendar year={2027} driverName="Ana" teamName="Alpha" rounds={rounds} {...callbacks} />);
+const callbackMocks = () => ({
+  onNextRace: vi.fn(),
+  onSimToSeasonEnd: vi.fn(),
+  onStandings: vi.fn(),
+  onHistory: vi.fn(),
+  onRecords: vi.fn(),
+  onSimSeasons: vi.fn(),
+  onMenu: vi.fn(),
+  onNextSeason: vi.fn(),
+});
+
+const setup = (rounds = midSeason, busy = false) => {
+  const callbacks = callbackMocks();
+  render(
+    <Calendar
+      year={2027}
+      driverName="Ana"
+      teamName="Alpha"
+      rounds={rounds}
+      busy={busy}
+      {...callbacks}
+    />,
+  );
   return callbacks;
 };
 
@@ -64,6 +78,9 @@ describe('Calendar', () => {
     ['Next race', 'onNextRace'],
     ['Sim to season end', 'onSimToSeasonEnd'],
     ['Standings', 'onStandings'],
+    ['History', 'onHistory'],
+    ['Records', 'onRecords'],
+    ['Sim 10 seasons (debug)', 'onSimSeasons'],
     ['Main menu', 'onMenu'],
   ] as const)('%s calls %s and nothing else', (button, expected) => {
     const callbacks = setup();
@@ -102,24 +119,8 @@ describe('Calendar', () => {
     expect(onNextSeason).toHaveBeenCalledOnce();
   });
 
-  it('disables Next race and Sim to season end while busy', () => {
-    const callbacks = {
-      onNextRace: vi.fn(),
-      onSimToSeasonEnd: vi.fn(),
-      onStandings: vi.fn(),
-      onMenu: vi.fn(),
-      onNextSeason: vi.fn(),
-    };
-    render(
-      <Calendar
-        year={2027}
-        driverName="Ana"
-        teamName="Alpha"
-        rounds={midSeason}
-        busy
-        {...callbacks}
-      />,
-    );
+  it('disables the buttons that change the game while busy', () => {
+    const callbacks = setup(midSeason, true);
     const button = screen.getByRole('button', { name: 'Next race' });
 
     fireEvent.click(button);
@@ -128,24 +129,12 @@ describe('Calendar', () => {
     expect(callbacks.onNextRace).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Sim to season end' }));
     expect(callbacks.onSimToSeasonEnd).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Sim 10 seasons (debug)' }));
+    expect(callbacks.onSimSeasons).not.toHaveBeenCalled();
   });
 
   it('disables Next season while busy', () => {
-    const onNextSeason = vi.fn();
-    render(
-      <Calendar
-        year={2027}
-        driverName="Ana"
-        teamName="Alpha"
-        rounds={complete}
-        busy
-        onNextRace={vi.fn()}
-        onSimToSeasonEnd={vi.fn()}
-        onStandings={vi.fn()}
-        onMenu={vi.fn()}
-        onNextSeason={onNextSeason}
-      />,
-    );
+    const { onNextSeason } = setup(complete, true);
 
     fireEvent.click(screen.getByRole('button', { name: 'Next season' }));
 

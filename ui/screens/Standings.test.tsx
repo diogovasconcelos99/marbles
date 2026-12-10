@@ -7,6 +7,7 @@ import { Standings } from './Standings';
 afterEach(cleanup);
 
 const standings: StandingsView = {
+  year: 2027,
   drivers: [
     {
       id: 'ana',
@@ -15,6 +16,9 @@ const standings: StandingsView = {
       teamName: 'Alpha',
       points: 43,
       wins: 1,
+      podiums: 2,
+      dnfs: 0,
+      debug: { rating: 90, form: 1.25, expected: 2 },
       isPlayer: false,
     },
     {
@@ -24,18 +28,41 @@ const standings: StandingsView = {
       teamName: 'Beta',
       points: 25,
       wins: 1,
+      podiums: 1,
+      dnfs: 1,
+      debug: { rating: 85, form: -0.5, expected: 1 },
       isPlayer: true,
     },
   ],
   constructors: [
-    { id: 'alpha', position: 1, name: 'Alpha', points: 43, wins: 1, isPlayer: false },
-    { id: 'beta', position: 2, name: 'Beta', points: 25, wins: 1, isPlayer: true },
+    {
+      id: 'alpha',
+      position: 1,
+      name: 'Alpha',
+      points: 43,
+      wins: 1,
+      podiums: 2,
+      dnfs: 0,
+      debug: { rating: 88, reliability: 0.92, form: 0, expected: 1 },
+      isPlayer: false,
+    },
+    {
+      id: 'beta',
+      position: 2,
+      name: 'Beta',
+      points: 25,
+      wins: 1,
+      podiums: 1,
+      dnfs: 3,
+      debug: { rating: 80, reliability: 0.885, form: -2, expected: 2 },
+      isPlayer: true,
+    },
   ],
   complete: false,
 };
 
 const setup = (view = standings) => {
-  const callbacks = { onCalendar: vi.fn(), onNextSeason: vi.fn() };
+  const callbacks = { onCalendar: vi.fn(), onDriver: vi.fn(), onNextSeason: vi.fn() };
   render(<Standings standings={view} {...callbacks} />);
   return callbacks;
 };
@@ -51,22 +78,32 @@ const rows = (caption: string) =>
     );
 
 describe('Standings', () => {
-  it('shows both tables, in the order given', () => {
+  it('shows both tables in the order given, with stats and debug columns', () => {
     setup();
 
     expect(rows('Drivers')).toEqual([
-      ['1', 'Ana', 'Alpha', '1', '43'],
-      ['2', 'Bruno', 'Beta', '1', '25'],
+      ['1', 'Ana', 'Alpha', '1', '2', '0', '90', '+1.3', '2', '43'],
+      ['2', 'Bruno', 'Beta', '1', '1', '1', '85', '-0.5', '1', '25'],
     ]);
     expect(rows('Constructors')).toEqual([
-      ['1', 'Alpha', '1', '43'],
-      ['2', 'Beta', '1', '25'],
+      ['1', 'Alpha', '1', '2', '0', '88', '92%', '+0.0', '1', '43'],
+      ['2', 'Beta', '1', '1', '3', '80', '89%', '-2.0', '2', '25'],
     ]);
+  });
+
+  it('opens a driver from the drivers table only', () => {
+    const { onDriver } = setup();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Bruno' }));
+
+    expect(onDriver).toHaveBeenCalledExactlyOnceWith('bruno');
+    expect(screen.queryByRole('button', { name: 'Alpha' })).toBeNull();
   });
 
   it('names no champion and offers no Next season mid-season', () => {
     const { onCalendar } = setup();
 
+    expect(screen.getByRole('heading', { name: '2027 standings' })).toBeTruthy();
     expect(screen.queryByText(/Champion/)).toBeNull();
     expect(screen.queryByRole('button', { name: 'Next season' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Calendar' }));
@@ -76,7 +113,7 @@ describe('Standings', () => {
   it('names both champions and offers Next season once the season is complete', () => {
     const { onNextSeason } = setup({ ...standings, complete: true });
 
-    expect(screen.getByRole('heading', { name: 'Final standings' })).toBeTruthy();
+    expect(screen.getByRole('heading', { name: '2027 final standings' })).toBeTruthy();
     expect(screen.getByText(/^Champion:/).textContent).toBe(
       "Champion: Ana. Constructors' champion: Alpha.",
     );
