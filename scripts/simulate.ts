@@ -66,8 +66,13 @@ function printCareer(seedWorld: World) {
     summary.seasons.map((s) => s.year),
     MAX_YEAR_COLUMNS,
   );
-  const byYear = (values: ReadonlyMap<number, number>) =>
-    Object.fromEntries(years.map((year) => [year, values.get(year) ?? '']));
+  const byYear = (values: ReadonlyMap<number, number>, write: (value: number) => string) =>
+    Object.fromEntries(
+      years.map((year) => {
+        const value = values.get(year);
+        return [year, value === undefined ? '' : write(value)];
+      }),
+    );
 
   console.log(`\nOne career of ${seasons} seasons from seed ${seed}`);
 
@@ -77,8 +82,9 @@ function printCareer(seedWorld: World) {
       summary.driverSkills.map((d) => [
         nameOf(world.drivers, d.driverId),
         {
-          ...byYear(d.skillByYear),
-          Peak: `${d.peakSkill} (${d.peakYear})`,
+          Age: d.lastAge,
+          ...byYear(d.skillByYear, decimal),
+          Peak: `${decimal(d.peakSkill)} (${d.peakYear})`,
           Change: signed(d.lastSkill - d.firstSkill),
         },
       ]),
@@ -90,8 +96,9 @@ function printCareer(seedWorld: World) {
     summary.seasons.map((s) => ({
       Year: s.regulationYear ? `${s.year} (new rules)` : String(s.year),
       'Avg skill': decimal(s.averageSkill),
+      'Avg age': decimal(s.averageAge),
       'Skill spread': decimal(s.skillSpread),
-      'Best driver': `${nameOf(world.drivers, s.bestDriverId)} ${s.bestDriverSkill}`,
+      'Best driver': `${nameOf(world.drivers, s.bestDriverId)} ${decimal(s.bestDriverSkill)}`,
       Champion: `${nameOf(world.drivers, s.driverChampionId)} (${nameOf(world.teams, s.driverChampionTeamId)})`,
       Constructors: nameOf(world.teams, s.constructorChampionId),
     })),
@@ -100,7 +107,10 @@ function printCareer(seedWorld: World) {
   console.log('\nCar rating by season:');
   console.table(
     Object.fromEntries(
-      summary.carRatings.map((c) => [nameOf(world.teams, c.teamId), byYear(c.ratingByYear)]),
+      summary.carRatings.map((c) => [
+        nameOf(world.teams, c.teamId),
+        byYear(c.ratingByYear, String),
+      ]),
     ),
   );
 

@@ -1,5 +1,6 @@
 import { Screen } from '../components/Screen';
 import type { TeamOption } from '../driverOptions';
+import { rating } from '../format';
 import styles from './ChooseDriver.module.css';
 
 interface ChooseDriverProps {
@@ -28,7 +29,8 @@ export function ChooseDriver({ teams, onChoose, onBack }: ChooseDriverProps) {
                 <button type="button" onClick={() => onChoose(driver.driverId)}>
                   {driver.driverName}
                 </button>
-                <span>Skill {driver.skill}</span>
+                <span>Age {driver.age}</span>
+                <span>Skill {rating(driver.skill)}</span>
               </li>
             ))}
           </ul>

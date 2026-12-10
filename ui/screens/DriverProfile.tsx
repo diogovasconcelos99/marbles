@@ -2,7 +2,7 @@ import { FactsTable } from '../components/FactsTable';
 import { Screen } from '../components/Screen';
 import { TeamLink } from '../components/TeamLink';
 import table from '../components/Table.module.css';
-import { NO_VALUE, position } from '../format';
+import { NO_VALUE, position, rating } from '../format';
 import type { DriverProfileView } from '../statsView';
 
 interface DriverProfileProps {
@@ -40,7 +40,10 @@ export function DriverProfile({ profile, onBack, onTeam, onClose }: DriverProfil
         ) : (
           'Not on the grid this season.'
         )}{' '}
-        <span className={table.detail}>Debug: skill {profile.skill ?? NO_VALUE}</span>
+        Age {profile.age} (born {profile.birthYear}).{' '}
+        <span className={table.detail}>
+          Debug: skill {profile.skill === null ? NO_VALUE : rating(profile.skill)}
+        </span>
       </p>
 
       <FactsTable caption="Career" rows={profile.totals} />
@@ -75,6 +78,9 @@ export function DriverProfile({ profile, onBack, onTeam, onClose }: DriverProfil
         <thead>
           <tr>
             <th scope="col">Year</th>
+            <th scope="col" className={table.number}>
+              Age
+            </th>
             <th scope="col">Team</th>
             <th scope="col">Teammate</th>
             <th
@@ -106,6 +112,7 @@ export function DriverProfile({ profile, onBack, onTeam, onClose }: DriverProfil
           {profile.seasons.map((s) => (
             <tr key={s.year}>
               <td>{s.year}</td>
+              <td className={table.number}>{s.age}</td>
               <td>
                 <TeamLink teamId={s.teamId} name={s.teamName} onTeam={onTeam} />
               </td>
@@ -115,7 +122,7 @@ export function DriverProfile({ profile, onBack, onTeam, onClose }: DriverProfil
               <td className={table.number}>{s.wins}</td>
               <td className={table.number}>{s.podiums}</td>
               <td className={table.number}>{s.dnfs}</td>
-              <td className={table.debug}>{s.skill}</td>
+              <td className={table.debug}>{rating(s.skill)}</td>
               <td>{s.points}</td>
             </tr>
           ))}

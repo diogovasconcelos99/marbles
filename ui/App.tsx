@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { careerSeason, careerSeasons, loadSeedWorld } from '../engine';
+import { careerSeason, careerSeasons, loadSeedWorld, SEED_YEAR } from '../engine';
 import { calendarView } from './calendarView';
 import { SaveWarning } from './components/SaveWarning';
 import { teamOptions } from './driverOptions';
@@ -37,7 +37,7 @@ type ScreenName =
 const DEBUG_SIM_SEASONS = 10;
 
 // The grid offered on Choose driver. An existing career uses its own copy of the world instead.
-const teams = teamOptions(loadSeedWorld());
+const teams = teamOptions(loadSeedWorld(), SEED_YEAR);
 
 interface AppProps {
   readonly store: GameStore;

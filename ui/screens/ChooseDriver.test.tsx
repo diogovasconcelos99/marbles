@@ -12,8 +12,8 @@ const teams: TeamOption[] = [
     teamName: 'Alpha',
     carRating: 90,
     drivers: [
-      { driverId: 'ana', driverName: 'Ana', skill: 81 },
-      { driverId: 'bruno', driverName: 'Bruno', skill: 82 },
+      { driverId: 'ana', driverName: 'Ana', age: 21, skill: 81 },
+      { driverId: 'bruno', driverName: 'Bruno', age: 34, skill: 82 },
     ],
   },
 ];
@@ -27,10 +27,12 @@ const setup = () => {
 const click = (name: string) => fireEvent.click(screen.getByRole('button', { name }));
 
 describe('ChooseDriver', () => {
-  it('shows the team and driver ratings it is given', () => {
+  it("shows the team ratings and each driver's age and skill", () => {
     setup();
 
     expect(screen.getByText('Car rating 90')).toBeTruthy();
+    expect(screen.getByText('Age 21')).toBeTruthy();
+    expect(screen.getByText('Age 34')).toBeTruthy();
     expect(screen.getByText('Skill 81')).toBeTruthy();
     expect(screen.getByText('Skill 82')).toBeTruthy();
   });

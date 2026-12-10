@@ -2,111 +2,133 @@
   {
     "id": "george-russell",
     "name": "George Russell",
+    "birthYear": 1998,
     "skill": 90
   },
   {
     "id": "kimi-antonelli",
     "name": "Kimi Antonelli",
+    "birthYear": 2006,
     "skill": 92
   },
   {
     "id": "charles-leclerc",
     "name": "Charles Leclerc",
+    "birthYear": 1997,
     "skill": 91
   },
   {
     "id": "lewis-hamilton",
     "name": "Lewis Hamilton",
+    "birthYear": 1985,
     "skill": 91
   },
   {
     "id": "max-verstappen",
     "name": "Max Verstappen",
+    "birthYear": 1997,
     "skill": 94
   },
   {
     "id": "isack-hadjar",
     "name": "Isack Hadjar",
+    "birthYear": 2004,
     "skill": 86
   },
   {
     "id": "lando-norris",
     "name": "Lando Norris",
+    "birthYear": 1999,
     "skill": 91
   },
   {
     "id": "oscar-piastri",
     "name": "Oscar Piastri",
+    "birthYear": 2001,
     "skill": 89
   },
   {
     "id": "liam-lawson",
     "name": "Liam Lawson",
+    "birthYear": 2002,
     "skill": 85
   },
   {
     "id": "arvid-lindblad",
     "name": "Arvid Lindblad",
+    "birthYear": 2007,
     "skill": 80
   },
   {
     "id": "pierre-gasly",
     "name": "Pierre Gasly",
+    "birthYear": 1996,
     "skill": 85
   },
   {
     "id": "franco-colapinto",
     "name": "Franco Colapinto",
+    "birthYear": 2003,
     "skill": 81
   },
   {
     "id": "esteban-ocon",
     "name": "Esteban Ocon",
+    "birthYear": 1996,
     "skill": 78
   },
   {
     "id": "oliver-bearman",
     "name": "Oliver Bearman",
+    "birthYear": 2005,
     "skill": 82
   },
   {
     "id": "nico-hulkenberg",
     "name": "Nico Hülkenberg",
+    "birthYear": 1987,
     "skill": 83
   },
   {
     "id": "gabriel-bortoleto",
     "name": "Gabriel Bortoleto",
+    "birthYear": 2004,
     "skill": 82
   },
   {
     "id": "alexander-albon",
     "name": "Alexander Albon",
+    "birthYear": 1996,
     "skill": 81
   },
   {
     "id": "carlos-sainz",
     "name": "Carlos Sainz",
+    "birthYear": 1994,
     "skill": 84
   },
   {
     "id": "fernando-alonso",
     "name": "Fernando Alonso",
+    "birthYear": 1981,
     "skill": 88
   },
   {
     "id": "lance-stroll",
     "name": "Lance Stroll",
+    "birthYear": 1998,
     "skill": 77
   },
   {
     "id": "sergio-perez",
     "name": "Sergio Pérez",
+    "birthYear": 1990,
     "skill": 80
   },
   {
     "id": "valtteri-bottas",
     "name": "Valtteri Bottas",
+    "birthYear": 1989,
     "skill": 77
   }
 ]

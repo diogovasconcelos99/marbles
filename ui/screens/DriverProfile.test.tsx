@@ -13,7 +13,9 @@ const profile: DriverProfileView = {
   teamId: 'alpha',
   teamName: 'Alpha',
   isPlayer: true,
-  skill: 90,
+  age: 25,
+  birthYear: 2002,
+  skill: 90.3,
   totals: [
     ['Wins', '3'],
     ['Titles', '1'],
@@ -22,6 +24,7 @@ const profile: DriverProfileView = {
   seasons: [
     {
       year: 2026,
+      age: 24,
       teamId: 'alpha',
       teamName: 'Alpha',
       skill: 90,
@@ -36,9 +39,10 @@ const profile: DriverProfileView = {
     },
     {
       year: 2027,
+      age: 25,
       teamId: 'alpha',
       teamName: 'Alpha',
-      skill: 91,
+      skill: 90.6,
       position: 4,
       points: 20,
       wins: 0,
@@ -52,11 +56,13 @@ const profile: DriverProfileView = {
 };
 
 describe('DriverProfile', () => {
-  it('shows the name, team and debug skill', () => {
+  it('shows the name, team, age and debug skill', () => {
     render(<DriverProfile profile={profile} onBack={vi.fn()} onTeam={vi.fn()} onClose={vi.fn()} />);
 
     expect(screen.getByRole('heading', { name: 'Ana' })).toBeTruthy();
-    expect(screen.getByText(/Drives for/).textContent).toMatch(/^You\. Drives for Alpha\./);
+    expect(screen.getByText(/Drives for/).textContent).toMatch(
+      /^You\. Drives for Alpha\. Age 25 \(born 2002\)\./,
+    );
     expect(screen.getByText('Debug: skill 90')).toBeTruthy();
   });
 
@@ -72,8 +78,8 @@ describe('DriverProfile', () => {
       ['Seasons (standings)', '2', '0'],
     ]);
     expect(tableRows('Season by season').slice(1)).toEqual([
-      ['2026', 'Alpha', 'Bea', '13v10', 'P1', '3', '8', '1', '90', '300'],
-      ['2027', 'Alpha', 'Bea', '2v1', 'P4 (running)', '0', '1', '0', '91', '20'],
+      ['2026', '24', 'Alpha', 'Bea', '13v10', 'P1', '3', '8', '1', '90', '300'],
+      ['2027', '25', 'Alpha', 'Bea', '2v1', 'P4 (running)', '0', '1', '0', '91', '20'],
     ]);
   });
 

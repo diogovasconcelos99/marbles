@@ -35,6 +35,38 @@ export const balanceSchema = z
       })
       .refine((d) => d.minCarRating <= d.maxCarRating, 'minCarRating is above maxCarRating')
       .readonly(),
+    /**
+     * How driver skill changes with age between seasons. The expected change follows two
+     * parabolas: gains shrink from `growthAtReferenceAge` at `growthReferenceAge` to nothing at
+     * `peakFromAge`, skill holds until `declineFromAge`, then losses grow to
+     * `declineAtReferenceAge` at `declineReferenceAge` and keep growing after it.
+     */
+    ageing: z
+      .strictObject({
+        growthReferenceAge: z.number().int(),
+        /** Expected gain at `growthReferenceAge`, in skill points per year. */
+        growthAtReferenceAge: z.number().min(0),
+        /** The first age with no expected change. */
+        peakFromAge: z.number().int(),
+        /** The last age with no expected change. */
+        declineFromAge: z.number().int(),
+        declineReferenceAge: z.number().int(),
+        /** Expected loss at `declineReferenceAge`, in skill points per year, as a positive number. */
+        declineAtReferenceAge: z.number().min(0),
+        /**
+         * Gains shrink once a driver is within this many points of the top rating, by
+         * (100 - skill) / growthSlowsWithin, so the best young drivers do not all reach 100.
+         */
+        growthSlowsWithin: z.number().positive(),
+      })
+      .refine(
+        (a) =>
+          a.growthReferenceAge < a.peakFromAge &&
+          a.peakFromAge <= a.declineFromAge &&
+          a.declineFromAge < a.declineReferenceAge,
+        'Ageing ages must run growth reference < peak <= decline < decline reference',
+      )
+      .readonly(),
   })
   .readonly();
 
