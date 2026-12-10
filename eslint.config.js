@@ -1,4 +1,5 @@
 import js from '@eslint/js';
+import stylistic from '@stylistic/eslint-plugin';
 import prettier from 'eslint-config-prettier/flat';
 import reactHooks from 'eslint-plugin-react-hooks';
 import { defineConfig, globalIgnores } from 'eslint/config';
@@ -9,6 +10,11 @@ export default defineConfig(
   globalIgnores(['dist', 'coverage', '.github/modernize']),
   js.configs.recommended,
   tseslint.configs.strict,
+  {
+    // A comment over several lines is a /* */ block, not a run of // lines.
+    plugins: { '@stylistic': stylistic },
+    rules: { '@stylistic/multiline-comment-style': ['error', 'starred-block'] },
+  },
   {
     files: ['ui/**/*.{ts,tsx}'],
     extends: [reactHooks.configs.flat.recommended],
