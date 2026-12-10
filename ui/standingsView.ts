@@ -13,6 +13,7 @@ export interface StandingRow {
   readonly position: number;
   readonly name: string;
   /** The driver's team. Absent in the constructors' table. */
+  readonly teamId?: string;
   readonly teamName?: string;
   readonly points: number;
   readonly wins: number;
@@ -50,8 +51,7 @@ export function standingsView(career: Career): StandingsView {
   const playerTeamId = season.entries.find((e) => e.driverId === playerDriverId)?.teamId;
   const stats = careerStats([season], world.points);
   const expected = expectedPositions(world, season);
-  const driver = (id: string) => world.drivers.find((d) => d.id === id);
-  const team = (id: string) => world.teams.find((t) => t.id === id);
+  const teamOf = (driverId: string) => season.entries.find((e) => e.driverId === driverId)?.teamId;
 
   return {
     year: season.year,
@@ -59,13 +59,14 @@ export function standingsView(career: Career): StandingsView {
       id: row.id,
       position: row.position,
       name: names.driver(row.id),
+      teamId: teamOf(row.id) ?? '',
       teamName: names.teamOfDriver(row.id),
       points: row.points,
       wins: row.finishes[0] ?? 0,
       podiums: stats.drivers.get(row.id)?.podiums ?? 0,
       dnfs: stats.drivers.get(row.id)?.dnfs ?? 0,
       debug: {
-        rating: driver(row.id)?.skill ?? 0,
+        rating: season.ratings.drivers[row.id] ?? 0,
         form: season.form.drivers[row.id] ?? 0,
         expected: expected.drivers.get(row.id) ?? 0,
       },
@@ -80,8 +81,8 @@ export function standingsView(career: Career): StandingsView {
       podiums: stats.teams.get(row.id)?.podiums ?? 0,
       dnfs: stats.teams.get(row.id)?.dnfs ?? 0,
       debug: {
-        rating: team(row.id)?.carRating ?? 0,
-        reliability: team(row.id)?.reliability ?? 0,
+        rating: season.ratings.cars[row.id]?.carRating ?? 0,
+        reliability: season.ratings.cars[row.id]?.reliability ?? 0,
         form: season.form.teams[row.id] ?? 0,
         expected: expected.teams.get(row.id) ?? 0,
       },

@@ -10,6 +10,8 @@ import { z } from 'zod';
 const id = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'Expected a kebab-case id');
 const name = z.string().trim().min(1);
 const rating = z.number().int().min(0).max(100);
+/** Probability that one car finishes a race. */
+const reliability = z.number().min(0).max(1);
 
 export const driverSchema = z.strictObject({ id, name, skill: rating }).readonly();
 
@@ -19,7 +21,7 @@ export const teamSchema = z
     name,
     carRating: rating,
     /** Probability that one of the team's cars finishes a race. */
-    reliability: z.number().min(0).max(1),
+    reliability,
   })
   .readonly();
 
@@ -56,6 +58,18 @@ export const seasonSchema = z
     calendar: z.array(id).min(1).readonly(),
     entries: z.array(entrySchema).min(1).readonly(),
     form: z.strictObject({ drivers: formSchema, teams: formSchema }).readonly(),
+    /**
+     * The ratings the season is raced with, recorded when it starts. The world's ratings change
+     * between seasons, so past seasons keep their own here. Keyed by id.
+     */
+    ratings: z
+      .strictObject({
+        cars: z
+          .record(id, z.strictObject({ carRating: rating, reliability }).readonly())
+          .readonly(),
+        drivers: z.record(id, rating).readonly(),
+      })
+      .readonly(),
     /** Completed races: results[i] was run at calendar[i]. */
     results: z.array(raceResultSchema).readonly(),
   })
@@ -67,6 +81,11 @@ export const seasonSchema = z
     if (teamByDriver.size !== season.entries.length) {
       report('A driver is entered more than once', ['entries']);
     }
+    season.entries.forEach(({ driverId, teamId }, index) => {
+      if (!(teamId in season.ratings.cars) || !(driverId in season.ratings.drivers)) {
+        report('Every entry needs ratings', ['entries', index]);
+      }
+    });
 
     season.results.forEach((result, round) => {
       if (result.circuitId !== season.calendar[round]) {

@@ -1,5 +1,6 @@
 import { DriverLink } from '../components/DriverLink';
 import { Screen } from '../components/Screen';
+import { TeamLink } from '../components/TeamLink';
 import table from '../components/Table.module.css';
 import type { StandingRow, StandingsView } from '../standingsView';
 
@@ -8,6 +9,8 @@ interface StandingsProps {
   readonly onCalendar: () => void;
   /** Opens a driver's profile. */
   readonly onDriver: (driverId: string) => void;
+  /** Opens a team's profile. */
+  readonly onTeam: (teamId: string) => void;
   /** Offered once the season is complete. */
   readonly onNextSeason: () => void;
   /** Next season is disabled while true, for example while the last race is being saved. */
@@ -20,11 +23,13 @@ function StandingsTable({
   caption,
   rows,
   onDriver,
+  onTeam,
 }: {
   caption: string;
   rows: readonly StandingRow[];
-  /** Set for the drivers' table: names open profiles and a team column is shown. */
+  /** Set for the drivers' table: names open driver profiles and a team column is shown. */
   onDriver?: (driverId: string) => void;
+  onTeam: (teamId: string) => void;
 }) {
   const drivers = onDriver !== undefined;
   return (
@@ -69,10 +74,16 @@ function StandingsTable({
               {onDriver ? (
                 <DriverLink driverId={row.id} name={row.name} onDriver={onDriver} />
               ) : (
-                row.name
+                <TeamLink teamId={row.id} name={row.name} onTeam={onTeam} />
               )}
             </td>
-            {drivers && <td>{row.teamName}</td>}
+            {drivers && (
+              <td>
+                {row.teamId && row.teamName ? (
+                  <TeamLink teamId={row.teamId} name={row.teamName} onTeam={onTeam} />
+                ) : null}
+              </td>
+            )}
             <td className={table.number}>{row.wins}</td>
             <td className={table.number}>{row.podiums}</td>
             <td className={table.number}>{row.dnfs}</td>
@@ -94,6 +105,7 @@ export function Standings({
   standings,
   onCalendar,
   onDriver,
+  onTeam,
   onNextSeason,
   busy = false,
 }: StandingsProps) {
@@ -122,8 +134,8 @@ export function Standings({
           <strong>{constructorsChampion.name}</strong>.
         </p>
       )}
-      <StandingsTable caption="Drivers" rows={drivers} onDriver={onDriver} />
-      <StandingsTable caption="Constructors" rows={constructors} />
+      <StandingsTable caption="Drivers" rows={drivers} onDriver={onDriver} onTeam={onTeam} />
+      <StandingsTable caption="Constructors" rows={constructors} onTeam={onTeam} />
     </Screen>
   );
 }

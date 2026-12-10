@@ -141,10 +141,22 @@ describe('season rollover', () => {
     expect(next.career?.season.results).toEqual([]);
   });
 
-  it('keeps the player, the world and the grid', () => {
+  it('keeps the player, the drivers and the grid', () => {
     expect(next.career?.playerDriverId).toBe('max-verstappen');
-    expect(next.career?.world).toBe(finished.career?.world);
+    expect(next.career?.world.drivers).toBe(finished.career?.world.drivers);
     expect(next.career?.season.entries).toEqual(finished.career?.season.entries);
+  });
+
+  it('develops the cars, and the new season is raced with the new ratings', () => {
+    const before = finished.career?.world.teams.map((t) => t.carRating);
+    const after = next.career?.world.teams.map((t) => t.carRating);
+
+    expect(after).not.toEqual(before);
+    for (const team of next.career?.world.teams ?? []) {
+      expect(next.career?.season.ratings.cars[team.id]?.carRating).toBe(team.carRating);
+    }
+    // The finished season keeps the ratings it was raced with.
+    expect(next.career?.history[0]?.ratings).toEqual(finished.career?.season.ratings);
   });
 
   it('rolls new form for the new season', () => {

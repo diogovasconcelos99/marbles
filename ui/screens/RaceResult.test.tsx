@@ -16,6 +16,7 @@ const race: RaceResultView = {
       position: 1,
       driverId: 'ana',
       driverName: 'Ana',
+      teamId: 'alpha',
       teamName: 'Alpha',
       points: 25,
       isPlayer: false,
@@ -24,6 +25,7 @@ const race: RaceResultView = {
       position: 2,
       driverId: 'bruno',
       driverName: 'Bruno',
+      teamId: 'beta',
       teamName: 'Beta',
       points: 18,
       isPlayer: true,
@@ -32,6 +34,7 @@ const race: RaceResultView = {
       position: null,
       driverId: 'carla',
       driverName: 'Carla',
+      teamId: 'alpha',
       teamName: 'Alpha',
       points: 0,
       isPlayer: false,
@@ -40,7 +43,12 @@ const race: RaceResultView = {
 };
 
 const setup = () => {
-  const callbacks = { onCalendar: vi.fn(), onStandings: vi.fn(), onDriver: vi.fn() };
+  const callbacks = {
+    onCalendar: vi.fn(),
+    onStandings: vi.fn(),
+    onDriver: vi.fn(),
+    onTeam: vi.fn(),
+  };
   render(<RaceResult race={race} {...callbacks} />);
   return callbacks;
 };
@@ -85,5 +93,13 @@ describe('RaceResult', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Carla' }));
 
     expect(onDriver).toHaveBeenCalledExactlyOnceWith('carla');
+  });
+
+  it("opens a team's profile from its name", () => {
+    const { onTeam } = setup();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Beta' }));
+
+    expect(onTeam).toHaveBeenCalledExactlyOnceWith('beta');
   });
 });

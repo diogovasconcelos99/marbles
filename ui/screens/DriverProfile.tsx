@@ -1,4 +1,5 @@
 import { Screen } from '../components/Screen';
+import { TeamLink } from '../components/TeamLink';
 import table from '../components/Table.module.css';
 import type { DriverProfileView } from '../statsView';
 
@@ -6,9 +7,11 @@ interface DriverProfileProps {
   readonly profile: DriverProfileView;
   /** Returns to the screen the profile was opened from. */
   readonly onBack: () => void;
+  /** Opens a team's profile. */
+  readonly onTeam: (teamId: string) => void;
 }
 
-export function DriverProfile({ profile, onBack }: DriverProfileProps) {
+export function DriverProfile({ profile, onBack, onTeam }: DriverProfileProps) {
   const { headToHead: h2h } = profile;
   return (
     <Screen
@@ -21,7 +24,13 @@ export function DriverProfile({ profile, onBack }: DriverProfileProps) {
     >
       <p>
         {profile.isPlayer ? 'You. ' : ''}
-        {profile.teamName ? `Drives for ${profile.teamName}.` : 'Not on the grid this season.'}{' '}
+        {profile.teamId ? (
+          <>
+            Drives for <TeamLink teamId={profile.teamId} name={profile.teamName} onTeam={onTeam} />.
+          </>
+        ) : (
+          'Not on the grid this season.'
+        )}{' '}
         <span className={table.detail}>Debug: skill {profile.skill ?? '-'}</span>
       </p>
 
@@ -88,6 +97,9 @@ export function DriverProfile({ profile, onBack }: DriverProfileProps) {
             <th scope="col" className={table.number}>
               DNF
             </th>
+            <th scope="col" className={table.debug} title="Debug: skill that season">
+              Skill
+            </th>
             <th scope="col">Pts</th>
           </tr>
         </thead>
@@ -95,7 +107,9 @@ export function DriverProfile({ profile, onBack }: DriverProfileProps) {
           {profile.seasons.map((s) => (
             <tr key={s.year}>
               <td>{s.year}</td>
-              <td>{s.teamName}</td>
+              <td>
+                <TeamLink teamId={s.teamId} name={s.teamName} onTeam={onTeam} />
+              </td>
               <td>{s.teammateNames}</td>
               <td className={table.number}>{s.headToHead}</td>
               <td className={table.number}>
@@ -104,6 +118,7 @@ export function DriverProfile({ profile, onBack }: DriverProfileProps) {
               <td className={table.number}>{s.wins}</td>
               <td className={table.number}>{s.podiums}</td>
               <td className={table.number}>{s.dnfs}</td>
+              <td className={table.debug}>{s.skill}</td>
               <td>{s.points}</td>
             </tr>
           ))}

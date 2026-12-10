@@ -1,15 +1,17 @@
 import { DriverLink } from '../components/DriverLink';
 import { Screen } from '../components/Screen';
+import { TeamLink } from '../components/TeamLink';
 import table from '../components/Table.module.css';
 import type { RecordTable } from '../statsView';
 
 interface RecordsProps {
   readonly tables: readonly RecordTable[];
   readonly onDriver: (driverId: string) => void;
+  readonly onTeam: (teamId: string) => void;
   readonly onBack: () => void;
 }
 
-export function Records({ tables, onDriver, onBack }: RecordsProps) {
+export function Records({ tables, onDriver, onTeam, onBack }: RecordsProps) {
   return (
     <Screen
       title="Records"
@@ -36,7 +38,7 @@ export function Records({ tables, onDriver, onBack }: RecordsProps) {
                     {t.kind === 'driver' ? (
                       <DriverLink driverId={row.id} name={row.name} onDriver={onDriver} />
                     ) : (
-                      row.name
+                      <TeamLink teamId={row.id} name={row.name} onTeam={onTeam} />
                     )}
                   </td>
                   <td>{row.value}</td>

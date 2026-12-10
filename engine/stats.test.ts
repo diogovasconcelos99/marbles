@@ -20,6 +20,10 @@ const season = (year: number, results: RaceResult[], rounds = 2): Season => ({
   calendar: Array<string>(rounds).fill('ring'),
   entries,
   form: { drivers: {}, teams: {} },
+  ratings: {
+    cars: { alpha: { carRating: 90, reliability: 1 }, beta: { carRating: 80, reliability: 0.9 } },
+    drivers: { ana: 70, bea: 80, carl: 99, dan: 60 },
+  },
   results,
 });
 
@@ -122,20 +126,10 @@ describe('careerStats', () => {
 
 describe('expectedPositions', () => {
   const world = {
-    teams: [
-      { id: 'alpha', name: 'Alpha', carRating: 90, reliability: 1 },
-      { id: 'beta', name: 'Beta', carRating: 80, reliability: 1 },
-    ],
-    drivers: [
-      { id: 'ana', name: 'Ana', skill: 70 },
-      { id: 'bea', name: 'Bea', skill: 80 },
-      { id: 'carl', name: 'Carl', skill: 99 },
-      { id: 'dan', name: 'Dan', skill: 60 },
-    ],
-    balance: { weights: { car: 0.7, driver: 0.3 }, raceNoise: 0, seasonForm: 0 },
+    balance: { weights: { car: 0.7, driver: 0.3 } },
   } as unknown as World;
 
-  it('ranks by car and driver pace, including season form', () => {
+  it("ranks by the season's own car and driver ratings, including season form", () => {
     const formed: Season = {
       ...season(2026, []),
       form: { drivers: { ana: 12 }, teams: { beta: 0 } },
@@ -151,5 +145,16 @@ describe('expectedPositions', () => {
       ['dan', 4],
     ]);
     expect(teams.get('alpha')).toBe(1);
+  });
+});
+
+describe('season ratings in the stats', () => {
+  it('gives each season line the ratings it was raced with', () => {
+    expect(stats.drivers.get('carl')?.bySeason[0]?.skill).toBe(99);
+    expect(stats.teams.get('beta')?.bySeason[0]).toMatchObject({
+      driverIds: ['carl', 'dan'],
+      carRating: 80,
+      reliability: 0.9,
+    });
   });
 });

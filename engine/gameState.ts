@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { seasonSchema } from './domain';
 import { createRng, isUint32 } from './rng';
+import { developCars } from './development';
 import { createSeason, isSeasonComplete, runNextRace } from './season';
 import { worldSchema, type World } from './world';
 
@@ -109,19 +110,26 @@ export function advanceToSeasonEnd(state: GameState): GameState {
 }
 
 /**
- * Files the finished season under history and starts the next year with a fresh form roll. The
- * grid and ratings carry over unchanged for now; ageing, the market and car development will
- * change the career's world here, between seasons.
+ * Files the finished season under history, develops every car for the new year, and starts it
+ * with a fresh form roll. The grid and driver ratings carry over unchanged for now; ageing and
+ * the market will also change the career's world here, between seasons.
  */
 export function startNextSeason(state: GameState): GameState {
   if (!state.career) throw new RangeError('No career has been started');
   const { career } = state;
   if (!isSeasonComplete(career.season)) throw new RangeError('The season is not complete yet');
 
-  const { season, rng } = createSeason(career.world, career.season.year + 1, state.rng);
+  const year = career.season.year + 1;
+  const developed = developCars(career.world, year, state.rng);
+  const { season, rng } = createSeason(developed.world, year, developed.rng);
   return {
     ...state,
-    career: { ...career, season, history: [...career.history, career.season] },
+    career: {
+      ...career,
+      world: developed.world,
+      season,
+      history: [...career.history, career.season],
+    },
     rng,
   };
 }

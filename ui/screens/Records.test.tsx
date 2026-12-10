@@ -34,7 +34,7 @@ const cells = (caption: string) =>
 
 describe('Records', () => {
   it('ranks each table, with a placeholder when empty', () => {
-    render(<Records tables={tables} onDriver={vi.fn()} onBack={vi.fn()} />);
+    render(<Records tables={tables} onDriver={vi.fn()} onTeam={vi.fn()} onBack={vi.fn()} />);
 
     expect(cells('Wins')).toEqual([
       ['1', 'Ana', '12'],
@@ -44,16 +44,18 @@ describe('Records', () => {
     expect(cells('Consecutive titles')).toEqual([['None yet']]);
   });
 
-  it('opens drivers but not teams, and goes back', () => {
+  it('opens drivers and teams, and goes back', () => {
     const onDriver = vi.fn();
     const onBack = vi.fn();
-    render(<Records tables={tables} onDriver={onDriver} onBack={onBack} />);
+    const onTeam = vi.fn();
+    render(<Records tables={tables} onDriver={onDriver} onTeam={onTeam} onBack={onBack} />);
 
     fireEvent.click(screen.getByRole('button', { name: 'Ana' }));
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
 
     expect(onDriver).toHaveBeenCalledExactlyOnceWith('ana');
     expect(onBack).toHaveBeenCalledOnce();
-    expect(screen.queryByRole('button', { name: 'Alpha' })).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Alpha' }));
+    expect(onTeam).toHaveBeenCalledExactlyOnceWith('alpha');
   });
 });
