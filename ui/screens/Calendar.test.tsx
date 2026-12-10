@@ -12,6 +12,7 @@ const midSeason: CalendarRound[] = [
     circuitName: 'Alpha Ring',
     country: 'Aland',
     status: 'done',
+    winnerId: 'ana',
     winnerName: 'Ana',
     playerFinish: 'P4',
   },
@@ -20,6 +21,7 @@ const midSeason: CalendarRound[] = [
     circuitName: 'Beta Park',
     country: 'Bermuda',
     status: 'done',
+    winnerId: 'bruno',
     winnerName: 'Bruno',
     playerFinish: 'DNF',
   },
@@ -28,6 +30,7 @@ const midSeason: CalendarRound[] = [
     circuitName: 'Gamma Bay',
     country: 'Gabon',
     status: 'next',
+    winnerId: null,
     winnerName: null,
     playerFinish: null,
   },
@@ -36,6 +39,7 @@ const midSeason: CalendarRound[] = [
     circuitName: 'Delta Hill',
     country: 'Denmark',
     status: 'upcoming',
+    winnerId: null,
     winnerName: null,
     playerFinish: null,
   },
@@ -50,6 +54,8 @@ const callbackMocks = () => ({
   onRecords: vi.fn(),
   onSimSeasons: vi.fn(),
   onMenu: vi.fn(),
+  onRace: vi.fn(),
+  onDriver: vi.fn(),
   onNextSeason: vi.fn(),
 });
 
@@ -139,5 +145,23 @@ describe('Calendar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Next season' }));
 
     expect(onNextSeason).not.toHaveBeenCalled();
+  });
+
+  it('opens the result of a round already run, but not of later rounds', () => {
+    const { onRace } = setup();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Alpha Ring' }));
+
+    expect(onRace).toHaveBeenCalledExactlyOnceWith(1);
+    expect(screen.queryByRole('button', { name: 'Gamma Bay' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Delta Hill' })).toBeNull();
+  });
+
+  it("opens a winner's profile", () => {
+    const { onDriver } = setup();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Bruno' }));
+
+    expect(onDriver).toHaveBeenCalledExactlyOnceWith('bruno');
   });
 });

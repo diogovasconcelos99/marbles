@@ -1,4 +1,5 @@
 import type { CalendarRound } from '../calendarView';
+import { DriverLink } from '../components/DriverLink';
 import { Screen } from '../components/Screen';
 import table from '../components/Table.module.css';
 
@@ -19,6 +20,10 @@ interface CalendarProps {
   /** Debug: completes the next ten seasons at once. */
   readonly onSimSeasons: () => void;
   readonly onMenu: () => void;
+  /** Opens the result of a round already run, by its 1-based number. */
+  readonly onRace: (round: number) => void;
+  /** Opens a driver's profile. */
+  readonly onDriver: (driverId: string) => void;
   /** Offered instead of Next race once every round is run. */
   readonly onNextSeason: () => void;
 }
@@ -36,6 +41,8 @@ export function Calendar({
   onRecords,
   onSimSeasons,
   onMenu,
+  onRace,
+  onDriver,
   onNextSeason,
 }: CalendarProps) {
   const next = rounds.find((r) => r.status === 'next');
@@ -98,10 +105,24 @@ export function Calendar({
             <tr key={r.round} className={r.status === 'next' ? table.highlight : undefined}>
               <td>{r.round}</td>
               <td>
-                {r.circuitName}
+                {r.status === 'done' ? (
+                  <button type="button" className={table.link} onClick={() => onRace(r.round)}>
+                    {r.circuitName}
+                  </button>
+                ) : (
+                  r.circuitName
+                )}
                 <span className={table.detail}>{r.country}</span>
               </td>
-              <td>{r.winnerName ?? (r.status === 'next' ? 'Next' : '')}</td>
+              <td>
+                {r.winnerId && r.winnerName ? (
+                  <DriverLink driverId={r.winnerId} name={r.winnerName} onDriver={onDriver} />
+                ) : r.status === 'next' ? (
+                  'Next'
+                ) : (
+                  ''
+                )}
+              </td>
               <td>{r.playerFinish ?? ''}</td>
             </tr>
           ))}

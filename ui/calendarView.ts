@@ -8,6 +8,7 @@ export interface CalendarRound {
   readonly country: string;
   readonly status: 'done' | 'next' | 'upcoming';
   /** Null until the race is run. */
+  readonly winnerId: string | null;
   readonly winnerName: string | null;
   /** The player's finish, such as "P4" or "DNF". Null until the race is run. */
   readonly playerFinish: string | null;
@@ -28,6 +29,7 @@ export function calendarView(career: Career): CalendarRound[] {
       circuitName: names.circuit(circuitId),
       country: names.circuitCountry(circuitId),
       status: index < raced ? 'done' : index === raced ? 'next' : 'upcoming',
+      winnerId: winner?.driverId ?? null,
       winnerName: winner ? names.driver(winner.driverId) : null,
       playerFinish: result ? (position >= 0 ? `P${position + 1}` : 'DNF') : null,
     };
