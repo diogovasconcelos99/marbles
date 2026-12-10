@@ -2,6 +2,7 @@
 export * from './development';
 export * from './domain';
 export * from './gameState';
+export * from './math';
 export * from './race';
 export * from './rng';
 export * from './season';
