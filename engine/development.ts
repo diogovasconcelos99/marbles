@@ -1,13 +1,13 @@
 /**
- * Car development between seasons. Each car keeps last year's rating plus a seeded change, so
- * teams tend to stay where they are. Winters before new regulations shuffle the order more.
- *
- * The field's average rating is held where it was and its spread at the configured `carSpread`,
- * so ratings do not creep up or down over the decades and the gap between front and back stays
- * the same: only the order moves. Every rating also stays within the configured range.
+ * Car development between seasons. Under one set of regulations every car improves each winter
+ * by closing part of its gap to the top rating, so worse cars gain more and the field tightens
+ * year after year, with a small seeded change on top. New regulations reset the field: the order
+ * shuffles, the average goes back to its configured value and the field spreads out wide again,
+ * below a lower cap than usual.
  * Reliability does not change yet.
  */
-import { average, standardDeviation, sum } from './math';
+import { MAX_RATING } from './domain';
+import { average, closeGap, standardDeviation, sum } from './math';
 import { nextGaussian, type Rng } from './rng';
 import type { World } from './world';
 
@@ -53,29 +53,44 @@ export function isRegulationYear(world: World, year: number): boolean {
 
 /** The world with every car developed for the season raced in `year`. */
 export function developCars(world: World, year: number, rng: Rng): { world: World; rng: Rng } {
-  const { yearlySwing, regulationSwing, carSpread, minCarRating, maxCarRating } =
-    world.balance.development;
-  const typicalChange = isRegulationYear(world, year) ? regulationSwing : yearlySwing;
+  const {
+    yearlySwing,
+    regulationSwing,
+    catchUpRate,
+    newRegulationsAverage,
+    newRegulationsSpread,
+    newRegulationsMaxRating,
+    minCarRating,
+  } = world.balance.development;
+  const newRegulations = isRegulationYear(world, year);
   const lastYearRatings = world.teams.map((team) => team.carRating);
 
-  // 1. Every car changes by a random amount, typically `typicalChange` points either way.
+  /*
+   * 1. Under the same rules, every car closes part of its gap to the top rating. New rules wipe
+   *    that progress out, so they start from last year's order instead.
+   * 2. Every car also changes by a random amount, more before new regulations.
+   */
   const changedRatings = lastYearRatings.map((rating) => {
     const randomChange = nextGaussian(rng);
     rng = randomChange.rng;
-    return rating + randomChange.value * typicalChange;
+    const developed = newRegulations ? rating : closeGap(rating, MAX_RATING, catchUpRate);
+    return developed + randomChange.value * (newRegulations ? regulationSwing : yearlySwing);
   });
 
   /*
-   * 2. Random changes alone would spread the field further every year, so put the field's
-   *    average back where it was and its spread back to `carSpread`.
+   * 3. Whole ratings. New regulations also put the field's average and spread back to their
+   *    starting values, without losing any points from the field's new total.
    */
-  const rescaledRatings = rescale(changedRatings, average(lastYearRatings), carSpread);
+  const newRatings = newRegulations
+    ? roundKeepingTotal(
+        rescale(changedRatings, newRegulationsAverage, newRegulationsSpread),
+        Math.round(newRegulationsAverage * lastYearRatings.length),
+      )
+    : changedRatings.map(Math.round);
 
-  // 3. Whole ratings, without losing any points from the field's total.
-  const fieldTotal = sum(lastYearRatings);
-  const newRatings = roundKeepingTotal(rescaledRatings, fieldTotal);
-
-  const withinRange = (rating: number) => Math.min(maxCarRating, Math.max(minCarRating, rating));
+  /* New regulations start below their own, lower cap, so every car has room to develop. */
+  const maxRating = newRegulations ? newRegulationsMaxRating : MAX_RATING;
+  const withinRange = (rating: number) => Math.min(maxRating, Math.max(minCarRating, rating));
   const teams = world.teams.map((team, index) => ({
     ...team,
     carRating: withinRange(newRatings[index] ?? team.carRating),

@@ -1,6 +1,6 @@
 /** The static data a season is built from, with the cross-reference checks between its parts. */
 import { z } from 'zod';
-import { circuitSchema, driverSchema, entrySchema, teamSchema } from './domain';
+import { circuitSchema, driverSchema, entrySchema, MAX_RATING, teamSchema } from './domain';
 
 /** Tuning knobs of the race model. */
 export const balanceSchema = z
@@ -17,7 +17,7 @@ export const balanceSchema = z
     /** How car ratings change between seasons. */
     development: z
       .strictObject({
-        /** Standard deviation of a car rating's change in an ordinary winter, in rating points. */
+        /** Standard deviation of a car rating's random change in an ordinary winter, in rating points. */
         yearlySwing: z.number().min(0),
         /** The same, in a winter before new regulations, when the order shuffles more. */
         regulationSwing: z.number().min(0),
@@ -25,15 +25,25 @@ export const balanceSchema = z
         firstRegulationYear: z.number().int(),
         regulationEvery: z.number().int().min(1),
         /**
-         * Standard deviation of car ratings across the field, restored every winter so the gap
-         * between the front and the back of the grid stays the same over the decades.
+         * The share of its gap to the top rating every car closes in an ordinary winter. Worse
+         * cars have more to close, so they gain more and the field tightens until new rules.
          */
-        carSpread: z.number().min(0),
-        /** Car ratings stay within this range, which must contain the starting field. */
-        minCarRating: z.number().int().min(0).max(100),
-        maxCarRating: z.number().int().min(0).max(100),
+        catchUpRate: z.number().min(0).max(1),
+        /** The field's average rating in the first season under new regulations. */
+        newRegulationsAverage: z.number().min(0).max(MAX_RATING),
+        /**
+         * Standard deviation of car ratings across the field in the first season under new
+         * regulations, before catching up tightens it again.
+         */
+        newRegulationsSpread: z.number().min(0),
+        /**
+         * No car starts new regulations above this, so even the best car of a new set has room
+         * to develop. Cars spread past it are trimmed down to it.
+         */
+        newRegulationsMaxRating: z.number().int().min(0).max(MAX_RATING),
+        /** No car rating falls below this. */
+        minCarRating: z.number().int().min(0).max(MAX_RATING),
       })
-      .refine((d) => d.minCarRating <= d.maxCarRating, 'minCarRating is above maxCarRating')
       .readonly(),
     /**
      * How driver skill changes with age between seasons. The expected change follows two
@@ -55,7 +65,7 @@ export const balanceSchema = z
         declineAtReferenceAge: z.number().min(0),
         /**
          * Gains shrink once a driver is within this many points of the top rating, by
-         * (100 - skill) / growthSlowsWithin, so the best young drivers do not all reach 100.
+         * (top rating - skill) / growthSlowsWithin, so the best young drivers do not all reach it.
          */
         growthSlowsWithin: z.number().positive(),
       })

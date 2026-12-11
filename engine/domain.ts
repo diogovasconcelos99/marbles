@@ -9,9 +9,12 @@ import { z } from 'zod';
 
 const id = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'Expected a kebab-case id');
 const name = z.string().trim().min(1);
-/** Car ratings are whole numbers in this range, and driver skills any number in it. */
+/**
+ * Car ratings are whole numbers in this range, and driver skills any number in it. The top is
+ * also the ceiling cars develop towards, so nothing is ever perfect.
+ */
 export const MIN_RATING = 0;
-export const MAX_RATING = 100;
+export const MAX_RATING = 99;
 
 const rating = z.number().int().min(MIN_RATING).max(MAX_RATING);
 /**

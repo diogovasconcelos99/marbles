@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ageDrivers, ageIn, growthKept, skillChangeForAge } from './ageing';
-import type { Driver } from './domain';
+import { MAX_RATING, type Driver } from './domain';
 import { loadSeedWorld } from './seed';
 import { balanceSchema, type World } from './world';
 
@@ -65,13 +65,13 @@ describe('skillChangeForAge', () => {
 
 describe('growthKept', () => {
   it('keeps every gain until a driver nears the top rating', () => {
-    expect(growthKept(ageing, 100 - ageing.growthSlowsWithin)).toBe(1);
+    expect(growthKept(ageing, MAX_RATING - ageing.growthSlowsWithin)).toBe(1);
     expect(growthKept(ageing, 60)).toBe(1);
   });
 
   it('keeps less of it the closer the driver is to the top', () => {
-    expect(growthKept(ageing, 100 - ageing.growthSlowsWithin / 2)).toBeCloseTo(0.5);
-    expect(growthKept(ageing, 100)).toBe(0);
+    expect(growthKept(ageing, MAX_RATING - ageing.growthSlowsWithin / 2)).toBeCloseTo(0.5);
+    expect(growthKept(ageing, MAX_RATING)).toBe(0);
   });
 });
 
@@ -104,9 +104,9 @@ describe('ageDrivers', () => {
     const [nearTop] = skillsAfterAgeing([driverAged(19, 94)]);
 
     expect(nearTop).toBeCloseTo(
-      94 + skillChangeForAge(ageing, 19) * (6 / ageing.growthSlowsWithin),
+      94 + skillChangeForAge(ageing, 19) * ((MAX_RATING - 94) / ageing.growthSlowsWithin),
     );
-    expect(skillsAfterAgeing([driverAged(19, 100)])).toEqual([100]);
+    expect(skillsAfterAgeing([driverAged(19, MAX_RATING)])).toEqual([MAX_RATING]);
   });
 
   it('keeps every skill within range', () => {

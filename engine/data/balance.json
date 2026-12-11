@@ -6,13 +6,15 @@
   "raceNoise": 2,
   "seasonForm": 3,
   "development": {
-    "yearlySwing": 1.5,
+    "yearlySwing": 1,
     "regulationSwing": 4,
     "firstRegulationYear": 2031,
     "regulationEvery": 5,
-    "carSpread": 7,
-    "minCarRating": 60,
-    "maxCarRating": 99
+    "catchUpRate": 0.1,
+    "newRegulationsAverage": 81.5,
+    "newRegulationsSpread": 9,
+    "newRegulationsMaxRating": 95,
+    "minCarRating": 60
   },
   "ageing": {
     "growthReferenceAge": 18,

@@ -66,10 +66,13 @@ Data flows one way:
 
 Component tests check this contract (what is shown, which callback fires), not looks.
 
-Between seasons every car develops (`engine/development.ts`): each team keeps last year's rating
-plus a small seeded change, with bigger shake-ups in regulation years (every 5 years from 2031).
-The field's average and spread are held, so only the order moves. Tuning lives under
-`development` in `engine/data/balance.json`. Each season records the ratings it was raced with.
+Between seasons every car develops (`engine/development.ts`). Under one set of regulations, every
+car closes part of its gap to the top rating (99) each winter, plus a small seeded change: worse
+cars have more to gain, so the field tightens year after year, as it did from 2022 to 2025. New
+regulations (every 5 years from 2031) shuffle the order, put the field's average back where it
+started and spread it out wider than the 2026 grid, with no car above 95 so even the best one has
+room to develop. Tuning lives under `development` in `engine/data/balance.json`.
+Each season records the ratings it was raced with.
 
 Drivers age too (`engine/ageing.ts`). A driver's age in a season is its year minus their birth
 year. Each winter their skill moves by an amount that depends only on that age: young drivers
