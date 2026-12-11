@@ -3,6 +3,7 @@ import { Screen } from '../components/Screen';
 import { TeamLink } from '../components/TeamLink';
 import type { RaceResultView } from '../raceResultView';
 import table from '../components/Table.module.css';
+import { placesChange } from '../format';
 
 interface RaceResultProps {
   readonly race: RaceResultView;
@@ -38,6 +39,12 @@ export function RaceResult({ race, onCalendar, onStandings, onDriver, onTeam }: 
             <th scope="col">Pos</th>
             <th scope="col">Driver</th>
             <th scope="col">Team</th>
+            <th scope="col" className={table.number}>
+              Grid
+            </th>
+            <th scope="col" className={table.number} title="Places gained from the grid">
+              +/-
+            </th>
             <th scope="col">Pts</th>
           </tr>
         </thead>
@@ -51,6 +58,8 @@ export function RaceResult({ race, onCalendar, onStandings, onDriver, onTeam }: 
               <td>
                 <TeamLink teamId={row.teamId} name={row.teamName} onTeam={onTeam} />
               </td>
+              <td className={table.number}>{row.grid}</td>
+              <td className={table.number}>{placesChange(row.placesGained)}</td>
               <td>{row.points}</td>
             </tr>
           ))}

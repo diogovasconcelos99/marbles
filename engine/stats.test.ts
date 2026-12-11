@@ -10,9 +10,14 @@ const car = (driverId: string): Entry => ({
   teamId: driverId === 'ana' || driverId === 'bea' ? 'alpha' : 'beta',
 });
 const entries = ['ana', 'bea', 'carl', 'dan'].map(car);
-const race = (classified: string[], retired: string[] = []): RaceResult => ({
+/** By default the grid is the finishing order, with retirements at the back. */
+const race = (
+  classified: string[],
+  retired: string[] = [],
+  grid: string[] = [...classified, ...retired],
+): RaceResult => ({
   circuitId: 'ring',
-  grid: [...classified, ...retired].map(car),
+  grid: grid.map(car),
   classified: classified.map(car),
   retired: retired.map(car),
 });
@@ -41,6 +46,50 @@ const seasons = [
 const stats = careerStats(seasons, points);
 
 describe('careerStats', () => {
+  describe('from the grid', () => {
+    /* Ana wins from second, then Carl from pole. */
+    const qualified = careerStats(
+      [
+        season(2026, [
+          race(['ana', 'bea', 'carl', 'dan'], [], ['bea', 'ana', 'carl', 'dan']),
+          race(['carl', 'ana', 'bea'], ['dan'], ['carl', 'dan', 'ana', 'bea']),
+        ]),
+      ],
+      points,
+    );
+
+    it('counts poles, front rows, wins from pole and the average grid', () => {
+      expect(qualified.drivers.get('ana')).toMatchObject({
+        poles: 0,
+        frontRows: 1,
+        winsFromPole: 0,
+        avgGrid: 2.5,
+      });
+      expect(qualified.drivers.get('bea')).toMatchObject({
+        poles: 1,
+        frontRows: 1,
+        winsFromPole: 0,
+        avgGrid: 2.5,
+      });
+      expect(qualified.drivers.get('carl')).toMatchObject({
+        poles: 1,
+        frontRows: 1,
+        winsFromPole: 1,
+        avgGrid: 2,
+      });
+      expect(qualified.drivers.get('dan')?.bySeason[0]).toMatchObject({ poles: 0, frontRows: 1 });
+    });
+
+    it("counts a team's poles", () => {
+      expect(qualified.teams.get('alpha')?.poles).toBe(1);
+      expect(qualified.teams.get('beta')?.poles).toBe(1);
+    });
+
+    it("records the driver's qualifying pace each season", () => {
+      expect(qualified.drivers.get('carl')?.bySeason[0]?.qualifyingPace).toBe(99);
+    });
+  });
+
   it('totals a driver across seasons', () => {
     expect(stats.drivers.get('ana')).toMatchObject({
       seasons: 3,

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { decimal, NO_VALUE, percent, position, rating, signed } from './format';
+import { decimal, NO_VALUE, percent, placesChange, position, rating, signed } from './format';
 
 describe('format', () => {
   it('writes shares as percentages', () => {
@@ -14,6 +14,13 @@ describe('format', () => {
     expect(signed(1.25)).toBe('+1.3');
     expect(signed(-0.5)).toBe('-0.5');
     expect(signed(0)).toBe('+0.0');
+  });
+
+  it('writes places gained and lost with their sign', () => {
+    expect(placesChange(3)).toBe('+3');
+    expect(placesChange(-2)).toBe('-2');
+    expect(placesChange(0)).toBe('0');
+    expect(placesChange(null)).toBe(NO_VALUE);
   });
 
   it('writes ratings and skills as whole numbers', () => {

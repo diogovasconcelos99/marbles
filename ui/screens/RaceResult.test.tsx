@@ -16,6 +16,8 @@ const race: RaceResultView = {
   rows: [
     {
       position: 1,
+      grid: 3,
+      placesGained: 2,
       driverId: 'ana',
       driverName: 'Ana',
       teamId: 'alpha',
@@ -25,6 +27,8 @@ const race: RaceResultView = {
     },
     {
       position: 2,
+      grid: 2,
+      placesGained: 0,
       driverId: 'bruno',
       driverName: 'Bruno',
       teamId: 'beta',
@@ -34,6 +38,8 @@ const race: RaceResultView = {
     },
     {
       position: null,
+      grid: 1,
+      placesGained: null,
       driverId: 'carla',
       driverName: 'Carla',
       teamId: 'alpha',
@@ -63,12 +69,12 @@ describe('RaceResult', () => {
     expect(screen.getByText('2027, round 4 of 20, Testland')).toBeTruthy();
   });
 
-  it('shows every row it is given, in order, with retirements as DNF', () => {
+  it('shows every row it is given, in order, with grid, places gained and retirements as DNF', () => {
     setup();
 
-    expect(rowCells('Ana')).toEqual(['1', 'Ana', 'Alpha', '25']);
-    expect(rowCells('Bruno')).toEqual(['2', 'Bruno', 'Beta', '18']);
-    expect(rowCells('Carla')).toEqual(['DNF', 'Carla', 'Alpha', '0']);
+    expect(rowCells('Ana')).toEqual(['1', 'Ana', 'Alpha', '3', '+2', '25']);
+    expect(rowCells('Bruno')).toEqual(['2', 'Bruno', 'Beta', '2', '0', '18']);
+    expect(rowCells('Carla')).toEqual(['DNF', 'Carla', 'Alpha', '1', '-', '0']);
   });
 
   it.each([

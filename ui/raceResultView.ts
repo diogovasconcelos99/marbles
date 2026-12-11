@@ -4,6 +4,10 @@ import { namesOf } from './names';
 export interface ResultRow {
   /** Null for a car that did not finish. */
   readonly position: number | null;
+  /** 1-based starting position. */
+  readonly grid: number;
+  /** Places gained from the grid: positive is gained. Null for a car that did not finish. */
+  readonly placesGained: number | null;
   readonly driverId: string;
   readonly driverName: string;
   readonly teamId: string;
@@ -36,18 +40,20 @@ export function raceResultView(
   if (!result) return null;
 
   const names = namesOf({ world, season });
-  const row = (
-    entry: { driverId: string; teamId: string },
-    position: number | null,
-  ): ResultRow => ({
-    position,
-    driverId: entry.driverId,
-    driverName: names.driver(entry.driverId),
-    teamId: entry.teamId,
-    teamName: names.team(entry.teamId),
-    points: position === null ? 0 : (world.points.race[position - 1] ?? 0),
-    isPlayer: entry.driverId === playerDriverId,
-  });
+  const row = (entry: { driverId: string; teamId: string }, position: number | null): ResultRow => {
+    const grid = result.grid.findIndex((car) => car.driverId === entry.driverId) + 1;
+    return {
+      position,
+      grid,
+      placesGained: position === null ? null : grid - position,
+      driverId: entry.driverId,
+      driverName: names.driver(entry.driverId),
+      teamId: entry.teamId,
+      teamName: names.team(entry.teamId),
+      points: position === null ? 0 : (world.points.race[position - 1] ?? 0),
+      isPlayer: entry.driverId === playerDriverId,
+    };
+  };
 
   return {
     year: season.year,
