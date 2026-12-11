@@ -29,7 +29,11 @@ const nameOf = (items: readonly { id: string; name: string }[], id: string) =>
   items.find((item) => item.id === id)?.name ?? id;
 
 function printIndependentSeasons(world: World) {
-  const { drivers, teamTitleShare } = summarise(world, seasons, seed);
+  const { drivers, teamTitleShare, poleWinShare, frontRowWinShare, averagePlacesMoved } = summarise(
+    world,
+    seasons,
+    seed,
+  );
 
   console.log(`\n${seasons} seasons from seed ${seed}\n`);
   console.table(
@@ -38,7 +42,9 @@ function printIndependentSeasons(world: World) {
       Titles: percent(d.titleShare, 1),
       'Avg pts': Math.round(d.avgPoints),
       Wins: Number(d.avgWins.toFixed(1)),
+      Poles: Number(d.avgPoles.toFixed(1)),
       'Avg finish': d.avgFinish === null ? '-' : Number(d.avgFinish.toFixed(1)),
+      'Places +/-': d.avgPlacesGained === null ? '-' : signed(d.avgPlacesGained),
       'vs teammate': `${d.aheadOfTeammate.toFixed(1)}-${d.behindTeammate.toFixed(1)}`,
     })),
   );
@@ -47,6 +53,12 @@ function printIndependentSeasons(world: World) {
   for (const [id, share] of teamTitleShare) {
     console.log(`  ${nameOf(world.teams, id)}: ${percent(share, 1)}`);
   }
+
+  console.log(
+    `\nWon from pole: ${percent(poleWinShare, 1)} (target about 55%), ` +
+      `from the front row: ${percent(frontRowWinShare, 1)}, ` +
+      `finishers end ${averagePlacesMoved.toFixed(1)} places from where they started`,
+  );
 
   // Milestone 1 balance target.
   const champions = drivers.filter((d) => d.titleShare > 0).length;

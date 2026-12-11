@@ -12,8 +12,14 @@ export interface DriverStats {
   readonly titleShare: number;
   readonly avgPoints: number;
   readonly avgWins: number;
+  readonly avgPoles: number;
   /** Over classified finishes only; null if the driver never finished. */
   readonly avgFinish: number | null;
+  /**
+   * Places gained from the grid per classified finish: positive means the driver usually finishes
+   * ahead of where they start. Null if the driver never finished.
+   */
+  readonly avgPlacesGained: number | null;
   /** Average races per season ahead of and behind the teammate, when both finished. */
   readonly aheadOfTeammate: number;
   readonly behindTeammate: number;
@@ -22,16 +28,38 @@ export interface DriverStats {
 export interface Summary {
   readonly drivers: readonly DriverStats[];
   readonly teamTitleShare: ReadonlyMap<string, number>;
+  /** Share of races won from pole. */
+  readonly poleWinShare: number;
+  /** Share of races won from the front row. */
+  readonly frontRowWinShare: number;
+  /** How many places, either way, a finisher typically ends from where they started. */
+  readonly averagePlacesMoved: number;
 }
 
 export function summarise(world: World, seasons: number, firstSeed: number): Summary {
   const totals = new Map(
     world.entries.map(({ driverId, teamId }) => [
       driverId,
-      { teamId, titles: 0, points: 0, wins: 0, positions: 0, finishes: 0, ahead: 0, behind: 0 },
+      {
+        teamId,
+        titles: 0,
+        points: 0,
+        wins: 0,
+        poles: 0,
+        positions: 0,
+        finishes: 0,
+        placesGained: 0,
+        ahead: 0,
+        behind: 0,
+      },
     ]),
   );
   const teamTitles = new Map<string, number>();
+  let races = 0;
+  let poleWins = 0;
+  let frontRowWins = 0;
+  let placesMoved = 0;
+  let finishes = 0;
 
   for (let i = 0; i < seasons; i++) {
     const { season } = simulateSeason(world, 2026, createRng((firstSeed + i) >>> 0));
@@ -47,7 +75,21 @@ export function summarise(world: World, seasons: number, firstSeed: number): Sum
     const champion = constructorStandings(season, world.points)[0];
     if (champion) teamTitles.set(champion.id, (teamTitles.get(champion.id) ?? 0) + 1);
 
-    for (const { classified } of season.results) {
+    for (const { grid, classified } of season.results) {
+      races += 1;
+      const winnerStart = grid.findIndex((car) => car.driverId === classified[0]?.driverId);
+      if (winnerStart === 0) poleWins += 1;
+      if (winnerStart === 0 || winnerStart === 1) frontRowWins += 1;
+      const poleSitter = totals.get(grid[0]?.driverId ?? '');
+      if (poleSitter) poleSitter.poles += 1;
+      classified.forEach(({ driverId }, index) => {
+        const placesGained = grid.findIndex((car) => car.driverId === driverId) - index;
+        placesMoved += Math.abs(placesGained);
+        finishes += 1;
+        const total = totals.get(driverId);
+        if (total) total.placesGained += placesGained;
+      });
+
       classified.forEach(({ driverId, teamId }, index) => {
         const total = totals.get(driverId);
         if (!total) return;
@@ -69,7 +111,9 @@ export function summarise(world: World, seasons: number, firstSeed: number): Sum
       titleShare: total.titles / seasons,
       avgPoints: total.points / seasons,
       avgWins: total.wins / seasons,
+      avgPoles: total.poles / seasons,
       avgFinish: total.finishes > 0 ? total.positions / total.finishes : null,
+      avgPlacesGained: total.finishes > 0 ? total.placesGained / total.finishes : null,
       aheadOfTeammate: total.ahead / seasons,
       behindTeammate: total.behind / seasons,
     }))
@@ -79,5 +123,11 @@ export function summarise(world: World, seasons: number, firstSeed: number): Sum
     [...teamTitles].sort((a, b) => b[1] - a[1]).map(([id, count]) => [id, count / seasons]),
   );
 
-  return { drivers, teamTitleShare };
+  return {
+    drivers,
+    teamTitleShare,
+    poleWinShare: poleWins / races,
+    frontRowWinShare: frontRowWins / races,
+    averagePlacesMoved: placesMoved / finishes,
+  };
 }

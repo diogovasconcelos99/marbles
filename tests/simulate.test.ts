@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadSeedWorld, SEED_YEAR } from '../engine';
+import { createRng, loadSeedWorld, SEED_YEAR, simulateSeason } from '../engine';
 import { summariseCareer } from '../scripts/career';
 import { summarise } from '../scripts/stats';
 
@@ -14,6 +14,36 @@ describe('season summary', () => {
 
     expect(titles).toBeCloseTo(1);
     expect(wins).toBeCloseTo(world.circuits.length);
+  });
+
+  it('counts wins from pole and the front row as shares of all races', () => {
+    expect(summary.poleWinShare).toBeGreaterThan(0);
+    expect(summary.frontRowWinShare).toBeGreaterThanOrEqual(summary.poleWinShare);
+    expect(summary.frontRowWinShare).toBeLessThanOrEqual(1);
+    expect(summary.averagePlacesMoved).toBeGreaterThan(0);
+  });
+
+  it('hands out one pole per race', () => {
+    const poles = summary.drivers.reduce((sum, d) => sum + d.avgPoles, 0);
+
+    expect(poles).toBeCloseTo(world.circuits.length);
+  });
+
+  it("averages each driver's places gained from the grid over their finishes", () => {
+    const oneSeason = summarise(world, 1, 7);
+    const { season } = simulateSeason(world, 2026, createRng(7));
+
+    for (const driver of oneSeason.drivers) {
+      const gains = season.results.flatMap(({ grid, classified }) => {
+        const finish = classified.findIndex((car) => car.driverId === driver.id);
+        const start = grid.findIndex((car) => car.driverId === driver.id);
+        return finish === -1 ? [] : [start - finish];
+      });
+      const expected =
+        gains.length === 0 ? null : gains.reduce((sum, gain) => sum + gain, 0) / gains.length;
+
+      expect(driver.avgPlacesGained).toBe(expected);
+    }
   });
 
   it('is reproducible', () => {

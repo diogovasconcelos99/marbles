@@ -1,5 +1,5 @@
 import type { Season } from './domain';
-import { simulateRace } from './race';
+import { simulateQualifying, simulateRace } from './race';
 import { nextGaussian, type Rng } from './rng';
 import type { World } from './world';
 
@@ -34,8 +34,11 @@ export function createSeason(world: World, year: number, rng: Rng): SeasonStep {
           .filter((t) => entered.has(t.id))
           .map((t) => [t.id, { carRating: t.carRating, reliability: t.reliability }]),
       ),
-      drivers: Object.fromEntries(
+      race: Object.fromEntries(
         world.drivers.filter((d) => entered.has(d.id)).map((d) => [d.id, d.racePace]),
+      ),
+      qualifying: Object.fromEntries(
+        world.drivers.filter((d) => entered.has(d.id)).map((d) => [d.id, d.qualifyingPace]),
       ),
     },
     results: [],
@@ -69,8 +72,19 @@ export function runNextRace(world: World, season: Season, rng: Rng): SeasonStep 
   const circuitId = season.calendar[season.results.length];
   if (circuitId === undefined) throw new RangeError('The season is already complete');
 
-  const { entries, form, ratings } = season;
-  const outcome = simulateRace({ balance: world.balance, entries, form, ratings, circuitId, rng });
+  const session = {
+    balance: world.balance,
+    entries: season.entries,
+    form: season.form,
+    ratings: season.ratings,
+  };
+  const qualifying = simulateQualifying({ ...session, rng });
+  const outcome = simulateRace({
+    ...session,
+    circuitId,
+    grid: qualifying.grid,
+    rng: qualifying.rng,
+  });
   return {
     season: { ...season, results: [...season.results, outcome.result] },
     rng: outcome.rng,

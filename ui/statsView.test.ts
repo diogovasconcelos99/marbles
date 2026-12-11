@@ -29,7 +29,7 @@ describe('driverProfileView', () => {
       name: 'Lando Norris',
       teamName: 'McLaren',
       isPlayer: true,
-      skill: career.season.ratings.drivers['lando-norris'],
+      skill: career.season.ratings.race['lando-norris'],
     });
     expect(profile?.seasons.map((s) => s.year)).toEqual([2026, 2027, 2028]);
     expect(Object.fromEntries(profile?.totals ?? [])).toMatchObject({

@@ -12,6 +12,18 @@ export const balanceSchema = z
       .readonly(),
     /** Standard deviation of the per-race randomness, in rating points. */
     raceNoise: z.number().min(0),
+    /** Standard deviation of the randomness of a qualifying lap, in rating points. */
+    qualifyingNoise: z.number().min(0),
+    /**
+     * A car's chance of failing to set a qualifying time, as a share of its chance of failing in
+     * the race: qualifying is much shorter. 1 makes them equal.
+     */
+    qualifyingFailureShare: z.number().min(0).max(1),
+    /**
+     * How much faster than the car ahead a car must be in the race to pass it, in pace points.
+     * Cars closer than this keep their grid order, so qualifying matters.
+     */
+    overtakingMargin: z.number().min(0),
     /** Standard deviation of the season-long offset of each team and driver, in rating points. */
     seasonForm: z.number().min(0),
     /** How car ratings change between seasons. */

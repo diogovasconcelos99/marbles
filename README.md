@@ -67,6 +67,14 @@ Data flows one way:
 
 Component tests check this contract (what is shown, which callback fires), not looks.
 
+Each race weekend has a qualifying session and a race (`engine/race.ts`). Qualifying ranks the cars
+by their car rating and the drivers' qualifying pace, plus a little noise, to set the grid; a car
+can fail to set a time and start at the back. The race starts in grid order, and a car only gets
+past the one ahead when its race pace is faster by more than the overtaking margin, so qualifying
+matters: pole wins about 55% of races, as it has in Formula 1 in the 2020s. Tuning lives in
+`engine/data/balance.json` (`qualifyingNoise`, `qualifyingFailureShare`, `overtakingMargin`), and
+`npm run simulate` reports how often pole wins.
+
 Between seasons every car develops (`engine/development.ts`). Under one set of regulations, every
 car closes part of its gap to the top rating (99) each winter, plus a small seeded change: worse
 cars have more to gain, so the field tightens year after year, as it did from 2022 to 2025. New
@@ -83,7 +91,7 @@ rating (99), so weaker young drivers improve more and the young field tightens w
 order; declines are the same for everyone. There is no randomness in ageing, since season form
 already varies how a driver performs from year to year.
 Drivers have two skills: race pace and qualifying pace, their one-lap speed, which ages by the same
-rule separately (qualifying is not raced yet). Skills keep their decimals so small changes add up;
+rule separately. Skills keep their decimals so small changes add up;
 screens round them. Tuning lives under
 `ageing` in `engine/data/balance.json`. Nobody retires yet.
 

@@ -81,7 +81,7 @@ export function driverProfileView(career: Career, driverId: string): DriverProfi
     isPlayer: driverId === career.playerDriverId,
     age: ageIn(driver, career.season.year),
     birthYear: driver.birthYear,
-    skill: career.season.ratings.drivers[driverId] ?? null,
+    skill: career.season.ratings.race[driverId] ?? null,
     totals: [
       ['Seasons', String(stats.seasons)],
       ['Titles', String(stats.titles)],
