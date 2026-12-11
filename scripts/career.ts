@@ -21,10 +21,10 @@ import {
 /** One driver's skill in every season they were entered, from the ratings it was raced with. */
 export interface DriverSkillHistory {
   readonly driverId: string;
-  /** The driver's age in the last season they raced. */
-  readonly lastAge: number;
   /** Keyed by year. Years the driver was not entered are missing. */
   readonly skillByYear: ReadonlyMap<number, number>;
+  /** The driver's age in each season of `skillByYear`, keyed the same way. */
+  readonly ageByYear: ReadonlyMap<number, number>;
   readonly firstSkill: number;
   readonly lastSkill: number;
   readonly peakSkill: number;
@@ -80,23 +80,6 @@ function byCountDescending<T>(
   id: (item: T) => string,
 ) {
   return [...items].sort((a, b) => count(b) - count(a) || compareIds(id(a), id(b)));
-}
-
-/**
- * Up to `maxColumns` of the years, evenly spaced, always including the first and the last, so a
- * long career still fits a table one column per year.
- */
-export function yearsToShow(years: readonly number[], maxColumns: number): number[] {
-  if (!Number.isInteger(maxColumns) || maxColumns < 2) {
-    throw new RangeError('Expected at least 2 columns');
-  }
-  if (years.length <= maxColumns) return [...years];
-
-  const step = (years.length - 1) / (maxColumns - 1);
-  const indexes = new Set(
-    Array.from({ length: maxColumns }, (_, column) => Math.round(column * step)),
-  );
-  return [...indexes].flatMap((index) => years[index] ?? []);
 }
 
 /**
@@ -162,12 +145,13 @@ export function summariseCareer(world: World, seasonCount: number, seed: number)
   const driverSkills = [...skillsByDriver].map(([driverId, skillByYear]): DriverSkillHistory => {
     const history = [...skillByYear].map(([year, skill]) => ({ year, skill }));
     const peak = history.reduce((best, entry) => (entry.skill > best.skill ? entry : best));
-    const lastYear = history.at(-1)?.year ?? SEED_YEAR;
     const driver = career.world.drivers.find((d) => d.id === driverId);
     return {
       driverId,
-      lastAge: driver ? ageIn(driver, lastYear) : Number.NaN,
       skillByYear,
+      ageByYear: new Map(
+        history.map(({ year }) => [year, driver ? ageIn(driver, year) : Number.NaN]),
+      ),
       firstSkill: history[0]?.skill ?? 0,
       lastSkill: history.at(-1)?.skill ?? 0,
       peakSkill: peak.skill,
