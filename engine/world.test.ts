@@ -35,7 +35,7 @@ describe('seed balance', () => {
     );
     const driverPart = variance(
       world.entries.map(
-        (e) => driver * (world.drivers.find((d) => d.id === e.driverId)?.skill ?? 0),
+        (e) => driver * (world.drivers.find((d) => d.id === e.driverId)?.racePace ?? 0),
       ),
     );
 

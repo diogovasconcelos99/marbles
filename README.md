@@ -82,7 +82,9 @@ up. Both sides of the curve are parabolas. Gains also scale with how far a drive
 rating (99), so weaker young drivers improve more and the young field tightens without changing
 order; declines are the same for everyone. There is no randomness in ageing, since season form
 already varies how a driver performs from year to year.
-Skills keep their decimals so small changes add up; screens round them. Tuning lives under
+Drivers have two skills: race pace and qualifying pace, their one-lap speed, which ages by the same
+rule separately (qualifying is not raced yet). Skills keep their decimals so small changes add up;
+screens round them. Tuning lives under
 `ageing` in `engine/data/balance.json`. Nobody retires yet.
 
 Career stats (wins, podiums, titles, head-to-heads, records) are derived from the stored seasons by

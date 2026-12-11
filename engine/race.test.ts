@@ -58,8 +58,8 @@ describe('simulateRace', () => {
         { id: 'slow-car', name: 'Slow car', carRating: 70, reliability: 1 },
       ],
       drivers: [
-        { id: 'average', name: 'Average', birthYear: 2000, skill: 60 },
-        { id: 'star', name: 'Star', birthYear: 2000, skill: 90 },
+        { id: 'average', name: 'Average', birthYear: 2000, racePace: 60, qualifyingPace: 60 },
+        { id: 'star', name: 'Star', birthYear: 2000, racePace: 90, qualifyingPace: 90 },
       ],
       entries: [
         { driverId: 'average', teamId: 'fast-car' },

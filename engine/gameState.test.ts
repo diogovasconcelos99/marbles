@@ -154,12 +154,12 @@ describe('season rollover', () => {
   });
 
   it('ages the drivers, and the new season is raced with the new skills', () => {
-    const before = finished.career?.world.drivers.map((d) => d.skill);
-    const after = next.career?.world.drivers.map((d) => d.skill);
+    const before = finished.career?.world.drivers.map((d) => d.racePace);
+    const after = next.career?.world.drivers.map((d) => d.racePace);
 
     expect(after).not.toEqual(before);
     for (const driver of next.career?.world.drivers ?? []) {
-      expect(next.career?.season.ratings.drivers[driver.id]).toBe(driver.skill);
+      expect(next.career?.season.ratings.drivers[driver.id]).toBe(driver.racePace);
     }
   });
 
