@@ -35,7 +35,7 @@ export function createSeason(world: World, year: number, rng: Rng): SeasonStep {
           .map((t) => [t.id, { carRating: t.carRating, reliability: t.reliability }]),
       ),
       drivers: Object.fromEntries(
-        world.drivers.filter((d) => entered.has(d.id)).map((d) => [d.id, d.skill]),
+        world.drivers.filter((d) => entered.has(d.id)).map((d) => [d.id, d.racePace]),
       ),
     },
     results: [],

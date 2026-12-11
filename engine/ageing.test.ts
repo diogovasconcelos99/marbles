@@ -11,15 +11,21 @@ const YEAR = 2030;
 /** The seed world with only these drivers. */
 const worldWith = (drivers: readonly Driver[]): World => ({ ...seedWorld, drivers });
 
-const driverAged = (age: number, skill: number, id = `driver-${age}-${skill}`): Driver => ({
+const driverAged = (
+  age: number,
+  skill: number,
+  id = `driver-${age}-${skill}`,
+  qualifyingPace = skill,
+): Driver => ({
   id,
   name: id,
   birthYear: YEAR - age,
-  skill,
+  racePace: skill,
+  qualifyingPace,
 });
 
 const skillsAfterAgeing = (drivers: readonly Driver[]) =>
-  ageDrivers(worldWith(drivers), YEAR).drivers.map((d) => d.skill);
+  ageDrivers(worldWith(drivers), YEAR).drivers.map((d) => d.racePace);
 
 describe('ageIn', () => {
   it('counts whole years from the birth year', () => {
@@ -132,8 +138,19 @@ describe('ageDrivers', () => {
       (sum, age) => sum + skillChangeForAge(ageing, age),
       0,
     );
-    expect(world.drivers[0]?.skill).toBeCloseTo(80 + totalChange);
+    expect(world.drivers[0]?.racePace).toBeCloseTo(80 + totalChange);
     expect(totalChange).toBeLessThan(0);
+  });
+
+  it('ages qualifying pace by the same rule, separately from race pace', () => {
+    const youngSaturdaySpecialist = driverAged(19, 75, 'young', 85);
+    const oldRacer = driverAged(40, 88, 'old', 84);
+    const [young, old] = ageDrivers(worldWith([youngSaturdaySpecialist, oldRacer]), YEAR).drivers;
+
+    expect(young?.racePace).toBe(agedSkill(ageing, 75, 19));
+    expect(young?.qualifyingPace).toBe(agedSkill(ageing, 85, 19));
+    expect(old?.racePace).toBe(agedSkill(ageing, 88, 40));
+    expect(old?.qualifyingPace).toBe(agedSkill(ageing, 84, 40));
   });
 
   it('changes only skills', () => {

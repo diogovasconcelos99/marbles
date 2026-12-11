@@ -31,7 +31,13 @@ export const driverSchema = z
     name,
     /** Ages are counted in whole years: a driver's age in a season is its year minus this. */
     birthYear: z.number().int(),
-    skill,
+    /** What the driver brings over a race distance. */
+    racePace: skill,
+    /**
+     * One-lap pace, on the same scale as `racePace`: a driver can be quicker or slower over a
+     * single qualifying lap than over a race. Ages by the same rule as `racePace`.
+     */
+    qualifyingPace: skill,
   })
   .readonly();
 

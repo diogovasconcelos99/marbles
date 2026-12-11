@@ -49,18 +49,40 @@ describe('domain schemas', () => {
     expect(seasonSchema.safeParse({ ...season, ...override }).success).toBe(false);
   });
 
-  it.each([-1, 100])('rejects the skill %s', (skill) => {
-    const driver = { id: 'alice', name: 'Alice', birthYear: 2000, skill };
+  it.each([-1, 100])('rejects the race pace %s', (racePace) => {
+    const driver = { id: 'alice', name: 'Alice', birthYear: 2000, racePace, qualifyingPace: 80 };
     expect(driverSchema.safeParse(driver).success).toBe(false);
   });
 
-  it('accepts a skill with decimals', () => {
-    const driver = { id: 'alice', name: 'Alice', birthYear: 2000, skill: 80.25 };
+  it.each([-1, 100])('rejects the qualifying pace %s', (qualifyingPace) => {
+    const driver = { id: 'alice', name: 'Alice', birthYear: 2000, racePace: 80, qualifyingPace };
+    expect(driverSchema.safeParse(driver).success).toBe(false);
+  });
+
+  it('accepts paces with decimals', () => {
+    const driver = {
+      id: 'alice',
+      name: 'Alice',
+      birthYear: 2000,
+      racePace: 80.25,
+      qualifyingPace: 81.5,
+    };
     expect(driverSchema.safeParse(driver).success).toBe(true);
   });
 
+  it('needs a qualifying pace', () => {
+    const driver = { id: 'alice', name: 'Alice', birthYear: 2000, racePace: 80 };
+    expect(driverSchema.safeParse(driver).success).toBe(false);
+  });
+
   it('accepts a driver with a whole birth year and rejects any other', () => {
-    const driver = { id: 'alice', name: 'Alice', birthYear: 2000, skill: 80 };
+    const driver = {
+      id: 'alice',
+      name: 'Alice',
+      birthYear: 2000,
+      racePace: 80,
+      qualifyingPace: 80,
+    };
     expect(driverSchema.safeParse(driver).success).toBe(true);
     expect(driverSchema.safeParse({ ...driver, birthYear: 2000.5 }).success).toBe(false);
   });

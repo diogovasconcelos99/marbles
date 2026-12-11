@@ -52,13 +52,20 @@ export function agedSkill(ageing: Balance['ageing'], skill: number, age: number)
   return Math.min(MAX_RATING, Math.max(MIN_RATING, changed));
 }
 
-/** The world with every driver's skill aged for the season raced in `year`. */
+/**
+ * The world with every driver's skills aged for the season raced in `year`. Race and qualifying
+ * pace follow the same rule separately, so a driver keeps being better on Saturday or Sunday.
+ */
 export function ageDrivers(world: World, year: number): World {
   const { ageing } = world.balance;
 
-  const drivers = world.drivers.map((driver) => ({
-    ...driver,
-    skill: agedSkill(ageing, driver.skill, ageIn(driver, year)),
-  }));
+  const drivers = world.drivers.map((driver) => {
+    const age = ageIn(driver, year);
+    return {
+      ...driver,
+      racePace: agedSkill(ageing, driver.racePace, age),
+      qualifyingPace: agedSkill(ageing, driver.qualifyingPace, age),
+    };
+  });
   return { ...world, drivers };
 }

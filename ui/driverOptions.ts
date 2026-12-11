@@ -28,7 +28,7 @@ export function teamOptions(world: World, year: number): TeamOption[] {
         driverId: driver.id,
         driverName: driver.name,
         age: ageIn(driver, year),
-        skill: driver.skill,
+        skill: driver.racePace,
       })),
   }));
 }
