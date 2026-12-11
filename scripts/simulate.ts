@@ -2,13 +2,15 @@
  * Usage: npm run simulate -- [--seasons 100] [--seed 1] [--career]
  *
  * By default every season is an independent run of the seed year. With --career, one career is
- * played for that many seasons in a row and reported season by season, driver skill first.
+ * played for that many seasons in a row and reported season by season: driver skill, car ratings,
+ * then the grid. Every season gets a column, and seasons under new regulations are highlighted.
  */
-import { parseArgs } from 'node:util';
+import { parseArgs, styleText } from 'node:util';
 import { loadSeedWorld, type World } from '../engine';
 import { decimal, percent, signed } from '../ui/format';
-import { summariseCareer, yearsToShow } from './career';
+import { summariseCareer } from './career';
 import { summarise } from './stats';
+import { renderTable, type Table } from './table';
 
 const { values } = parseArgs({
   options: {
@@ -56,63 +58,96 @@ function printIndependentSeasons(world: World) {
   );
 }
 
-/** The most year columns in a career table, so it fits a terminal however long the career. */
-const MAX_YEAR_COLUMNS = 15;
+/** Marks a season raced under new regulations, so it shows even without colour. */
+const REGULATION_MARK = '★';
+
+/**
+ * Regulation seasons in yellow. `styleText` leaves the text plain when the output is not a
+ * terminal or NO_COLOR is set, so a report piped to a file has no colour codes.
+ */
+const highlightRegulations = (text: string) =>
+  styleText('yellow', text, { stream: process.stdout });
+
+const yearLabel = (season: { year: number; regulationYear: boolean }) =>
+  season.regulationYear ? `${season.year} ${REGULATION_MARK}` : String(season.year);
+
+const printTable = (title: string, table: Table) => {
+  console.log(`\n${title}:`);
+  console.log(renderTable(table, highlightRegulations));
+};
 
 function printCareer(seedWorld: World) {
   const summary = summariseCareer(seedWorld, seasons, seed);
   const { world } = summary;
-  const years = yearsToShow(
-    summary.seasons.map((s) => s.year),
-    MAX_YEAR_COLUMNS,
-  );
-  const byYear = (values: ReadonlyMap<number, number>, write: (value: number) => string) =>
-    Object.fromEntries(
-      years.map((year) => {
-        const value = values.get(year);
-        return [year, value === undefined ? '' : write(value)];
-      }),
-    );
+  /* Every season gets a column. The first season is where the career starts, never highlighted. */
+  const yearColumns = summary.seasons.map((s) => ({
+    header: yearLabel(s),
+    align: 'right' as const,
+    highlight: s.regulationYear,
+  }));
+  const cellsByYear = (write: (year: number) => string | undefined) =>
+    summary.seasons.map((s) => write(s.year) ?? '');
 
   console.log(`\nOne career of ${seasons} seasons from seed ${seed}`);
+  console.log(`${REGULATION_MARK} first season under new regulations`);
 
-  console.log('\nDriver skill by season:');
-  console.table(
-    Object.fromEntries(
-      summary.driverSkills.map((d) => [
+  printTable('Driver skill (age) by season', {
+    columns: [
+      { header: 'Driver' },
+      ...yearColumns,
+      { header: 'Peak', align: 'right' },
+      { header: 'Change', align: 'right' },
+    ],
+    rows: summary.driverSkills.map((d) => ({
+      cells: [
         nameOf(world.drivers, d.driverId),
-        {
-          Age: d.lastAge,
-          ...byYear(d.skillByYear, decimal),
-          Peak: `${decimal(d.peakSkill)} (${d.peakYear})`,
-          Change: signed(d.lastSkill - d.firstSkill),
-        },
-      ]),
-    ),
-  );
-
-  console.log('\nGrid by season:');
-  console.table(
-    summary.seasons.map((s) => ({
-      Year: s.regulationYear ? `${s.year} (new rules)` : String(s.year),
-      'Avg skill': decimal(s.averageSkill),
-      'Avg age': decimal(s.averageAge),
-      'Skill spread': decimal(s.skillSpread),
-      'Best driver': `${nameOf(world.drivers, s.bestDriverId)} ${decimal(s.bestDriverSkill)}`,
-      Champion: `${nameOf(world.drivers, s.driverChampionId)} (${nameOf(world.teams, s.driverChampionTeamId)})`,
-      Constructors: nameOf(world.teams, s.constructorChampionId),
+        ...cellsByYear((year) => {
+          const skill = d.skillByYear.get(year);
+          const age = d.ageByYear.get(year);
+          return skill === undefined ? undefined : `${decimal(skill)} (${age ?? '?'})`;
+        }),
+        `${decimal(d.peakSkill)} (${d.peakYear})`,
+        signed(d.lastSkill - d.firstSkill),
+      ],
     })),
-  );
+  });
 
-  console.log('\nCar rating by season:');
-  console.table(
-    Object.fromEntries(
-      summary.carRatings.map((c) => [
+  printTable('Car rating by season', {
+    columns: [{ header: 'Team' }, ...yearColumns],
+    rows: summary.carRatings.map((c) => ({
+      cells: [
         nameOf(world.teams, c.teamId),
-        byYear(c.ratingByYear, String),
-      ]),
-    ),
-  );
+        ...cellsByYear((year) => {
+          const carRating = c.ratingByYear.get(year);
+          return carRating === undefined ? undefined : String(carRating);
+        }),
+      ],
+    })),
+  });
+
+  printTable('Grid by season', {
+    columns: [
+      { header: 'Year' },
+      { header: 'Avg skill', align: 'right' },
+      { header: 'Avg age', align: 'right' },
+      { header: 'Skill spread', align: 'right' },
+      { header: 'Best driver' },
+      { header: 'Champion' },
+      { header: 'Constructors' },
+    ],
+    rows: summary.seasons.map((s) => ({
+      highlight: s.regulationYear,
+      cells: [
+        yearLabel(s),
+        decimal(s.averageSkill),
+        decimal(s.averageAge),
+        decimal(s.skillSpread),
+        `${nameOf(world.drivers, s.bestDriverId)} ${decimal(s.bestDriverSkill)}`,
+        `${nameOf(world.drivers, s.driverChampionId)} (${nameOf(world.teams, s.driverChampionTeamId)})`,
+        nameOf(world.teams, s.constructorChampionId),
+      ],
+    })),
+  });
 
   const titles = summary.driverTitles
     .map(({ id, titles: count }) => `${nameOf(world.drivers, id)} ${count}`)

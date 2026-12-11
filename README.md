@@ -32,7 +32,8 @@ npm run simulate
 `npm run simulate -- --seasons 2000 --seed 1` simulates many seasons and prints the title spread and
 driver statistics. Each season is an independent run of 2026. Add `--career` to play one career for
 that many seasons in a row instead and see how the world changes year by year: every driver's
-skill first, then the grid's average skill and champions, and every car's rating.
+skill and age, every car's rating, then the grid's average skill and champions. Every season gets a
+column, and seasons under new regulations are marked ★ and shown in yellow on a terminal.
 
 Season snapshots fail when ratings, tuning or race logic change the results. If that is intended,
 run `npx vitest run -u` and commit the updated snapshots.

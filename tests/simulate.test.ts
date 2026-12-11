@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { loadSeedWorld, SEED_YEAR } from '../engine';
-import { summariseCareer, yearsToShow } from '../scripts/career';
+import { summariseCareer } from '../scripts/career';
 import { summarise } from '../scripts/stats';
 
 const world = loadSeedWorld();
@@ -66,12 +66,13 @@ describe('career summary', () => {
     }
   });
 
-  it("gives each driver's age in their last season and the grid's average age", () => {
-    const lastYear = SEED_YEAR + seasonCount - 1;
+  it("gives each driver's age in every season and the grid's average age", () => {
     const birthYearOf = (id: string) => world.drivers.find((d) => d.id === id)?.birthYear ?? 0;
 
     for (const driver of summary.driverSkills) {
-      expect(driver.lastAge).toBe(lastYear - birthYearOf(driver.driverId));
+      expect([...driver.ageByYear]).toEqual(
+        years.map((year) => [year, year - birthYearOf(driver.driverId)]),
+      );
     }
     const firstSeasonAges = world.entries.map((e) => SEED_YEAR - birthYearOf(e.driverId));
     expect(summary.seasons[0]?.averageAge).toBeCloseTo(
@@ -92,25 +93,5 @@ describe('career summary', () => {
 
   it('is reproducible', () => {
     expect(summariseCareer(world, seasonCount, 1)).toEqual(summary);
-  });
-});
-
-describe('years to show', () => {
-  const years = Array.from({ length: 100 }, (_, index) => 2026 + index);
-
-  it('shows every year when they fit', () => {
-    expect(yearsToShow([2026, 2027, 2028], 15)).toEqual([2026, 2027, 2028]);
-  });
-
-  it('spreads a long career over the columns, keeping the first and the last year', () => {
-    const shown = yearsToShow(years, 11);
-    expect(shown).toHaveLength(11);
-    expect(shown[0]).toBe(2026);
-    expect(shown.at(-1)).toBe(2125);
-    expect(shown).toEqual([...shown].sort((a, b) => a - b));
-  });
-
-  it('needs room for the first and the last year', () => {
-    expect(() => yearsToShow(years, 1)).toThrow(RangeError);
   });
 });
