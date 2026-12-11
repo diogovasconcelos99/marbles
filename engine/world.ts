@@ -64,10 +64,11 @@ export const balanceSchema = z
         /** Expected loss at `declineReferenceAge`, in skill points per year, as a positive number. */
         declineAtReferenceAge: z.number().min(0),
         /**
-         * Gains shrink once a driver is within this many points of the top rating, by
-         * (top rating - skill) / growthSlowsWithin, so the best young drivers do not all reach it.
+         * Gains scale with the gap to the top rating: a young driver this many points below it
+         * gains exactly the curve's change, one further below gains more and one closer gains
+         * less, by (top rating - skill) / growthReferenceGap.
          */
-        growthSlowsWithin: z.number().positive(),
+        growthReferenceGap: z.number().positive(),
       })
       .refine(
         (a) =>

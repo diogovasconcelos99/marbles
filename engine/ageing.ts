@@ -6,6 +6,7 @@
  * balance data.
  */
 import { MAX_RATING, MIN_RATING, type Driver } from './domain';
+import { closeGap } from './math';
 import type { Balance, World } from './world';
 
 /** The driver's age during the season raced in `year`, in whole years. */
@@ -15,7 +16,8 @@ export function ageIn(driver: Pick<Driver, 'birthYear'>, year: number): number {
 
 /**
  * The skill a driver gains (positive) or loses (negative) in the winter before a season raced at
- * `age`, before the slowdown near the top rating.
+ * `age`. A gain is the one made by a driver `growthReferenceGap` points below the top rating:
+ * `agedSkill` scales it to the driver's own gap.
  */
 export function skillChangeForAge(ageing: Balance['ageing'], age: number): number {
   const {
@@ -38,22 +40,25 @@ export function skillChangeForAge(ageing: Balance['ageing'], age: number): numbe
 }
 
 /**
- * How much of a gain a driver keeps at `skill`: all of it until they are within
- * `growthSlowsWithin` points of the top rating, then less the closer they get.
+ * A driver's skill after the winter before a season raced at `age`. Young drivers close part of
+ * their gap to the top rating, the age's change for every `growthReferenceGap` points of it, so
+ * worse drivers gain more and the field tightens without changing order. Declines are the same
+ * for everyone.
  */
-export function growthKept(ageing: Balance['ageing'], skill: number): number {
-  return Math.min(1, Math.max(0, (MAX_RATING - skill) / ageing.growthSlowsWithin));
+export function agedSkill(ageing: Balance['ageing'], skill: number, age: number): number {
+  const change = skillChangeForAge(ageing, age);
+  const changed =
+    change > 0 ? closeGap(skill, MAX_RATING, change / ageing.growthReferenceGap) : skill + change;
+  return Math.min(MAX_RATING, Math.max(MIN_RATING, changed));
 }
 
 /** The world with every driver's skill aged for the season raced in `year`. */
 export function ageDrivers(world: World, year: number): World {
   const { ageing } = world.balance;
 
-  const drivers = world.drivers.map((driver) => {
-    const change = skillChangeForAge(ageing, ageIn(driver, year));
-    const keptChange = change > 0 ? change * growthKept(ageing, driver.skill) : change;
-    const skill = Math.min(MAX_RATING, Math.max(MIN_RATING, driver.skill + keptChange));
-    return { ...driver, skill };
-  });
+  const drivers = world.drivers.map((driver) => ({
+    ...driver,
+    skill: agedSkill(ageing, driver.skill, ageIn(driver, year)),
+  }));
   return { ...world, drivers };
 }

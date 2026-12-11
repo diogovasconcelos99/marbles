@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ageDrivers, ageIn, growthKept, skillChangeForAge } from './ageing';
+import { ageDrivers, ageIn, agedSkill, skillChangeForAge } from './ageing';
 import { MAX_RATING, type Driver } from './domain';
 import { loadSeedWorld } from './seed';
 import { balanceSchema, type World } from './world';
@@ -63,29 +63,65 @@ describe('skillChangeForAge', () => {
   });
 });
 
-describe('growthKept', () => {
-  it('keeps every gain until a driver nears the top rating', () => {
-    expect(growthKept(ageing, MAX_RATING - ageing.growthSlowsWithin)).toBe(1);
-    expect(growthKept(ageing, 60)).toBe(1);
+describe('agedSkill', () => {
+  const youngAge = 19;
+  const gain = skillChangeForAge(ageing, youngAge);
+  const atReferenceGap = MAX_RATING - ageing.growthReferenceGap;
+
+  it("gains exactly the curve's change at the reference gap to the top", () => {
+    expect(agedSkill(ageing, atReferenceGap, youngAge)).toBeCloseTo(atReferenceGap + gain);
   });
 
-  it('keeps less of it the closer the driver is to the top', () => {
-    expect(growthKept(ageing, MAX_RATING - ageing.growthSlowsWithin / 2)).toBeCloseTo(0.5);
-    expect(growthKept(ageing, MAX_RATING)).toBe(0);
+  it('scales gains with the gap to the top rating, with no cap', () => {
+    const halfTheGap = MAX_RATING - ageing.growthReferenceGap / 2;
+    const twiceTheGap = MAX_RATING - ageing.growthReferenceGap * 2;
+
+    expect(agedSkill(ageing, halfTheGap, youngAge) - halfTheGap).toBeCloseTo(gain / 2);
+    expect(agedSkill(ageing, twiceTheGap, youngAge) - twiceTheGap).toBeCloseTo(gain * 2);
+    expect(agedSkill(ageing, MAX_RATING, youngAge)).toBe(MAX_RATING);
+  });
+
+  it('brings young drivers closer together without changing their order', () => {
+    const neighbours = [
+      [60, 70],
+      [70, 80],
+      [80, 90],
+      [90, 98],
+    ] as const;
+
+    for (const [lower, higher] of neighbours) {
+      const agedLower = agedSkill(ageing, lower, youngAge);
+      const agedHigher = agedSkill(ageing, higher, youngAge);
+
+      expect(agedHigher).toBeGreaterThan(agedLower);
+      expect(agedHigher - agedLower).toBeLessThan(higher - lower);
+    }
+  });
+
+  it('declines by the same amount at every skill', () => {
+    const loss = skillChangeForAge(ageing, 40);
+
+    expect(agedSkill(ageing, 70, 40)).toBeCloseTo(70 + loss);
+    expect(agedSkill(ageing, 95, 40)).toBeCloseTo(95 + loss);
+  });
+
+  it('keeps every skill within range', () => {
+    expect(agedSkill(ageing, 1, 70)).toBe(0);
   });
 });
 
 describe('ageDrivers', () => {
-  it('moves each skill by exactly the change for its age, keeping the decimals', () => {
+  it('moves each skill by exactly the change for its age and skill, keeping the decimals', () => {
     const young = driverAged(19, 70);
     const prime = driverAged(30, 90);
     const old = driverAged(38, 80);
 
     expect(skillsAfterAgeing([young, prime, old])).toEqual([
-      70 + skillChangeForAge(ageing, 19),
+      agedSkill(ageing, 70, 19),
       90,
       80 + skillChangeForAge(ageing, 38),
     ]);
+    expect(agedSkill(ageing, 70, 19) % 1).not.toBe(0);
   });
 
   it('lets small changes add up over the years', () => {
@@ -98,19 +134,6 @@ describe('ageDrivers', () => {
     );
     expect(world.drivers[0]?.skill).toBeCloseTo(80 + totalChange);
     expect(totalChange).toBeLessThan(0);
-  });
-
-  it('slows the gains of young drivers near the top rating', () => {
-    const [nearTop] = skillsAfterAgeing([driverAged(19, 94)]);
-
-    expect(nearTop).toBeCloseTo(
-      94 + skillChangeForAge(ageing, 19) * ((MAX_RATING - 94) / ageing.growthSlowsWithin),
-    );
-    expect(skillsAfterAgeing([driverAged(19, MAX_RATING)])).toEqual([MAX_RATING]);
-  });
-
-  it('keeps every skill within range', () => {
-    expect(skillsAfterAgeing([driverAged(70, 1)])).toEqual([0]);
   });
 
   it('changes only skills', () => {
