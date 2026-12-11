@@ -49,7 +49,7 @@ describe('domain schemas', () => {
     expect(seasonSchema.safeParse({ ...season, ...override }).success).toBe(false);
   });
 
-  it.each([-1, 101])('rejects the skill %s', (skill) => {
+  it.each([-1, 100])('rejects the skill %s', (skill) => {
     const driver = { id: 'alice', name: 'Alice', birthYear: 2000, skill };
     expect(driverSchema.safeParse(driver).success).toBe(false);
   });

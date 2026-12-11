@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { average, compareIds, longestRun, standardDeviation, sum, sumBy } from './math';
+import { closeGap, average, compareIds, longestRun, standardDeviation, sum, sumBy } from './math';
 
 describe('math helpers', () => {
   it('sums values and values of items', () => {
@@ -16,6 +16,13 @@ describe('math helpers', () => {
   it('gives the population standard deviation', () => {
     expect(standardDeviation([2, 4, 4, 4, 5, 5, 7, 9])).toBe(2);
     expect(standardDeviation([3, 3, 3])).toBe(0);
+  });
+
+  it('moves a value part of the way to a target, further when it starts further away', () => {
+    expect(closeGap(80, 100, 0.25)).toBe(85);
+    expect(closeGap(60, 100, 0.25)).toBe(70);
+    expect(closeGap(80, 100, 0)).toBe(80);
+    expect(closeGap(80, 100, 1)).toBe(100);
   });
 
   it('finds the longest run of true', () => {

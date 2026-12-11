@@ -20,6 +20,14 @@ export function standardDeviation(values: readonly number[]): number {
   return Math.sqrt(average(values.map((value) => (value - mean) ** 2)));
 }
 
+/**
+ * `value` moved `share` of the way towards `target`: 0 keeps it, 1 reaches it. The further from
+ * the target, the bigger the step, which is how worse cars and drivers catch up.
+ */
+export function closeGap(value: number, target: number, share: number): number {
+  return value + share * (target - value);
+}
+
 /** Length of the longest run of `true` in a row. */
 export function longestRun(flags: readonly boolean[]): number {
   let longest = 0;
