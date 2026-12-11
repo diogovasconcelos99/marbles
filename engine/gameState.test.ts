@@ -159,7 +159,7 @@ describe('season rollover', () => {
 
     expect(after).not.toEqual(before);
     for (const driver of next.career?.world.drivers ?? []) {
-      expect(next.career?.season.ratings.drivers[driver.id]).toBe(driver.racePace);
+      expect(next.career?.season.ratings.race[driver.id]).toBe(driver.racePace);
     }
   });
 

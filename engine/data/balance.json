@@ -4,6 +4,9 @@
     "driver": 0.3
   },
   "raceNoise": 2,
+  "qualifyingNoise": 1.5,
+  "qualifyingFailureShare": 0.2,
+  "overtakingMargin": 1.5,
   "seasonForm": 3,
   "development": {
     "yearlySwing": 1,

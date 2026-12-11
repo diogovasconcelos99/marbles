@@ -11,20 +11,36 @@ const season: Season = {
   form: { drivers: { alice: 1.5, bruno: -2 }, teams: { red: 0, blue: 3 } },
   ratings: {
     cars: { red: { carRating: 90, reliability: 0.9 }, blue: { carRating: 80, reliability: 0.95 } },
-    drivers: { alice: 88, bruno: 84 },
+    race: { alice: 88, bruno: 84 },
+    qualifying: { alice: 90, bruno: 83 },
   },
-  results: [{ circuitId: 'north-ring', classified: [bruno], retired: [alice] }],
+  results: [
+    { circuitId: 'north-ring', grid: [alice, bruno], classified: [bruno], retired: [alice] },
+  ],
 };
 
-const result = (classified: Season['entries'], retired: Season['entries'] = []) => ({
+const result = (
+  classified: Season['entries'],
+  retired: Season['entries'] = [],
+  grid: Season['entries'] = [alice, bruno],
+) => ({
   circuitId: 'north-ring',
+  grid,
   classified,
   retired,
 });
 
 describe('domain schemas', () => {
   it('rejects a season with an entry missing its ratings', () => {
-    const missing = { ...season, ratings: { ...season.ratings, drivers: { alice: 88 } } };
+    const missing = { ...season, ratings: { ...season.ratings, race: { alice: 88 } } };
+
+    expect(seasonSchema.safeParse(missing).error?.issues[0]?.message).toBe(
+      'Every entry needs ratings',
+    );
+  });
+
+  it('rejects a season with an entry missing its qualifying rating', () => {
+    const missing = { ...season, ratings: { ...season.ratings, qualifying: { alice: 90 } } };
 
     expect(seasonSchema.safeParse(missing).error?.issues[0]?.message).toBe(
       'Every entry needs ratings',
@@ -45,6 +61,8 @@ describe('domain schemas', () => {
     ['a missing car', { results: [result([alice])] }],
     ['a car listed twice', { results: [result([alice], [alice])] }],
     ['a driver in the wrong team', { results: [result([alice, { ...bruno, teamId: 'red' }])] }],
+    ['a car missing from the grid', { results: [result([alice, bruno], [], [alice])] }],
+    ['a car on the grid twice', { results: [result([alice, bruno], [], [alice, alice])] }],
   ])('rejects %s', (_label, override) => {
     expect(seasonSchema.safeParse({ ...season, ...override }).success).toBe(false);
   });

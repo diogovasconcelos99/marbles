@@ -67,6 +67,8 @@ export const entrySchema = z.strictObject({ driverId: id, teamId: id }).readonly
 export const raceResultSchema = z
   .strictObject({
     circuitId: id,
+    /** Every entry in starting order, from qualifying: index 0 started on pole. */
+    grid: z.array(entrySchema).readonly(),
     /** Finishers in finishing order: index 0 is the winner. */
     classified: z.array(entrySchema).readonly(),
     /** Cars that did not finish. They have no position. */
@@ -93,7 +95,10 @@ export const seasonSchema = z
         cars: z
           .record(id, z.strictObject({ carRating: rating, reliability }).readonly())
           .readonly(),
-        drivers: z.record(id, skill).readonly(),
+        /** Each driver's race pace. */
+        race: z.record(id, skill).readonly(),
+        /** Each driver's qualifying pace. */
+        qualifying: z.record(id, skill).readonly(),
       })
       .readonly(),
     /** Completed races: results[i] was run at calendar[i]. */
@@ -108,7 +113,8 @@ export const seasonSchema = z
       report('A driver is entered more than once', ['entries']);
     }
     season.entries.forEach(({ driverId, teamId }, index) => {
-      if (!(teamId in season.ratings.cars) || !(driverId in season.ratings.drivers)) {
+      const { cars, race, qualifying } = season.ratings;
+      if (!(teamId in cars) || !(driverId in race) || !(driverId in qualifying)) {
         report('Every entry needs ratings', ['entries', index]);
       }
     });
@@ -118,13 +124,15 @@ export const seasonSchema = z
         report('Result does not match the calendar', ['results', round, 'circuitId']);
       }
 
-      const cars = [...result.classified, ...result.retired];
-      const everyEntrantOnce =
+      const listsEveryEntrantOnce = (cars: readonly { driverId: string; teamId: string }[]) =>
         cars.length === season.entries.length &&
         new Set(cars.map((car) => car.driverId)).size === cars.length &&
         cars.every((car) => teamByDriver.get(car.driverId) === car.teamId);
-      if (!everyEntrantOnce) {
+      if (!listsEveryEntrantOnce([...result.classified, ...result.retired])) {
         report('Result must list every entry exactly once', ['results', round]);
+      }
+      if (!listsEveryEntrantOnce(result.grid)) {
+        report('Grid must list every entry exactly once', ['results', round, 'grid']);
       }
     });
   })

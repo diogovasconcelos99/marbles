@@ -25,7 +25,8 @@ describe('season snapshots', () => {
     const races = season.results.map((result) => {
       const podium = result.classified.slice(0, 3).map((car) => car.driverId);
       const out = result.retired.map((car) => car.driverId);
-      return `${result.circuitId}: ${podium.join(', ')} | out: ${out.join(', ') || '-'}`;
+      const pole = result.grid[0]?.driverId ?? '-';
+      return `${result.circuitId}: pole ${pole} | ${podium.join(', ')} | out: ${out.join(', ') || '-'}`;
     });
 
     expect(races).toMatchSnapshot();

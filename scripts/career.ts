@@ -116,7 +116,7 @@ export function summariseCareer(world: World, seasonCount: number, seed: number)
     if (!champion) throw new RangeError(`No champion for ${season.year}`);
 
     const skills = season.entries.map(({ driverId, teamId }) => {
-      const skill = season.ratings.drivers[driverId] ?? 0;
+      const skill = season.ratings.race[driverId] ?? 0;
       record(skillsByDriver, driverId, season.year, skill);
       record(ratingsByTeam, teamId, season.year, season.ratings.cars[teamId]?.carRating ?? 0);
       const driver = career.world.drivers.find((d) => d.id === driverId);

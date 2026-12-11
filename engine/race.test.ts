@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { seasonSchema, type Season } from './domain';
-import { simulateRace, type RaceInput } from './race';
+import { seasonSchema, type Entry, type Season } from './domain';
+import {
+  carAndDriverPace,
+  finishingOrder,
+  simulateQualifying,
+  simulateRace,
+  type RaceInput,
+  type SessionInput,
+} from './race';
 import { createRng } from './rng';
 import { createSeason } from './season';
 import { loadSeedWorld } from './seed';
@@ -9,96 +16,222 @@ import type { World } from './world';
 const world = loadSeedWorld();
 const noForm: Season['form'] = { drivers: {}, teams: {} };
 
-/** A race on `from`'s grid, with the ratings a season of that world would record. */
-const input = (overrides: Partial<RaceInput> = {}, from: World = world): RaceInput => ({
+/** A session on `from`'s grid, with the ratings a season of that world would record. */
+const session = (overrides: Partial<SessionInput> = {}, from: World = world): SessionInput => ({
   balance: from.balance,
   entries: from.entries,
   form: noForm,
   ratings: createSeason(from, 2026, createRng(1)).season.ratings,
-  circuitId: 'monza',
   rng: createRng(42),
   ...overrides,
 });
 
-/** The seed world with no randomness: no noise and, by default, no retirements. */
-const certain = (reliability = 1): World => ({
+/** A race starting in entry order unless a grid is given. */
+const race = (overrides: Partial<RaceInput> = {}, from: World = world): RaceInput => ({
+  ...session(overrides, from),
+  circuitId: 'monza',
+  grid: from.entries,
+  ...overrides,
+});
+
+/** The seed world with no randomness: no noise and, by default, no failures. */
+const certain = (reliability = 1, balance: Partial<World['balance']> = {}): World => ({
   ...world,
   teams: world.teams.map((team) => ({ ...team, reliability })),
-  balance: { ...world.balance, raceNoise: 0 },
+  balance: { ...world.balance, raceNoise: 0, qualifyingNoise: 0, ...balance },
+});
+
+const ids = (entries: readonly Entry[]) => entries.map((entry) => entry.driverId);
+
+/*
+ * Two cars with fixed ratings, so retuning the seed data cannot break these tests. The star is
+ * quicker over a race, the average driver over one lap.
+ */
+const duelWorld = (balance: Partial<World['balance']> = {}): World => ({
+  ...world,
+  teams: [
+    { id: 'fast-car', name: 'Fast car', carRating: 90, reliability: 1 },
+    { id: 'slow-car', name: 'Slow car', carRating: 70, reliability: 1 },
+  ],
+  drivers: [
+    { id: 'average', name: 'Average', birthYear: 2000, racePace: 60, qualifyingPace: 95 },
+    { id: 'star', name: 'Star', birthYear: 2000, racePace: 90, qualifyingPace: 60 },
+  ],
+  entries: [
+    { driverId: 'average', teamId: 'fast-car' },
+    { driverId: 'star', teamId: 'slow-car' },
+  ],
+  balance: {
+    ...world.balance,
+    raceNoise: 0,
+    qualifyingNoise: 0,
+    seasonForm: 0,
+    overtakingMargin: 0,
+    ...balance,
+  },
+});
+
+describe('carAndDriverPace', () => {
+  const duel = duelWorld();
+  const { ratings } = createSeason(duel, 2026, createRng(1)).season;
+  const [average] = duel.entries;
+  if (!average) throw new Error('No entries');
+
+  it("uses the driver's pace for the session", () => {
+    const { car, driver } = duel.balance.weights;
+    const inputs = { form: noForm, ratings };
+
+    expect(carAndDriverPace(duel.balance.weights, inputs, average, 'race')).toBeCloseTo(
+      car * 90 + driver * 60,
+    );
+    expect(carAndDriverPace(duel.balance.weights, inputs, average, 'qualifying')).toBeCloseTo(
+      car * 90 + driver * 95,
+    );
+  });
+
+  it('adds season form to both car and driver', () => {
+    const form = { drivers: { average: 2 }, teams: { 'fast-car': 1 } };
+    const { car, driver } = duel.balance.weights;
+
+    expect(carAndDriverPace(duel.balance.weights, { form, ratings }, average, 'race')).toBeCloseTo(
+      car * 91 + driver * 62,
+    );
+  });
+});
+
+describe('simulateQualifying', () => {
+  it('is deterministic, advances the PRNG and puts every entry on the grid once', () => {
+    const first = simulateQualifying(session());
+
+    expect(simulateQualifying(session())).toEqual(first);
+    expect(simulateQualifying(session({ rng: first.rng })).grid).not.toEqual(first.grid);
+    expect(ids(first.grid).sort()).toEqual(ids(world.entries).sort());
+  });
+
+  it('puts the fastest over one lap on pole, by qualifying pace', () => {
+    const duel = duelWorld({ weights: { car: 0.3, driver: 0.7 } });
+    const { grid } = simulateQualifying(session({}, duel));
+
+    expect(ids(grid)).toEqual(['average', 'star']);
+  });
+
+  it('sends cars without a time to the back, in the order of their pace', () => {
+    const allFail = certain(0, { qualifyingFailureShare: 1 });
+    const noFailures = certain(1);
+
+    expect(simulateQualifying(session({}, allFail)).grid).toEqual(
+      simulateQualifying(session({}, noFailures)).grid,
+    );
+  });
+
+  it('scales the failure chance by qualifyingFailureShare', () => {
+    const neverFails = certain(0, { qualifyingFailureShare: 0 });
+    const { grid } = simulateQualifying(session({}, neverFails));
+
+    expect(grid).toEqual(simulateQualifying(session({}, certain(1))).grid);
+  });
+
+  it('draws the same randomness whether cars fail or not', () => {
+    const allFail = simulateQualifying(session({}, certain(0, { qualifyingFailureShare: 1 })));
+    expect(allFail.rng).toEqual(simulateQualifying(session({}, certain(1))).rng);
+  });
+});
+
+describe('finishingOrder', () => {
+  const car = (driverId: string, pace: number) => ({ entry: { driverId, teamId: 't' }, pace });
+  const finish = (cars: ReturnType<typeof car>[], margin: number) =>
+    ids(finishingOrder(cars, margin));
+
+  it('lets a car pass only when it is faster by more than the margin', () => {
+    const grid = [car('a', 85), car('b', 86.2), car('c', 88.9)];
+
+    expect(finish(grid, 1.5)).toEqual(['c', 'a', 'b']);
+  });
+
+  it('keeps the starting order when nobody is faster by more than the margin', () => {
+    const grid = [car('a', 80), car('b', 81), car('c', 82)];
+
+    expect(finish(grid, 1)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('finishes in pace order with no margin', () => {
+    const grid = [car('a', 80), car('b', 90), car('c', 85)];
+
+    expect(finish(grid, 0)).toEqual(['b', 'c', 'a']);
+  });
 });
 
 describe('simulateRace', () => {
   it('is deterministic and advances the PRNG', () => {
-    const first = simulateRace(input());
-    expect(simulateRace(input())).toEqual(first);
-    expect(simulateRace(input({ rng: first.rng })).result).not.toEqual(first.result);
+    const first = simulateRace(race());
+    expect(simulateRace(race())).toEqual(first);
+    expect(simulateRace(race({ rng: first.rng })).result).not.toEqual(first.result);
   });
 
-  it('produces a result that is valid for a season', () => {
+  it('produces a result that is valid for a season, keeping the grid', () => {
+    const grid = [...world.entries].reverse();
+    const { result } = simulateRace(race({ grid }));
     const season = {
       year: 2026,
       calendar: ['monza'],
       entries: world.entries,
       form: noForm,
-      ratings: input().ratings,
-      results: [simulateRace(input()).result],
+      ratings: race().ratings,
+      results: [result],
     };
+
+    expect(result.grid).toEqual(grid);
     expect(seasonSchema.safeParse(season).success).toBe(true);
+  });
+
+  it('starts in grid order and keeps it when no car can pass', () => {
+    const grid = [...world.entries].reverse();
+    const { result } = simulateRace(race({ grid }, certain(1, { overtakingMargin: 1000 })));
+
+    expect(result.classified).toEqual(grid);
   });
 
   // Fixed ratings, so retuning the seed data cannot break this test.
   it.each([
     [0.7, 'average'],
     [0.3, 'star'],
-  ])('with a car weight of %s, ranks the %s driver first', (car, winner) => {
-    const duel: World = {
-      ...world,
-      teams: [
-        { id: 'fast-car', name: 'Fast car', carRating: 90, reliability: 1 },
-        { id: 'slow-car', name: 'Slow car', carRating: 70, reliability: 1 },
-      ],
-      drivers: [
-        { id: 'average', name: 'Average', birthYear: 2000, racePace: 60, qualifyingPace: 60 },
-        { id: 'star', name: 'Star', birthYear: 2000, racePace: 90, qualifyingPace: 90 },
-      ],
-      entries: [
-        { driverId: 'average', teamId: 'fast-car' },
-        { driverId: 'star', teamId: 'slow-car' },
-      ],
-      balance: { ...world.balance, weights: { car, driver: 1 - car }, raceNoise: 0, seasonForm: 0 },
-    };
-
-    const { result } = simulateRace(input({}, duel));
+  ])('with a car weight of %s and no margin, ranks the %s driver first', (car, winner) => {
+    const duel = duelWorld({ weights: { car, driver: 1 - car } });
+    const { result } = simulateRace(race({ grid: [...duel.entries].reverse() }, duel));
 
     expect(result.classified[0]?.driverId).toBe(winner);
   });
 
   it('applies season form', () => {
     const form = { drivers: {}, teams: { cadillac: 100 } };
-    const { result } = simulateRace(input({ form }, certain()));
+    const { result } = simulateRace(race({ form }, certain()));
     expect(result.classified[0]?.teamId).toBe('cadillac');
   });
 
   it('retires cars according to reliability, without shifting the PRNG', () => {
-    const none = simulateRace(input({}, certain(0)));
+    const none = simulateRace(race({}, certain(0)));
     expect(none.result.classified).toEqual([]);
     expect(none.result.retired).toHaveLength(world.entries.length);
-    expect(none.rng).toEqual(simulateRace(input({}, certain(1))).rng);
+    expect(none.rng).toEqual(simulateRace(race({}, certain(1))).rng);
   });
 
   it('rejects a driver without ratings', () => {
     const entries = [{ driverId: 'nobody', teamId: 'ferrari' }];
-    expect(() => simulateRace(input({ entries }))).toThrow(RangeError);
+    expect(() => simulateRace(race({ entries, grid: entries }))).toThrow(RangeError);
+  });
+
+  it('rejects a grid that does not hold every entry once', () => {
+    expect(() => simulateRace(race({ grid: world.entries.slice(1) }))).toThrow(RangeError);
   });
 
   it('uses the ratings it is given, not those of a world', () => {
-    const ratings = input().ratings;
+    const ratings = race().ratings;
     const flipped = {
       ...ratings,
       cars: { ...ratings.cars, cadillac: { carRating: 100, reliability: 1 } },
     };
     const { result } = simulateRace(
-      input({ ratings: flipped, balance: { ...world.balance, raceNoise: 0 } }),
+      race({ ratings: flipped, balance: { ...world.balance, raceNoise: 0 } }),
     );
 
     expect(result.classified[0]?.teamId).toBe('cadillac');

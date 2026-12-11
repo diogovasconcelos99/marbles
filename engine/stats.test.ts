@@ -12,6 +12,7 @@ const car = (driverId: string): Entry => ({
 const entries = ['ana', 'bea', 'carl', 'dan'].map(car);
 const race = (classified: string[], retired: string[] = []): RaceResult => ({
   circuitId: 'ring',
+  grid: [...classified, ...retired].map(car),
   classified: classified.map(car),
   retired: retired.map(car),
 });
@@ -22,7 +23,8 @@ const season = (year: number, results: RaceResult[], rounds = 2): Season => ({
   form: { drivers: {}, teams: {} },
   ratings: {
     cars: { alpha: { carRating: 90, reliability: 1 }, beta: { carRating: 80, reliability: 0.9 } },
-    drivers: { ana: 70, bea: 80, carl: 99, dan: 60 },
+    race: { ana: 70, bea: 80, carl: 99, dan: 60 },
+    qualifying: { ana: 70, bea: 80, carl: 99, dan: 60 },
   },
   results,
 });

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { seasonSchema } from './domain';
+import { simulateQualifying } from './race';
 import { createRng } from './rng';
 import {
   createSeason,
@@ -45,6 +46,27 @@ describe('season loop', () => {
 
     const offsets = [...Object.values(season.form.teams), ...Object.values(season.form.drivers)];
     expect(offsets.every((offset) => Math.abs(offset) === 0)).toBe(true);
+  });
+
+  it("records each driver's race and qualifying pace when the season starts", () => {
+    const { season } = createSeason(world, 2026, createRng(1));
+
+    for (const driver of world.drivers) {
+      expect(season.ratings.race[driver.id]).toBe(driver.racePace);
+      expect(season.ratings.qualifying[driver.id]).toBe(driver.qualifyingPace);
+    }
+  });
+
+  it('qualifies before each race and starts it from that grid', () => {
+    const start = createSeason(world, 2026, createRng(1));
+    const qualifying = simulateQualifying({
+      ...start.season,
+      balance: world.balance,
+      rng: start.rng,
+    });
+    const { season } = runNextRace(world, start.season, start.rng);
+
+    expect(season.results[0]?.grid).toEqual(qualifying.grid);
   });
 
   it('refuses to race past the end of the calendar', () => {

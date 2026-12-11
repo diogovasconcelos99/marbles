@@ -6,7 +6,7 @@
  */
 import type { Entry, Season } from './domain';
 import { average, compareIds, longestRun, sumBy } from './math';
-import { basePace } from './race';
+import { carAndDriverPace } from './race';
 import { driversOfTeam, isSeasonComplete, teamOfDriver, teamsOf } from './season';
 import { constructorStandings, driverStandings, type Standing } from './standings';
 import type { PointsSystem, World } from './world';
@@ -165,7 +165,7 @@ function driverSeason(
   const line: DriverSeason = {
     year: season.year,
     teamId,
-    skill: season.ratings.drivers[driverId] ?? 0,
+    skill: season.ratings.race[driverId] ?? 0,
     position: own,
     points: row?.points ?? 0,
     starts: season.results.length,
@@ -303,11 +303,11 @@ export function careerStats(seasons: readonly Season[], points: PointsSystem): C
 }
 
 /**
- * Each car's pace before race noise and reliability, from the ratings the season was raced with.
+ * Each car's race pace before noise and reliability, from the ratings the season was raced with.
  * The same formula the race uses.
  */
 export function expectedPace(world: World, season: Season, entry: Entry): number {
-  return basePace(world.balance.weights, season, entry);
+  return carAndDriverPace(world.balance.weights, season, entry, 'race');
 }
 
 /** Where each driver and team would rank on pace alone: 1 is the fastest. */

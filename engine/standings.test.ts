@@ -10,6 +10,7 @@ const entries = [ana, bia, caio, duda];
 
 const race = (classified: Entry[], retired: Entry[] = []): RaceResult => ({
   circuitId: 'monza',
+  grid: [...classified, ...retired],
   classified,
   retired,
 });

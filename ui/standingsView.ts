@@ -68,7 +68,7 @@ export function standingsView(career: Career, season: Season = career.season): S
       podiums: stats.drivers.get(row.id)?.podiums ?? 0,
       dnfs: stats.drivers.get(row.id)?.dnfs ?? 0,
       debug: {
-        rating: season.ratings.drivers[row.id] ?? 0,
+        rating: season.ratings.race[row.id] ?? 0,
         form: season.form.drivers[row.id] ?? 0,
         expected: expected.drivers.get(row.id) ?? 0,
       },
