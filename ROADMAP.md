@@ -158,6 +158,20 @@ Each milestone ends with something playable or testable, and each one adds a lay
 
 ---
 
+## Milestone 10: Multiplayer
+
+**Goal:** several players share one career, each racing as their own driver on the same grid.
+
+- [ ] Decide the model: same-device turns first, then online (turn by turn, or everyone live at once)
+- [ ] Several player drivers in one career, each with their own offers, decisions and stats
+- [ ] Turn flow: a race or a winter only runs once every player has made their decisions
+- [ ] One shared career: since the engine is deterministic, a career can be rebuilt from its seed plus every player's decisions, which is all that needs syncing
+- [ ] Online play needs a backend (accounts, hosting a career, syncing turns), which changes the "local saves, no backend" principle; keep the engine unaware of it
+
+**Done when:** two players can race a full season against each other on the same grid, and the same seed and decisions give identical results on every player's screen.
+
+---
+
 ## Cross-cutting checklist
 
 - [x] Snapshot-test seasons so balance changes show up as diffs
