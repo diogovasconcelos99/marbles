@@ -23,6 +23,6 @@
     "declineFromAge": 33,
     "declineReferenceAge": 48,
     "declineAtReferenceAge": 2.5,
-    "growthSlowsWithin": 15
+    "growthReferenceGap": 20
   }
 }

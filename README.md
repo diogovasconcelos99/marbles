@@ -77,8 +77,10 @@ Each season records the ratings it was raced with.
 Drivers age too (`engine/ageing.ts`). A driver's age in a season is its year minus their birth
 year. Each winter their skill moves by an amount that depends only on that age: young drivers
 improve less every year until 27, skill holds until 33, then the decline starts slowly and speeds
-up. Both sides of the curve are parabolas, and gains shrink near the top rating. There is no
-randomness in ageing, since season form already varies how a driver performs from year to year.
+up. Both sides of the curve are parabolas. Gains also scale with how far a driver is from the top
+rating (99), so weaker young drivers improve more and the young field tightens without changing
+order; declines are the same for everyone. There is no randomness in ageing, since season form
+already varies how a driver performs from year to year.
 Skills keep their decimals so small changes add up; screens round them. Tuning lives under
 `ageing` in `engine/data/balance.json`. Nobody retires yet.
 
