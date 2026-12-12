@@ -1,14 +1,15 @@
 /**
  * Usage: npm run simulate -- [--seasons 100] [--seed 1] [--career]
  *
- * By default every season is an independent run of the seed year. With --career, one career is
+ * By default every season is an independent run of the seed year, reported as a drivers' table and
+ * a constructors' table, averaged per season. With --career, one career is
  * played for that many seasons in a row and reported season by season: driver race pace, driver
  * qualifying pace, car ratings, then the grid. Every season gets a column, and seasons under new
  * regulations are highlighted.
  */
 import { parseArgs, styleText } from 'node:util';
 import { loadSeedWorld, type World } from '../engine';
-import { decimal, percent, signed } from '../ui/format';
+import { decimal, NO_VALUE, percent, signed } from '../ui/format';
 import { summariseCareer } from './career';
 import { BALANCE_TARGET, summarise } from './stats';
 import { renderTable, type Table } from './table';
@@ -29,34 +30,101 @@ if (!Number.isInteger(seasons) || seasons < 1 || !Number.isInteger(seed) || seed
 const nameOf = (items: readonly { id: string; name: string }[], id: string) =>
   items.find((item) => item.id === id)?.name ?? id;
 
+/** Marks a season raced under new regulations, so it shows even without colour. */
+const REGULATION_MARK = '★';
+
+/**
+ * Regulation seasons in yellow. `styleText` leaves the text plain when the output is not a
+ * terminal or NO_COLOR is set, so a report piped to a file has no colour codes.
+ */
+const highlightRegulations = (text: string) =>
+  styleText('yellow', text, { stream: process.stdout });
+
+const yearLabel = (season: { year: number; regulationYear: boolean }) =>
+  season.regulationYear ? `${season.year} ${REGULATION_MARK}` : String(season.year);
+
+const printTable = (title: string, table: Table) => {
+  console.log(`\n${title}:`);
+  console.log(renderTable(table, highlightRegulations));
+};
+
+const average = (value: number | null) => (value === null ? NO_VALUE : decimal(value));
+const placesGained = (value: number | null) => (value === null ? NO_VALUE : signed(value));
+
 function printIndependentSeasons(world: World) {
-  const { drivers, teamTitleShare, poleWinShare, frontRowWinShare, averagePlacesMoved } = summarise(
+  const { drivers, teams, poleWinShare, frontRowWinShare, averagePlacesMoved } = summarise(
     world,
     seasons,
     seed,
   );
+  const driverOf = (driverId: string) => world.drivers.find((driver) => driver.id === driverId);
+  const teamOf = (teamId: string) => world.teams.find((team) => team.id === teamId);
 
-  console.log(`\n${seasons} seasons from seed ${seed}\n`);
-  const paceOf = (driverId: string) => world.drivers.find((driver) => driver.id === driverId);
-  console.table(
-    drivers.map((d) => ({
-      Driver: nameOf(world.drivers, d.id),
-      'Race pace': paceOf(d.id)?.racePace ?? '-',
-      'Quali pace': paceOf(d.id)?.qualifyingPace ?? '-',
-      Titles: percent(d.titleShare, 1),
-      'Avg pts': Math.round(d.avgPoints),
-      Wins: Number(d.avgWins.toFixed(1)),
-      Poles: Number(d.avgPoles.toFixed(1)),
-      'Avg finish': d.avgFinish === null ? '-' : Number(d.avgFinish.toFixed(1)),
-      'Places +/-': d.avgPlacesGained === null ? '-' : signed(d.avgPlacesGained),
-      'vs teammate': `${d.aheadOfTeammate.toFixed(1)}-${d.behindTeammate.toFixed(1)}`,
-    })),
-  );
+  console.log(`\n${seasons} seasons from seed ${seed}`);
 
-  console.log('Constructors titles:');
-  for (const [id, share] of teamTitleShare) {
-    console.log(`  ${nameOf(world.teams, id)}: ${percent(share, 1)}`);
-  }
+  printTable('Drivers', {
+    columns: [
+      { header: 'Driver' },
+      { header: 'Race pace', align: 'right' },
+      { header: 'Quali pace', align: 'right' },
+      { header: 'Titles', align: 'right' },
+      { header: 'Avg pts', align: 'right' },
+      { header: 'Wins', align: 'right' },
+      { header: 'Poles', align: 'right' },
+      { header: 'Avg finish', align: 'right' },
+      { header: 'Places +/-', align: 'right' },
+      { header: 'vs teammate', align: 'right' },
+    ],
+    rows: drivers.map((d) => {
+      const driver = driverOf(d.id);
+      return {
+        cells: [
+          driver?.name ?? d.id,
+          driver ? decimal(driver.racePace) : NO_VALUE,
+          driver ? decimal(driver.qualifyingPace) : NO_VALUE,
+          percent(d.titleShare, 1),
+          String(Math.round(d.avgPoints)),
+          decimal(d.avgWins),
+          decimal(d.avgPoles),
+          average(d.avgFinish),
+          placesGained(d.avgPlacesGained),
+          `${decimal(d.aheadOfTeammate)}-${decimal(d.behindTeammate)}`,
+        ],
+      };
+    }),
+  });
+
+  printTable('Constructors', {
+    columns: [
+      { header: 'Team' },
+      { header: 'Car', align: 'right' },
+      { header: 'Reliability', align: 'right' },
+      { header: 'Titles', align: 'right' },
+      { header: 'Avg pts', align: 'right' },
+      { header: 'Wins', align: 'right' },
+      { header: 'Poles', align: 'right' },
+      { header: 'Avg finish', align: 'right' },
+      { header: 'Places +/-', align: 'right' },
+      { header: 'DNFs', align: 'right' },
+    ],
+    rows: teams.map((t) => {
+      const team = teamOf(t.id);
+      return {
+        cells: [
+          team?.name ?? t.id,
+          team ? decimal(team.carRating) : NO_VALUE,
+          team ? percent(team.reliability) : NO_VALUE,
+          percent(t.titleShare, 1),
+          String(Math.round(t.avgPoints)),
+          decimal(t.avgWins),
+          decimal(t.avgPoles),
+          average(t.avgFinish),
+          placesGained(t.avgPlacesGained),
+          decimal(t.avgDnfs),
+        ],
+      };
+    }),
+  });
 
   console.log(
     `\nWon from pole: ${percent(poleWinShare, 1)} (target about 55%), ` +
@@ -75,24 +143,6 @@ function printIndependentSeasons(world: World) {
       `(${champions} champions, top share ${percent(top, 1)})`,
   );
 }
-
-/** Marks a season raced under new regulations, so it shows even without colour. */
-const REGULATION_MARK = '★';
-
-/**
- * Regulation seasons in yellow. `styleText` leaves the text plain when the output is not a
- * terminal or NO_COLOR is set, so a report piped to a file has no colour codes.
- */
-const highlightRegulations = (text: string) =>
-  styleText('yellow', text, { stream: process.stdout });
-
-const yearLabel = (season: { year: number; regulationYear: boolean }) =>
-  season.regulationYear ? `${season.year} ${REGULATION_MARK}` : String(season.year);
-
-const printTable = (title: string, table: Table) => {
-  console.log(`\n${title}:`);
-  console.log(renderTable(table, highlightRegulations));
-};
 
 function printCareer(seedWorld: World) {
   const summary = summariseCareer(seedWorld, seasons, seed);

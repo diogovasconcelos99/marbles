@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { createRng, loadSeedWorld, SEED_YEAR, simulateSeason } from '../engine';
+import {
+  constructorStandings,
+  createRng,
+  loadSeedWorld,
+  SEED_YEAR,
+  simulateSeason,
+} from '../engine';
 import { summariseCareer } from '../scripts/career';
 import { summarise } from '../scripts/stats';
 
@@ -43,6 +49,33 @@ describe('season summary', () => {
         gains.length === 0 ? null : gains.reduce((sum, gain) => sum + gain, 0) / gains.length;
 
       expect(driver.avgPlacesGained).toBe(expected);
+    }
+  });
+
+  it('lists every team, most constructors titles first, with one title, win and pole per race between them', () => {
+    expect(summary.teams.map((t) => t.id).sort()).toEqual(world.teams.map((t) => t.id).sort());
+    const titleShares = summary.teams.map((t) => t.titleShare);
+    expect(titleShares).toEqual([...titleShares].sort((a, b) => b - a));
+
+    const sum = (pick: (team: (typeof summary.teams)[number]) => number) =>
+      summary.teams.reduce((total, team) => total + pick(team), 0);
+    expect(sum((t) => t.titleShare)).toBeCloseTo(1);
+    expect(sum((t) => t.avgWins)).toBeCloseTo(world.circuits.length);
+    expect(sum((t) => t.avgPoles)).toBeCloseTo(world.circuits.length);
+  });
+
+  it("counts each team's points and retirements from its cars", () => {
+    const oneSeason = summarise(world, 1, 7);
+    const { season } = simulateSeason(world, 2026, createRng(7));
+
+    for (const team of oneSeason.teams) {
+      const retirements = season.results.flatMap(({ retired }) =>
+        retired.filter((car) => car.teamId === team.id),
+      );
+      const standing = constructorStandings(season, world.points).find((row) => row.id === team.id);
+
+      expect(team.avgDnfs).toBe(retirements.length);
+      expect(team.avgPoints).toBe(standing?.points ?? 0);
     }
   });
 
