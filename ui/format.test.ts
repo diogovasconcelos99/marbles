@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { decimal, NO_VALUE, percent, placesChange, position, rating, signed } from './format';
+import {
+  carRating,
+  decimal,
+  NO_VALUE,
+  percent,
+  placesChange,
+  position,
+  rating,
+  signed,
+} from './format';
 
 describe('format', () => {
   it('writes shares as percentages', () => {
@@ -21,6 +30,11 @@ describe('format', () => {
     expect(placesChange(-2)).toBe('-2');
     expect(placesChange(0)).toBe('0');
     expect(placesChange(null)).toBe(NO_VALUE);
+  });
+
+  it('writes car ratings with one decimal', () => {
+    expect(carRating(91.14)).toBe('91.1');
+    expect(carRating(78)).toBe('78.0');
   });
 
   it('writes ratings and skills as whole numbers', () => {

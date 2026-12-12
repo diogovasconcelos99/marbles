@@ -33,7 +33,7 @@ const profile: TeamProfileView = {
       oneTwos: 3,
       dnfs: 4,
       poles: 7,
-      carRating: 90,
+      carRating: 90.4,
       reliability: 0.92,
       expected: 2,
       complete: true,
@@ -48,7 +48,7 @@ const profile: TeamProfileView = {
       oneTwos: 0,
       dnfs: 1,
       poles: 1,
-      carRating: 88,
+      carRating: 88.15,
       reliability: 0.92,
       expected: 3,
       complete: false,
@@ -82,8 +82,8 @@ describe('TeamProfile', () => {
       ['One-twos', '3'],
     ]);
     expect(tableRows('Season by season').slice(1)).toEqual([
-      ['2026', 'Ana, Bea', 'P1', '12', '25', '3', '4', '7', '90', '92%', '2', '600'],
-      ['2027', 'Ana, Bea', 'P3 (running)', '0', '1', '0', '1', '1', '88', '92%', '3', '40'],
+      ['2026', 'Ana, Bea', 'P1', '12', '25', '3', '4', '7', '90.4', '92%', '2', '600'],
+      ['2027', 'Ana, Bea', 'P3 (running)', '0', '1', '0', '1', '1', '88.2', '92%', '3', '40'],
     ]);
   });
 

@@ -2,7 +2,7 @@ import { DriverLink } from '../components/DriverLink';
 import { FactsTable } from '../components/FactsTable';
 import { Screen } from '../components/Screen';
 import table from '../components/Table.module.css';
-import { percent, position, rating } from '../format';
+import { carRating, percent, position } from '../format';
 import type { DriverRef, TeamProfileView } from '../statsView';
 
 interface TeamProfileProps {
@@ -107,7 +107,7 @@ export function TeamProfile({ profile, onDriver, onBack, onClose }: TeamProfileP
               <td className={table.number}>{s.oneTwos}</td>
               <td className={table.number}>{s.dnfs}</td>
               <td className={table.number}>{s.poles}</td>
-              <td className={table.debug}>{rating(s.carRating)}</td>
+              <td className={table.debug}>{carRating(s.carRating)}</td>
               <td className={table.debug}>{percent(s.reliability)}</td>
               <td className={table.debug}>{s.expected}</td>
               <td>{s.points}</td>

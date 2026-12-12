@@ -3,7 +3,7 @@ import { SeasonPicker } from '../components/SeasonPicker';
 import { Screen } from '../components/Screen';
 import { TeamLink } from '../components/TeamLink';
 import table from '../components/Table.module.css';
-import { percent, rating, signed } from '../format';
+import { carRating, percent, rating, signed } from '../format';
 import type { StandingRow, StandingsView } from '../standingsView';
 
 interface StandingsProps {
@@ -97,7 +97,9 @@ function StandingsTable({
             <td className={table.number}>{row.poles}</td>
             <td className={table.number}>{row.podiums}</td>
             <td className={table.number}>{row.dnfs}</td>
-            <td className={table.debug}>{rating(row.debug.rating)}</td>
+            <td className={table.debug}>
+              {drivers ? rating(row.debug.rating) : carRating(row.debug.rating)}
+            </td>
             {!drivers && <td className={table.debug}>{percent(row.debug.reliability ?? 0)}</td>}
             <td className={table.debug}>{signed(row.debug.form)}</td>
             <td className={table.debug}>{row.debug.expected}</td>
