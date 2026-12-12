@@ -15,6 +15,8 @@ const midSeason: CalendarRound[] = [
     status: 'done',
     winnerId: 'ana',
     winnerName: 'Ana',
+    poleId: 'carl',
+    poleName: 'Carl',
     playerGrid: 'P2',
     playerFinish: 'P4',
   },
@@ -25,6 +27,8 @@ const midSeason: CalendarRound[] = [
     status: 'done',
     winnerId: 'bruno',
     winnerName: 'Bruno',
+    poleId: 'bruno',
+    poleName: 'Bruno',
     playerGrid: 'P7',
     playerFinish: 'DNF',
   },
@@ -35,6 +39,8 @@ const midSeason: CalendarRound[] = [
     status: 'next',
     winnerId: null,
     winnerName: null,
+    poleId: null,
+    poleName: null,
     playerGrid: null,
     playerFinish: null,
   },
@@ -45,6 +51,8 @@ const midSeason: CalendarRound[] = [
     status: 'upcoming',
     winnerId: null,
     winnerName: null,
+    poleId: null,
+    poleName: null,
     playerGrid: null,
     playerFinish: null,
   },
@@ -108,14 +116,14 @@ describe('Calendar', () => {
     expect(screen.getByText('Next: Gamma Bay, Gabon, round 3 of 4')).toBeTruthy();
   });
 
-  it("shows every round with its country, winner and the player's grid and finish", () => {
+  it("shows every round with its country, polesitter, winner and the player's grid and finish", () => {
     setup();
 
     expect(screen.getByText('Aland').closest('td')?.firstChild?.textContent).toBe('Alpha Ring');
-    expect(rowCells('Alpha Ring')).toEqual(['1', 'Alpha RingAland', 'Ana', 'P2', 'P4']);
-    expect(rowCells('Beta Park')).toEqual(['2', 'Beta ParkBermuda', 'Bruno', 'P7', 'DNF']);
-    expect(rowCells('Gamma Bay')).toEqual(['3', 'Gamma BayGabon', 'Next', '', '']);
-    expect(rowCells('Delta Hill')).toEqual(['4', 'Delta HillDenmark', '', '', '']);
+    expect(rowCells('Alpha Ring')).toEqual(['1', 'Alpha RingAland', 'Carl', 'Ana', 'P2', 'P4']);
+    expect(rowCells('Beta Park')).toEqual(['2', 'Beta ParkBermuda', 'Bruno', 'Bruno', 'P7', 'DNF']);
+    expect(rowCells('Gamma Bay')).toEqual(['3', 'Gamma BayGabon', '', 'Next', '', '']);
+    expect(rowCells('Delta Hill')).toEqual(['4', 'Delta HillDenmark', '', '', '', '']);
   });
 
   it('offers Next season instead of Next race once the season is complete', () => {
@@ -163,9 +171,17 @@ describe('Calendar', () => {
   it("opens a winner's profile", () => {
     const { onDriver } = setup();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Bruno' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Ana' }));
 
-    expect(onDriver).toHaveBeenCalledExactlyOnceWith('bruno');
+    expect(onDriver).toHaveBeenCalledExactlyOnceWith('ana');
+  });
+
+  it("opens a polesitter's profile", () => {
+    const { onDriver } = setup();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Carl' }));
+
+    expect(onDriver).toHaveBeenCalledExactlyOnceWith('carl');
   });
 
   it('picks another season of the career', () => {

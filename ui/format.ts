@@ -54,3 +54,8 @@ export function championMark(titles: number): string {
   if (titles <= 0) return '';
   return titles === 1 ? 'WC' : `${titles}× WC`;
 }
+
+/** A head-to-head score as "ahead - behind", such as "13 - 10". */
+export function versus(ahead: number, behind: number): string {
+  return `${ahead} - ${behind}`;
+}

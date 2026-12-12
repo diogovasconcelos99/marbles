@@ -12,7 +12,7 @@ beforeEach(() => {
 describe('calendarView', () => {
   const career = fakeCareer();
 
-  it("lists every round: those run with the winner and the player's grid and finish", () => {
+  it("lists every round: those run with the polesitter, the winner and the player's grid and finish", () => {
     expect(calendarView(career)).toEqual([
       {
         round: 1,
@@ -21,6 +21,8 @@ describe('calendarView', () => {
         status: 'done',
         winnerId: 'ana',
         winnerName: 'Driver ana',
+        poleId: 'bea',
+        poleName: 'Driver bea',
         playerGrid: 'P1',
         playerFinish: 'P2',
       },
@@ -31,6 +33,8 @@ describe('calendarView', () => {
         status: 'done',
         winnerId: 'carl',
         winnerName: 'Driver carl',
+        poleId: 'carl',
+        poleName: 'Driver carl',
         playerGrid: 'P3',
         playerFinish: 'DNF',
       },
@@ -41,6 +45,8 @@ describe('calendarView', () => {
         status: 'next',
         winnerId: null,
         winnerName: null,
+        poleId: null,
+        poleName: null,
         playerGrid: null,
         playerFinish: null,
       },
@@ -56,10 +62,12 @@ describe('calendarView', () => {
   it('shows a past season, complete with no next round, named from that season', () => {
     const rounds = calendarView(career, pastSeason);
 
-    expect(rounds.map((r) => [r.status, r.winnerId, r.playerGrid, r.playerFinish])).toEqual([
-      ['done', 'ana', 'P3', 'P3'],
-      ['done', 'carl', 'P4', 'DNF'],
-      ['done', 'bea', 'P2', 'P1'],
+    expect(
+      rounds.map((r) => [r.status, r.poleId, r.winnerId, r.playerGrid, r.playerFinish]),
+    ).toEqual([
+      ['done', 'ana', 'ana', 'P3', 'P3'],
+      ['done', 'carl', 'carl', 'P4', 'DNF'],
+      ['done', 'ana', 'bea', 'P2', 'P1'],
     ]);
     expect(namesOf).toHaveBeenCalledWith({ world: career.world, season: pastSeason });
   });

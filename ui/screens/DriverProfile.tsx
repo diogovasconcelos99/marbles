@@ -100,9 +100,16 @@ export function DriverProfile({ profile, onBack, onTeam, onClose }: DriverProfil
             <th
               scope="col"
               className={table.number}
-              title="Races where both finished: ahead v behind"
+              title="Against teammates on the starting grid: ahead - behind"
             >
-              H2H
+              Quali H2H
+            </th>
+            <th
+              scope="col"
+              className={table.number}
+              title="Against teammates in races where both finished: ahead - behind"
+            >
+              Race H2H
             </th>
             <th scope="col" className={table.number}>
               Pos
@@ -137,7 +144,8 @@ export function DriverProfile({ profile, onBack, onTeam, onClose }: DriverProfil
                 <TeamLink teamId={s.teamId} name={s.teamName} onTeam={onTeam} />
               </td>
               <td>{s.teammateNames}</td>
-              <td className={table.number}>{s.headToHead}</td>
+              <td className={table.number}>{s.qualifyingHeadToHead}</td>
+              <td className={table.number}>{s.raceHeadToHead}</td>
               <td className={table.number}>{position(s.position, s.complete)}</td>
               <td className={table.number}>{s.wins}</td>
               <td className={table.number}>{s.podiums}</td>

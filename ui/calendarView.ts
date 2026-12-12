@@ -11,6 +11,9 @@ export interface CalendarRound {
   /** Null until the race is run. */
   readonly winnerId: string | null;
   readonly winnerName: string | null;
+  /** Who started first on the grid. Null until the race is run. */
+  readonly poleId: string | null;
+  readonly poleName: string | null;
   /** The player's starting position, such as "P3". Null until the race is run. */
   readonly playerGrid: string | null;
   /** The player's finish, such as "P4" or "DNF". Null until the race is run. */
@@ -27,6 +30,7 @@ export function calendarView(career: Career, season: Season = career.season): Ca
     const result = season.results[index];
     const position = result?.classified.findIndex((e) => e.driverId === playerDriverId) ?? -1;
     const winner = result?.classified[0];
+    const pole = result?.grid[0];
     const grid = result?.grid.findIndex((e) => e.driverId === playerDriverId) ?? -1;
     return {
       round: index + 1,
@@ -35,6 +39,8 @@ export function calendarView(career: Career, season: Season = career.season): Ca
       status: index < raced ? 'done' : index === raced ? 'next' : 'upcoming',
       winnerId: winner?.driverId ?? null,
       winnerName: winner ? names.driver(winner.driverId) : null,
+      poleId: pole?.driverId ?? null,
+      poleName: pole ? names.driver(pole.driverId) : null,
       playerGrid: result && grid >= 0 ? formatPosition(grid + 1) : null,
       playerFinish: result ? (position >= 0 ? formatPosition(position + 1) : 'DNF') : null,
     };

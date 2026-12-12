@@ -9,6 +9,7 @@ import {
   position,
   rating,
   signed,
+  versus,
 } from './format';
 
 describe('format', () => {
@@ -24,6 +25,11 @@ describe('format', () => {
     expect(signed(1.25)).toBe('+1.3');
     expect(signed(-0.5)).toBe('-0.5');
     expect(signed(0)).toBe('+0.0');
+  });
+
+  it('writes a head-to-head as ahead - behind', () => {
+    expect(versus(13, 10)).toBe('13 - 10');
+    expect(versus(0, 0)).toBe('0 - 0');
   });
 
   it('marks and names champions by their number of titles', () => {

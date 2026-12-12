@@ -114,6 +114,9 @@ export function Calendar({
           <tr>
             <th scope="col">Rd</th>
             <th scope="col">Circuit</th>
+            <th scope="col" title="Started first on the grid">
+              Pole
+            </th>
             <th scope="col">Winner</th>
             <th scope="col" title="Your starting position">
               Quali
@@ -136,6 +139,13 @@ export function Calendar({
                   r.circuitName
                 )}
                 <span className={table.detail}>{r.country}</span>
+              </td>
+              <td>
+                {r.poleId && r.poleName ? (
+                  <DriverLink driverId={r.poleId} name={r.poleName} onDriver={onDriver} />
+                ) : (
+                  ''
+                )}
               </td>
               <td>
                 {r.winnerId && r.winnerName ? (

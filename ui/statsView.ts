@@ -9,7 +9,7 @@ import {
   type Career,
   type HeadToHead,
 } from '../engine';
-import { decimal, NO_VALUE, percent, position, rating } from './format';
+import { decimal, NO_VALUE, percent, position, rating, versus } from './format';
 import { namesOf } from './names';
 
 /** A label and its value, as shown in a profile's facts tables. */
@@ -37,8 +37,10 @@ export interface ProfileSeasonRow {
   readonly poles: number;
   /** The teammate(s) that season, joined with commas. */
   readonly teammateNames: string;
-  /** Races where both finished, as "ahead v behind", such as "13v10". */
-  readonly headToHead: string;
+  /** Against teammates in races where both finished, as "ahead - behind", such as "13 - 10". */
+  readonly raceHeadToHead: string;
+  /** Against teammates on the starting grid, as "ahead - behind". */
+  readonly qualifyingHeadToHead: string;
   /** False for the season still being raced, whose position is provisional. */
   readonly complete: boolean;
 }
@@ -138,7 +140,11 @@ export function driverProfileView(career: Career, driverId: string): DriverProfi
       dnfs: line.dnfs,
       poles: line.poles,
       teammateNames: teammatesIn(line.year, line.teamId),
-      headToHead: `${line.headToHead.racesAhead}v${line.headToHead.racesBehind}`,
+      raceHeadToHead: versus(line.headToHead.racesAhead, line.headToHead.racesBehind),
+      qualifyingHeadToHead: versus(
+        line.headToHead.qualifyingAhead,
+        line.headToHead.qualifyingBehind,
+      ),
       complete: line.complete,
     })),
   };
