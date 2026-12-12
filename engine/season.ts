@@ -19,10 +19,11 @@ export function createSeason(world: World, year: number, rng: Rng): SeasonStep {
       }),
     );
 
-  const teams = rollForm(world.teams);
-  const drivers = rollForm(world.drivers);
-
+  /* Only drivers on the grid get a form, in world order, so retired drivers draw nothing. */
   const entered = new Set(world.entries.flatMap((e) => [e.driverId, e.teamId]));
+  const teams = rollForm(world.teams);
+  const drivers = rollForm(world.drivers.filter((d) => entered.has(d.id)));
+
   const season: Season = {
     year,
     calendar: world.circuits.map((circuit) => circuit.id),

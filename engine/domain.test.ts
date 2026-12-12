@@ -1,5 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { driverSchema, seasonSchema, teamSchema, type Season } from './domain';
+import {
+  clampRating,
+  driverSchema,
+  isActive,
+  isRookieIn,
+  MAX_RATING,
+  MIN_RATING,
+  overallPace,
+  seasonSchema,
+  teamSchema,
+  type Season,
+} from './domain';
+
+/** Every driver field but the paces. */
+const ALICE = {
+  id: 'alice',
+  name: 'Alice',
+  nationality: 'Italy',
+  birthYear: 2000,
+  debutYear: 2018,
+};
 
 const alice = { driverId: 'alice', teamId: 'red' };
 const bruno = { driverId: 'bruno', teamId: 'blue' };
@@ -68,20 +88,18 @@ describe('domain schemas', () => {
   });
 
   it.each([-1, 100])('rejects the race pace %s', (racePace) => {
-    const driver = { id: 'alice', name: 'Alice', birthYear: 2000, racePace, qualifyingPace: 80 };
+    const driver = { ...ALICE, racePace, qualifyingPace: 80 };
     expect(driverSchema.safeParse(driver).success).toBe(false);
   });
 
   it.each([-1, 100])('rejects the qualifying pace %s', (qualifyingPace) => {
-    const driver = { id: 'alice', name: 'Alice', birthYear: 2000, racePace: 80, qualifyingPace };
+    const driver = { ...ALICE, racePace: 80, qualifyingPace };
     expect(driverSchema.safeParse(driver).success).toBe(false);
   });
 
   it('accepts paces with decimals', () => {
     const driver = {
-      id: 'alice',
-      name: 'Alice',
-      birthYear: 2000,
+      ...ALICE,
       racePace: 80.25,
       qualifyingPace: 81.5,
     };
@@ -89,20 +107,51 @@ describe('domain schemas', () => {
   });
 
   it('needs a qualifying pace', () => {
-    const driver = { id: 'alice', name: 'Alice', birthYear: 2000, racePace: 80 };
+    const driver = { ...ALICE, racePace: 80 };
     expect(driverSchema.safeParse(driver).success).toBe(false);
   });
 
   it('accepts a driver with a whole birth year and rejects any other', () => {
     const driver = {
-      id: 'alice',
-      name: 'Alice',
-      birthYear: 2000,
+      ...ALICE,
       racePace: 80,
       qualifyingPace: 80,
     };
     expect(driverSchema.safeParse(driver).success).toBe(true);
     expect(driverSchema.safeParse({ ...driver, birthYear: 2000.5 }).success).toBe(false);
+  });
+
+  it('accepts an active driver and one retired after their debut, never before it', () => {
+    const driver = { ...ALICE, racePace: 80, qualifyingPace: 80 };
+    expect(driverSchema.safeParse(driver).success).toBe(true);
+    expect(driverSchema.safeParse({ ...driver, retiredAfter: 2018 }).success).toBe(true);
+    expect(driverSchema.safeParse({ ...driver, retiredAfter: 2017 }).success).toBe(false);
+  });
+
+  it.each(['nationality', 'debutYear'])('needs a %s', (field) => {
+    const driver = { ...ALICE, racePace: 80, qualifyingPace: 80 };
+    const without = Object.fromEntries(Object.entries(driver).filter(([key]) => key !== field));
+    expect(driverSchema.safeParse(without).success).toBe(false);
+  });
+
+  it('keeps ratings within the rating range', () => {
+    expect(clampRating(-3)).toBe(MIN_RATING);
+    expect(clampRating(84.25)).toBe(84.25);
+    expect(clampRating(104)).toBe(MAX_RATING);
+  });
+
+  it('averages race and qualifying pace into an overall pace', () => {
+    expect(overallPace({ racePace: 90, qualifyingPace: 87 })).toBe(88.5);
+  });
+
+  it('tells active drivers from retired ones', () => {
+    expect(isActive({})).toBe(true);
+    expect(isActive({ retiredAfter: 2030 })).toBe(false);
+  });
+
+  it('counts a driver as a rookie in their debut season only', () => {
+    expect(isRookieIn(ALICE, 2018)).toBe(true);
+    expect(isRookieIn(ALICE, 2019)).toBe(false);
   });
 
   it('accepts a car rating with decimals and rejects one out of range', () => {

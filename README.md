@@ -32,8 +32,10 @@ npm run simulate
 `npm run simulate -- --seasons 2000 --seed 1` simulates many seasons and prints the title spread and
 driver statistics, with each driver's race and qualifying pace. Each season is an independent run of 2026. Add `--career` to play one career for
 that many seasons in a row instead and see how the world changes year by year: every driver's
-race pace and qualifying pace with their age, every car's rating, then the grid's average paces and
-champions. Every season gets a
+race pace and qualifying pace with their age, every car's rating, the grid's average paces and
+champions, then every retirement and rookie. Add `--runs 20` as well to play that many careers from
+consecutive seeds and see only retirements by age, rookies by age, how many rookies per decade reach
+90 race pace, and the grid's average pace and age over time. Every season gets a
 column, and seasons under new regulations are marked ★ and shown in yellow on a terminal.
 
 Season snapshots fail when ratings, tuning or race logic change the results. If that is intended,
@@ -95,7 +97,20 @@ already varies how a driver performs from year to year.
 Drivers have two skills: race pace and qualifying pace, their one-lap speed, which ages by the same
 rule separately. Skills keep their decimals so small changes add up;
 screens show one decimal. Tuning lives under
-`ageing` in `engine/data/balance.json`. Nobody retires yet.
+`ageing` in `engine/data/balance.json`.
+
+After each season AI drivers may retire (`engine/retirement.ts`). The chance follows a parabola of
+the age they raced the season at, from nothing at 33 to 80% at 49, and every 2 points of overall pace
+(race and qualifying pace averaged) above that season's grid average halve it, every 2 below double
+it, so good drivers race on for longer. An AI driver always retires after a season raced at 50, and
+the player's driver never retires at random. Retired drivers stay in the world, marked with their
+last season, so history keeps their names. Until the driver market exists, each seat a
+retirement leaves open goes straight to a new rookie at the same team (`engine/rookies.ts`): aged
+18 to 21, more often older, with a fictional name from one of ten nationalities weighted by how many
+Formula 1 drivers each has had (`engine/data/names.json`), and a race pace drawn on arrival, the
+same at any age. From then on rookies age like everyone else, so the younger they arrive the more
+they grow, and there is no hidden potential: about one or two per decade grow into 90+ drivers. Every driver has a nationality and a debut year, and is a
+rookie in that season. Tuning lives under `retirement` and `rookies` in `engine/data/balance.json`.
 
 Career stats (wins, podiums, titles, head-to-heads, records) are derived from the stored seasons by
 `engine/stats.ts` whenever a screen needs them, and are never saved. While the game is being

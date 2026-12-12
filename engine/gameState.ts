@@ -2,6 +2,8 @@ import { z } from 'zod';
 import { seasonSchema, type Season } from './domain';
 import { ageDrivers } from './ageing';
 import { developCars } from './development';
+import { retireDrivers } from './retirement';
+import { signRookies } from './rookies';
 import { createRng, isUint32 } from './rng';
 import { createSeason, isSeasonComplete, runNextRace } from './season';
 import { worldSchema, type World } from './world';
@@ -121,9 +123,9 @@ export function advanceToSeasonEnd(state: GameState): GameState {
 }
 
 /**
- * Files the finished season under history, develops every car and ages every driver for the new
- * year, and starts it with a fresh form roll. The grid carries over unchanged for now; retirements,
- * rookies and the market will also change the career's world here, between seasons.
+ * Files the finished season under history and runs the winter: every car develops, AI drivers
+ * may retire, the others age, a rookie takes each seat left open, and the new season starts with
+ * a fresh form roll. The market will also change the career's world here, between seasons.
  */
 export function startNextSeason(state: GameState): GameState {
   if (!state.career) throw new RangeError('No career has been started');
@@ -132,13 +134,20 @@ export function startNextSeason(state: GameState): GameState {
 
   const year = career.season.year + 1;
   const developed = developCars(career.world, year, state.rng);
-  const agedWorld = ageDrivers(developed.world, year);
-  const { season, rng } = createSeason(agedWorld, year, developed.rng);
+  const retirements = retireDrivers(
+    developed.world,
+    career.season,
+    career.playerDriverId,
+    developed.rng,
+  );
+  const agedWorld = ageDrivers(retirements.world, year);
+  const signings = signRookies(agedWorld, retirements.retiredDriverIds, year, retirements.rng);
+  const { season, rng } = createSeason(signings.world, year, signings.rng);
   return {
     ...state,
     career: {
       ...career,
-      world: agedWorld,
+      world: signings.world,
       season,
       history: [...career.history, career.season],
     },

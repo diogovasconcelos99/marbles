@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { standardDeviation } from './math';
+import { driverIdFor } from './rookies';
 import { loadSeedWorld } from './seed';
 import { worldSchema, type World } from './world';
 
@@ -18,6 +19,24 @@ describe('seed world', () => {
     );
     for (const team of world.teams) {
       expect(world.entries.filter((e) => e.teamId === team.id)).toHaveLength(2);
+    }
+  });
+});
+
+describe('seed names', () => {
+  it('has 10 nationalities with 30 first names and 30 surnames each, none repeated', () => {
+    expect(world.nationalities).toHaveLength(10);
+    for (const { firstNames, surnames } of world.nationalities) {
+      expect(new Set(firstNames).size).toBe(30);
+      expect(new Set(surnames).size).toBe(30);
+    }
+  });
+
+  it('turns every name into a valid driver id', () => {
+    for (const { firstNames, surnames } of world.nationalities) {
+      for (const name of [...firstNames, ...surnames]) {
+        expect(driverIdFor(name, new Set())).toMatch(/^[a-z0-9]+(-[a-z0-9]+)*$/);
+      }
     }
   });
 });
@@ -64,6 +83,42 @@ describe('worldSchema', () => {
       { balance: { ...world.balance, weights: { car: 0.6, driver: 0.6 } } },
     ],
     ['a points table that rises', { points: { race: [10, 12] } }],
+    [
+      'a retired driver on the grid',
+      {
+        drivers: world.drivers.map((d) =>
+          d.id === entry.driverId ? { ...d, retiredAfter: 2026 } : d,
+        ),
+      },
+    ],
+    [
+      'a retirement reference age before fromAge',
+      {
+        balance: {
+          ...world.balance,
+          retirement: { ...world.balance.retirement, fromAge: 40, referenceAge: 38 },
+        },
+      },
+    ],
+    [
+      'always retiring before the retirement reference age',
+      {
+        balance: {
+          ...world.balance,
+          retirement: { ...world.balance.retirement, alwaysFromAge: 45, referenceAge: 49 },
+        },
+      },
+    ],
+    [
+      'rookies arriving younger than their youngest age',
+      {
+        balance: {
+          ...world.balance,
+          rookies: { ...world.balance.rookies, youngestAge: 22, oldestAge: 21 },
+        },
+      },
+    ],
+    ['no nationalities for rookies', { nationalities: [] }],
   ])('rejects %s', (_label, override) => {
     expect(worldSchema.safeParse({ ...world, ...override }).success).toBe(false);
   });

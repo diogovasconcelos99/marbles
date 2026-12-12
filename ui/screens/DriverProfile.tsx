@@ -2,7 +2,7 @@ import { FactsTable } from '../components/FactsTable';
 import { Screen } from '../components/Screen';
 import { TeamLink } from '../components/TeamLink';
 import table from '../components/Table.module.css';
-import { NO_VALUE, position, rating } from '../format';
+import { championTitle, NO_VALUE, position, rating } from '../format';
 import type { DriverProfileView } from '../statsView';
 
 interface DriverProfileProps {
@@ -33,13 +33,20 @@ export function DriverProfile({ profile, onBack, onTeam, onClose }: DriverProfil
     >
       <p>
         {profile.isPlayer ? 'You. ' : ''}
+        {profile.nationality}.{' '}
         {profile.teamId ? (
           <>
             Drives for <TeamLink teamId={profile.teamId} name={profile.teamName} onTeam={onTeam} />.
           </>
+        ) : profile.retiredAfter !== null ? (
+          `Retired after ${profile.retiredAfter}.`
         ) : (
           'Not on the grid this season.'
         )}{' '}
+        {profile.rookie ? 'Rookie season. ' : ''}
+        {profile.titleYears.length > 0
+          ? `${championTitle(profile.titleYears.length)} (${profile.titleYears.join(', ')}). `
+          : ''}
         Age {profile.age} (born {profile.birthYear}).{' '}
         <span className={table.detail}>
           Debug: race pace {profile.racePace === null ? NO_VALUE : rating(profile.racePace)},

@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { decimal, NO_VALUE, percent, placesChange, position, rating, signed } from './format';
+import {
+  championMark,
+  championTitle,
+  decimal,
+  NO_VALUE,
+  percent,
+  placesChange,
+  position,
+  rating,
+  signed,
+} from './format';
 
 describe('format', () => {
   it('writes shares as percentages', () => {
@@ -14,6 +24,14 @@ describe('format', () => {
     expect(signed(1.25)).toBe('+1.3');
     expect(signed(-0.5)).toBe('-0.5');
     expect(signed(0)).toBe('+0.0');
+  });
+
+  it('marks and names champions by their number of titles', () => {
+    expect(championMark(0)).toBe('');
+    expect(championMark(1)).toBe('WC');
+    expect(championMark(3)).toBe('3× WC');
+    expect(championTitle(1)).toBe('Champion');
+    expect(championTitle(3)).toBe('3-time champion');
   });
 
   it('writes places gained and lost with their sign', () => {

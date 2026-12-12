@@ -1,6 +1,13 @@
 /** The static data a season is built from, with the cross-reference checks between its parts. */
 import { z } from 'zod';
-import { circuitSchema, driverSchema, entrySchema, MAX_RATING, teamSchema } from './domain';
+import {
+  circuitSchema,
+  driverSchema,
+  entrySchema,
+  isActive,
+  MAX_RATING,
+  teamSchema,
+} from './domain';
 
 /** Tuning knobs of the race model. */
 export const balanceSchema = z
@@ -90,6 +97,74 @@ export const balanceSchema = z
         'Ageing ages must run growth reference < peak <= decline < decline reference',
       )
       .readonly(),
+    /**
+     * When AI drivers retire, decided after each season by the age they raced it at. The player's
+     * driver never retires at random.
+     */
+    retirement: z
+      .strictObject({
+        /**
+         * The base chance of retiring after a season raced at a given age is a parabola: nothing
+         * at `fromAge` and younger, `chanceAtReferenceAge` at `referenceAge`, growing with the
+         * square of the years past `fromAge`.
+         */
+        fromAge: z.number().int(),
+        referenceAge: z.number().int(),
+        chanceAtReferenceAge: z.number().min(0).max(1),
+        /** Drivers this old or older always retire. */
+        alwaysFromAge: z.number().int(),
+        /**
+         * Every this many points of overall pace (race and qualifying pace averaged) above the
+         * grid's average halves the chance, and every this many below doubles it, so good drivers
+         * race on for longer.
+         */
+        skillHalvingGap: z.number().positive(),
+        /** No driver younger than `alwaysFromAge` retires with a higher chance than this. */
+        maxChance: z.number().min(0).max(1),
+      })
+      .refine(
+        ({ fromAge, referenceAge, alwaysFromAge }) =>
+          fromAge < referenceAge && referenceAge < alwaysFromAge,
+        'Retirement ages must run fromAge < referenceAge < alwaysFromAge',
+      )
+      .readonly(),
+    /** New drivers who take the seats that retirements leave open. */
+    rookies: z
+      .strictObject({
+        /**
+         * Rookies arrive at any age from `youngestAge` to `oldestAge`. The odds rise in a straight
+         * line with age, from 1 at the youngest to `oldestAgeOdds` at the oldest.
+         */
+        youngestAge: z.number().int(),
+        oldestAge: z.number().int(),
+        oldestAgeOdds: z.number().positive(),
+        /**
+         * Race pace on arrival is normally distributed with this average and spread (standard
+         * deviation), whatever the age. From then on rookies age like everyone else, so the
+         * younger they arrive, the more they grow.
+         */
+        racePaceAverage: z.number().min(0).max(MAX_RATING),
+        racePaceSpread: z.number().min(0),
+        /** Qualifying pace is race pace plus or minus up to this much, uniformly. */
+        qualifyingPaceOffset: z.number().min(0),
+      })
+      .refine(
+        ({ youngestAge, oldestAge }) => youngestAge <= oldestAge,
+        'youngestAge must not be above oldestAge',
+      )
+      .readonly(),
+  })
+  .readonly();
+
+/** Where rookies' names come from: one nationality, how often it appears and its names. */
+export const nationalitySchema = z
+  .strictObject({
+    /** A country by its English name, as in a driver's `nationality`. */
+    nationality: z.string().trim().min(1),
+    /** Relative to the other nationalities, such as how many drivers each has had. */
+    weight: z.number().positive(),
+    firstNames: z.array(z.string().trim().min(1)).min(1).readonly(),
+    surnames: z.array(z.string().trim().min(1)).min(1).readonly(),
   })
   .readonly();
 
@@ -116,6 +191,8 @@ export const worldSchema = z
     entries: z.array(entrySchema).min(1).readonly(),
     balance: balanceSchema,
     points: pointsSchema,
+    /** Rookies get a nationality, weighted, and a first name and surname from it. */
+    nationalities: z.array(nationalitySchema).min(1).readonly(),
   })
   .superRefine((world, ctx) => {
     const report = (message: string, path: PropertyKey[]) =>
@@ -135,6 +212,9 @@ export const worldSchema = z
       if (!driverIds.has(driverId)) report('Unknown driver', ['entries', index, 'driverId']);
       if (!teamIds.has(teamId)) report('Unknown team', ['entries', index, 'teamId']);
       if (entered.has(driverId)) report('Driver entered twice', ['entries', index, 'driverId']);
+      if (world.drivers.some((driver) => driver.id === driverId && !isActive(driver))) {
+        report('Retired driver entered', ['entries', index, 'driverId']);
+      }
       entered.add(driverId);
     });
   })
@@ -143,3 +223,4 @@ export const worldSchema = z
 export type Balance = z.infer<typeof balanceSchema>;
 export type PointsSystem = z.infer<typeof pointsSchema>;
 export type World = z.infer<typeof worldSchema>;
+export type Nationality = z.infer<typeof nationalitySchema>;

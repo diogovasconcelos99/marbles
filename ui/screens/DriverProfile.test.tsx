@@ -13,6 +13,10 @@ const profile: DriverProfileView = {
   teamId: 'alpha',
   teamName: 'Alpha',
   isPlayer: true,
+  nationality: 'Spain',
+  retiredAfter: null,
+  rookie: false,
+  titleYears: [],
   age: 25,
   birthYear: 2002,
   racePace: 90.3,
@@ -73,7 +77,7 @@ describe('DriverProfile', () => {
 
     expect(screen.getByRole('heading', { name: 'Ana' })).toBeTruthy();
     expect(screen.getByText(/Drives for/).textContent).toMatch(
-      /^You\. Drives for Alpha\. Age 25 \(born 2002\)\./,
+      /^You\. Spain\. Drives for Alpha\. Age 25 \(born 2002\)\./,
     );
     expect(screen.getByText('Debug: race pace 90.3, qualifying pace 92.6')).toBeTruthy();
   });
@@ -121,6 +125,42 @@ describe('DriverProfile', () => {
     );
 
     expect(screen.getByText(/Not on the grid this season/)).toBeTruthy();
+  });
+
+  it('shows the nationality', () => {
+    render(<DriverProfile profile={profile} onBack={vi.fn()} onTeam={vi.fn()} onClose={vi.fn()} />);
+
+    expect(screen.getByText(/Spain\./)).toBeTruthy();
+    expect(screen.queryByText(/Rookie season/)).toBeNull();
+    expect(screen.queryByText(/champion/i)).toBeNull();
+  });
+
+  it('says when the driver retired instead of having no seat', () => {
+    render(
+      <DriverProfile
+        profile={{ ...profile, teamId: '', teamName: '', retiredAfter: 2031 }}
+        onBack={vi.fn()}
+        onTeam={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText(/Retired after 2031\./)).toBeTruthy();
+    expect(screen.queryByText(/Not on the grid/)).toBeNull();
+  });
+
+  it('marks a rookie season and lists the title years of a champion', () => {
+    render(
+      <DriverProfile
+        profile={{ ...profile, rookie: true, titleYears: [2028, 2031] }}
+        onBack={vi.fn()}
+        onTeam={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText(/Rookie season\./)).toBeTruthy();
+    expect(screen.getByText(/2-time champion \(2028, 2031\)\./)).toBeTruthy();
   });
 
   it('Back calls onBack', () => {

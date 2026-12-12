@@ -27,5 +27,21 @@
     "declineReferenceAge": 48,
     "declineAtReferenceAge": 2.5,
     "growthReferenceGap": 20
+  },
+  "retirement": {
+    "fromAge": 33,
+    "referenceAge": 49,
+    "chanceAtReferenceAge": 0.8,
+    "alwaysFromAge": 50,
+    "skillHalvingGap": 2,
+    "maxChance": 0.95
+  },
+  "rookies": {
+    "youngestAge": 18,
+    "oldestAge": 21,
+    "oldestAgeOdds": 2.5,
+    "racePaceAverage": 81.5,
+    "racePaceSpread": 5.5,
+    "qualifyingPaceOffset": 3
   }
 }

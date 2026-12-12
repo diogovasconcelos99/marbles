@@ -54,8 +54,24 @@ const duelWorld = (balance: Partial<World['balance']> = {}): World => ({
     { id: 'slow-car', name: 'Slow car', carRating: 70, reliability: 1 },
   ],
   drivers: [
-    { id: 'average', name: 'Average', birthYear: 2000, racePace: 60, qualifyingPace: 95 },
-    { id: 'star', name: 'Star', birthYear: 2000, racePace: 90, qualifyingPace: 60 },
+    {
+      id: 'average',
+      name: 'Average',
+      nationality: 'United Kingdom',
+      birthYear: 2000,
+      debutYear: 2020,
+      racePace: 60,
+      qualifyingPace: 95,
+    },
+    {
+      id: 'star',
+      name: 'Star',
+      nationality: 'United Kingdom',
+      birthYear: 2000,
+      debutYear: 2020,
+      racePace: 90,
+      qualifyingPace: 60,
+    },
   ],
   entries: [
     { driverId: 'average', teamId: 'fast-car' },

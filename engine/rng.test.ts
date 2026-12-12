@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createRng, nextFloat, nextInt, type Rng } from './rng';
+import { createRng, nextFloat, nextInt, nextWeightedIndex, type Rng } from './rng';
 
 function sequence(rng: Rng, length: number): number[] {
   const values: number[] = [];
@@ -63,5 +63,21 @@ describe('rng', () => {
 
   it('rejects an empty integer range', () => {
     expect(() => nextInt(createRng(1), 3, 3)).toThrow(RangeError);
+  });
+});
+
+describe('nextWeightedIndex', () => {
+  it('picks each index for its share of the uniform range, from one draw', () => {
+    for (let seed = 0; seed < 50; seed++) {
+      const rng = createRng(seed);
+      const uniform = nextFloat(rng);
+      const expected = uniform.value < 0.25 ? 0 : uniform.value < 0.75 ? 1 : 2;
+
+      expect(nextWeightedIndex(rng, [1, 2, 1])).toEqual({ value: expected, rng: uniform.rng });
+    }
+  });
+
+  it.each([[[]], [[1, 0]], [[1, -1]]])('refuses the weights %j', (weights) => {
+    expect(() => nextWeightedIndex(createRng(1), weights)).toThrow(RangeError);
   });
 });

@@ -40,3 +40,17 @@ export function position(value: number | null, final = true): string {
   if (value === null) return NO_VALUE;
   return final ? `P${value}` : `P${value} (running)`;
 }
+
+/** Marks a driver in their first season. */
+export const ROOKIE_MARK = 'R';
+
+/** "Champion" for one title, "3-time champion" for more. */
+export function championTitle(titles: number): string {
+  return titles === 1 ? 'Champion' : `${titles}-time champion`;
+}
+
+/** Marks a champion by how many titles they have: "WC", "2× WC". Empty for none. */
+export function championMark(titles: number): string {
+  if (titles <= 0) return '';
+  return titles === 1 ? 'WC' : `${titles}× WC`;
+}

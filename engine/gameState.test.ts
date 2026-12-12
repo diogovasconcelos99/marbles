@@ -17,9 +17,35 @@ import type { Driver } from './domain';
 import { nextFloat } from './rng';
 import { isSeasonComplete } from './season';
 import { loadSeedWorld } from './seed';
+import type { Balance, World } from './world';
 
 const world = loadSeedWorld();
-const start = (seed: number) => startCareer(world, createGameState(seed), 'max-verstappen', 2026);
+const startIn = (careerWorld: World, seed: number) =>
+  startCareer(careerWorld, createGameState(seed), 'max-verstappen', 2026);
+const start = (seed: number) => startIn(world, seed);
+
+/** The seed world with other retirement rules. */
+const withRetirement = (retirement: Balance['retirement']): World => ({
+  ...world,
+  balance: { ...world.balance, retirement },
+});
+const NOBODY_RETIRES = {
+  fromAge: 97,
+  referenceAge: 98,
+  chanceAtReferenceAge: 0,
+  alwaysFromAge: 99,
+  skillHalvingGap: 2,
+  maxChance: 1,
+};
+/* Every AI driver is past alwaysFromAge. */
+const EVERYONE_RETIRES = {
+  fromAge: 0,
+  referenceAge: 1,
+  chanceAtReferenceAge: 1,
+  alwaysFromAge: 2,
+  skillHalvingGap: 2,
+  maxChance: 1,
+};
 const reload = (data: unknown) => deserializeGameState(JSON.stringify(data));
 
 /** Runs every remaining race of the current season. */
@@ -144,13 +170,14 @@ describe('season rollover', () => {
     expect(next.career?.season.results).toEqual([]);
   });
 
-  it('keeps the player, the drivers and the grid', () => {
+  it('keeps the player, the drivers and the grid when nobody retires', () => {
+    const quiet = startNextSeason(finishSeason(startIn(withRetirement(NOBODY_RETIRES), 5)));
     const identity = (drivers: readonly Driver[] = []) =>
       drivers.map(({ id, name, birthYear }) => ({ id, name, birthYear }));
 
-    expect(next.career?.playerDriverId).toBe('max-verstappen');
-    expect(identity(next.career?.world.drivers)).toEqual(identity(finished.career?.world.drivers));
-    expect(next.career?.season.entries).toEqual(finished.career?.season.entries);
+    expect(quiet.career?.playerDriverId).toBe('max-verstappen');
+    expect(identity(quiet.career?.world.drivers)).toEqual(identity(world.drivers));
+    expect(quiet.career?.season.entries).toEqual(world.entries);
   });
 
   it('ages the drivers, and the new season is raced with the new skills', () => {
@@ -158,9 +185,49 @@ describe('season rollover', () => {
     const after = next.career?.world.drivers.map((d) => d.racePace);
 
     expect(after).not.toEqual(before);
-    for (const driver of next.career?.world.drivers ?? []) {
-      expect(next.career?.season.ratings.race[driver.id]).toBe(driver.racePace);
+    for (const { driverId } of next.career?.season.entries ?? []) {
+      const driver = next.career?.world.drivers.find((d) => d.id === driverId);
+      expect(next.career?.season.ratings.race[driverId]).toBe(driver?.racePace);
     }
+  });
+
+  describe('when every AI driver retires', () => {
+    const before = finishSeason(startIn(withRetirement(EVERYONE_RETIRES), 5));
+    const after = startNextSeason(before).career;
+    if (!after) throw new Error('Expected a career');
+    const retirees = world.drivers.filter((d) => d.id !== 'max-verstappen');
+
+    it('keeps the player and marks everyone else retired after the season, unaged', () => {
+      expect(after.season.entries.some((e) => e.driverId === 'max-verstappen')).toBe(true);
+      for (const retiree of retirees) {
+        expect(after.world.drivers.find((d) => d.id === retiree.id)).toEqual({
+          ...retiree,
+          retiredAfter: 2026,
+        });
+      }
+    });
+
+    it('gives each seat to a rookie debuting at the same team', () => {
+      expect(after.season.entries.map((e) => e.teamId)).toEqual(world.entries.map((e) => e.teamId));
+      const rookieIds = after.season.entries
+        .map((e) => e.driverId)
+        .filter((id) => id !== 'max-verstappen');
+      expect(rookieIds).toHaveLength(retirees.length);
+      for (const id of rookieIds) {
+        expect(after.world.drivers.find((d) => d.id === id)?.debutYear).toBe(2027);
+      }
+    });
+
+    it('rates and rolls form only for the drivers on the new grid', () => {
+      const entered = after.season.entries.map((e) => e.driverId).sort();
+      expect(Object.keys(after.season.ratings.race).sort()).toEqual(entered);
+      expect(Object.keys(after.season.form.drivers).sort()).toEqual(entered);
+    });
+
+    it('survives a save round trip', () => {
+      const saved = startNextSeason(before);
+      expect(reload(saved)).toEqual(saved);
+    });
   });
 
   it('develops the cars, and the new season is raced with the new ratings', () => {
