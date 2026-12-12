@@ -25,6 +25,21 @@ describe('season loop', () => {
     expect(Object.keys(season.form.drivers)).toHaveLength(world.drivers.length);
   });
 
+  it('rolls form and ratings only for drivers on the grid, so retired drivers draw nothing', () => {
+    const [first] = world.drivers;
+    if (!first) throw new Error('Seed world is empty');
+    const retired = { ...first, id: 'retired-driver', retiredAfter: 2025 };
+    const withRetiree = { ...world, drivers: [...world.drivers, retired] };
+
+    const { season, rng } = createSeason(withRetiree, 2026, createRng(1));
+    const plain = createSeason(world, 2026, createRng(1));
+
+    expect(season.form.drivers).not.toHaveProperty('retired-driver');
+    expect(season.ratings.race).not.toHaveProperty('retired-driver');
+    expect(season).toEqual(plain.season);
+    expect(rng).toEqual(plain.rng);
+  });
+
   it('runs every race in calendar order and yields a valid season', () => {
     const { season } = simulateSeason(world, 2026, createRng(1));
 

@@ -82,3 +82,14 @@
 .table th[scope='row'] {
   text-align: left;
 }
+
+/* A short tag after a name, such as a rookie or champion mark. */
+.marker {
+  margin-left: 0.4em;
+  padding: 0 0.3em;
+  border: 1px solid currentColor;
+  border-radius: 0.25em;
+  font-size: 0.75em;
+  font-weight: 600;
+  opacity: 0.8;
+}

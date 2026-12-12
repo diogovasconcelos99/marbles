@@ -20,12 +20,31 @@ export function standardDeviation(values: readonly number[]): number {
   return Math.sqrt(average(values.map((value) => (value - mean) ** 2)));
 }
 
+/** `value` kept within `min` and `max`, both included. */
+export function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value));
+}
+
 /**
  * `value` moved `share` of the way towards `target`: 0 keeps it, 1 reaches it. The further from
  * the target, the bigger the step, which is how worse cars and drivers catch up.
  */
 export function closeGap(value: number, target: number, share: number): number {
   return value + share * (target - value);
+}
+
+/**
+ * A parabola that is 0 at `start` and `valueAtReference` at `reference`, growing with the square
+ * of the distance from `start`, on either side of it. The shape of the ageing curve and of the
+ * chance of retiring.
+ */
+export function squaredRamp(
+  x: number,
+  start: number,
+  reference: number,
+  valueAtReference: number,
+): number {
+  return valueAtReference * ((x - start) / (reference - start)) ** 2;
 }
 
 /** Length of the longest run of `true` in a row. */

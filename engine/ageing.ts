@@ -5,8 +5,8 @@
  * changes of a fraction of a point add up. The shape of the curve lives under `ageing` in the
  * balance data.
  */
-import { MAX_RATING, MIN_RATING, type Driver } from './domain';
-import { closeGap } from './math';
+import { clampRating, isActive, MAX_RATING, type Driver } from './domain';
+import { closeGap, squaredRamp } from './math';
 import type { Balance, World } from './world';
 
 /** The driver's age during the season raced in `year`, in whole years. */
@@ -30,13 +30,10 @@ export function skillChangeForAge(ageing: Balance['ageing'], age: number): numbe
   } = ageing;
 
   if (age < peakFromAge) {
-    const yearsToPeak = (peakFromAge - age) / (peakFromAge - growthReferenceAge);
-    return growthAtReferenceAge * yearsToPeak ** 2;
+    return squaredRamp(age, peakFromAge, growthReferenceAge, growthAtReferenceAge);
   }
   if (age <= declineFromAge) return 0;
-
-  const yearsInDecline = (age - declineFromAge) / (declineReferenceAge - declineFromAge);
-  return -declineAtReferenceAge * yearsInDecline ** 2;
+  return -squaredRamp(age, declineFromAge, declineReferenceAge, declineAtReferenceAge);
 }
 
 /**
@@ -49,17 +46,19 @@ export function agedSkill(ageing: Balance['ageing'], skill: number, age: number)
   const change = skillChangeForAge(ageing, age);
   const changed =
     change > 0 ? closeGap(skill, MAX_RATING, change / ageing.growthReferenceGap) : skill + change;
-  return Math.min(MAX_RATING, Math.max(MIN_RATING, changed));
+  return clampRating(changed);
 }
 
 /**
- * The world with every driver's skills aged for the season raced in `year`. Race and qualifying
- * pace follow the same rule separately, so a driver keeps being better on Saturday or Sunday.
+ * The world with every active driver's skills aged for the season raced in `year`. Race and
+ * qualifying pace follow the same rule separately, so a driver keeps being better on Saturday or
+ * Sunday. Retired drivers keep the skills they last raced with.
  */
 export function ageDrivers(world: World, year: number): World {
   const { ageing } = world.balance;
 
   const drivers = world.drivers.map((driver) => {
+    if (!isActive(driver)) return driver;
     const age = ageIn(driver, year);
     return {
       ...driver,

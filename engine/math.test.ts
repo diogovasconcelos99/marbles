@@ -1,5 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { closeGap, average, compareIds, longestRun, standardDeviation, sum, sumBy } from './math';
+import {
+  average,
+  clamp,
+  closeGap,
+  compareIds,
+  longestRun,
+  squaredRamp,
+  standardDeviation,
+  sum,
+  sumBy,
+} from './math';
 
 describe('math helpers', () => {
   it('sums values and values of items', () => {
@@ -34,5 +44,24 @@ describe('math helpers', () => {
   it('orders ids by code unit', () => {
     expect(['b', 'a-b', 'a', 'B'].sort(compareIds)).toEqual(['B', 'a', 'a-b', 'b']);
     expect(compareIds('x', 'x')).toBe(0);
+  });
+});
+
+describe('squaredRamp', () => {
+  it('is 0 at the start and the reference value at the reference, on either side', () => {
+    expect(squaredRamp(33, 33, 49, 0.8)).toBe(0);
+    expect(squaredRamp(49, 33, 49, 0.8)).toBe(0.8);
+    expect(squaredRamp(41, 33, 49, 0.8)).toBe(0.2);
+    expect(squaredRamp(18, 27, 18, 3.5)).toBe(3.5);
+    expect(squaredRamp(57, 33, 49, 0.8)).toBeCloseTo(1.8, 12);
+  });
+});
+
+describe('clamp', () => {
+  it('keeps a value within the bounds, both included', () => {
+    expect(clamp(5, 0, 10)).toBe(5);
+    expect(clamp(-1, 0, 10)).toBe(0);
+    expect(clamp(10.5, 0, 10)).toBe(10);
+    expect(clamp(10, 0, 10)).toBe(10);
   });
 });

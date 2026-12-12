@@ -7,7 +7,7 @@
  * Reliability does not change yet.
  */
 import { MAX_RATING } from './domain';
-import { average, closeGap, standardDeviation } from './math';
+import { average, clamp, closeGap, standardDeviation } from './math';
 import { nextGaussian, type Rng } from './rng';
 import type { World } from './world';
 
@@ -65,10 +65,9 @@ export function developCars(world: World, year: number, rng: Rng): { world: Worl
 
   /* New regulations start below their own, lower cap, so every car has room to develop. */
   const maxRating = newRegulations ? newRegulationsMaxRating : MAX_RATING;
-  const withinRange = (rating: number) => Math.min(maxRating, Math.max(minCarRating, rating));
   const teams = world.teams.map((team, index) => ({
     ...team,
-    carRating: withinRange(newRatings[index] ?? team.carRating),
+    carRating: clamp(newRatings[index] ?? team.carRating, minCarRating, maxRating),
   }));
   return { world: { ...world, teams }, rng };
 }

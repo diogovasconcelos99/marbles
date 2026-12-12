@@ -11,6 +11,7 @@ import {
   compareIds,
   createGameState,
   isRegulationYear,
+  overallPace,
   SEED_YEAR,
   simulateSeasons,
   standardDeviation,
@@ -60,6 +61,34 @@ export interface CareerSeasonSummary {
   /** The team the drivers' champion drove for. */
   readonly driverChampionTeamId: string;
   readonly constructorChampionId: string;
+  /** Drivers who retired after this season. */
+  readonly retirements: number;
+  /** Drivers who made their debut this season. None in the first season. */
+  readonly rookies: number;
+}
+
+/** A driver who retired during the career, as they raced their last season. */
+export interface CareerRetirement {
+  readonly driverId: string;
+  readonly lastSeason: number;
+  readonly age: number;
+  readonly racePace: number;
+  /** Their overall pace (race and qualifying averaged) minus the grid's average that season. */
+  readonly overallPaceAboveAverage: number;
+}
+
+/** A driver who made their debut during the career. */
+export interface CareerRookie {
+  readonly driverId: string;
+  readonly nationality: string;
+  readonly debutYear: number;
+  /** Age, race pace and qualifying pace on arrival. */
+  readonly age: number;
+  readonly racePace: number;
+  readonly qualifyingPace: number;
+  /** The best race pace they raced with during the career, and their age then. */
+  readonly peakRacePace: number;
+  readonly peakAge: number;
 }
 
 export interface TitleCount {
@@ -80,6 +109,10 @@ export interface CareerSummary {
   readonly seasons: readonly CareerSeasonSummary[];
   /** Every drivers' champion, most titles first. */
   readonly driverTitles: readonly TitleCount[];
+  /** Oldest first, then in entry order. */
+  readonly retirements: readonly CareerRetirement[];
+  /** Oldest first, then in entry order. */
+  readonly rookies: readonly CareerRookie[];
 }
 
 /** Most first, then by id so the order never depends on the input order. */
@@ -120,6 +153,11 @@ export function summariseCareer(world: World, seasonCount: number, seed: number)
     history.set(year, value);
     histories.set(id, history);
   };
+
+  const firstYear = seasons[0]?.year ?? SEED_YEAR;
+  const driverOf = (driverId: string) => career.world.drivers.find((d) => d.id === driverId);
+  const retiredAfter = (driverId: string) => driverOf(driverId)?.retiredAfter;
+  const debutOf = (driverId: string) => driverOf(driverId)?.debutYear;
 
   const seasonSummaries = seasons.map((season): CareerSeasonSummary => {
     const champion = championByYear.get(season.year);
@@ -164,6 +202,12 @@ export function summariseCareer(world: World, seasonCount: number, seed: number)
       driverChampionId: champion.driverId,
       driverChampionTeamId: champion.driverTeamId,
       constructorChampionId: champion.constructorId,
+      retirements: season.entries.filter(({ driverId }) => retiredAfter(driverId) === season.year)
+        .length,
+      rookies:
+        season.year === firstYear
+          ? 0
+          : season.entries.filter(({ driverId }) => debutOf(driverId) === season.year).length,
     };
   });
 
@@ -196,8 +240,56 @@ export function summariseCareer(world: World, seasonCount: number, seed: number)
   }
   const driverTitles = [...titlesById].map(([id, titles]) => ({ id, titles }));
 
+  const retirements = seasons.flatMap((season) => {
+    const overallOf = (driverId: string) =>
+      overallPace({
+        racePace: season.ratings.race[driverId] ?? 0,
+        qualifyingPace: season.ratings.qualifying[driverId] ?? 0,
+      });
+    const gridAverage = average(season.entries.map(({ driverId }) => overallOf(driverId)));
+    return season.entries.flatMap(({ driverId }): CareerRetirement[] => {
+      const driver = driverOf(driverId);
+      if (!driver || driver.retiredAfter !== season.year) return [];
+      const racePace = season.ratings.race[driverId] ?? 0;
+      return [
+        {
+          driverId,
+          lastSeason: season.year,
+          age: ageIn(driver, season.year),
+          racePace,
+          overallPaceAboveAverage: overallOf(driverId) - gridAverage,
+        },
+      ];
+    });
+  });
+
+  const rookies = seasons.slice(1).flatMap((season) =>
+    season.entries.flatMap(({ driverId }): CareerRookie[] => {
+      const driver = driverOf(driverId);
+      const racePaces = racePacesByDriver.get(driverId);
+      if (!driver || driver.debutYear !== season.year || !racePaces) return [];
+      const [peakYear, peakRacePace] = [...racePaces].reduce((best, entry) =>
+        entry[1] > best[1] ? entry : best,
+      );
+      return [
+        {
+          driverId,
+          nationality: driver.nationality,
+          debutYear: season.year,
+          age: ageIn(driver, season.year),
+          racePace: season.ratings.race[driverId] ?? 0,
+          qualifyingPace: season.ratings.qualifying[driverId] ?? 0,
+          peakRacePace,
+          peakAge: ageIn(driver, peakYear),
+        },
+      ];
+    }),
+  );
+
   return {
     world: career.world,
+    retirements,
+    rookies,
     driverRacePaces: paceHistories(racePacesByDriver),
     driverQualifyingPaces: paceHistories(qualifyingPacesByDriver),
     carRatings: [...ratingsByTeam].map(([teamId, ratingByYear]) => ({ teamId, ratingByYear })),
@@ -207,5 +299,110 @@ export function summariseCareer(world: World, seasonCount: number, seed: number)
       (t) => t.titles,
       (t) => t.id,
     ),
+  };
+}
+
+/** Race pace a rookie must reach at their peak to count as a star. */
+export const STAR_RACE_PACE = 90;
+/** The age by which every driver has reached their peak, on the current ageing curve. */
+const PEAK_AGE = 27;
+
+/** One stretch of debut years, and how many rookies of it became stars, per career. */
+export interface StarYears {
+  readonly firstYear: number;
+  readonly lastYear: number;
+  /** Averages per career. */
+  readonly rookiesPerCareer: number;
+  readonly starsPerCareer: number;
+  /** Fewest and most stars in these years over the careers. */
+  readonly fewestStars: number;
+  readonly mostStars: number;
+}
+
+export interface GridYear {
+  readonly year: number;
+  readonly averageRacePace: number;
+  readonly averageAge: number;
+  /** Over the careers. */
+  readonly retirements: number;
+  readonly rookies: number;
+}
+
+export interface CareersSummary {
+  readonly careerCount: number;
+  readonly seasonCount: number;
+  /** Retirements by the age of the last season, over every career. */
+  readonly retirementsByAge: ReadonlyMap<number, number>;
+  readonly averageRetirementAge: number;
+  /** Rookies by arrival age, over every career. */
+  readonly rookiesByAge: ReadonlyMap<number, number>;
+  /**
+   * Only debut years whose rookies all reach `PEAK_AGE` before the careers end, so every star has had
+   * the time to become one.
+   */
+  readonly starYears: readonly StarYears[];
+  /** Averages over the careers, for every season. */
+  readonly grid: readonly GridYear[];
+}
+
+/** Counts of each value, keyed by value, lowest first. */
+function countsOf(values: readonly number[]): ReadonlyMap<number, number> {
+  const counts = new Map<number, number>();
+  for (const value of [...values].sort((a, b) => a - b))
+    counts.set(value, (counts.get(value) ?? 0) + 1);
+  return counts;
+}
+
+/**
+ * Plays one career from each seed for `seasonCount` seasons and sums up retirements, rookies and
+ * the grid, so tuning is judged on many careers rather than one.
+ */
+export function summariseCareers(
+  world: World,
+  seasonCount: number,
+  seeds: readonly number[],
+): CareersSummary {
+  const careers = seeds.map((seed) => summariseCareer(world, seasonCount, seed));
+  const lastYear = SEED_YEAR + seasonCount - 1;
+  const youngestRookieAge = world.balance.rookies.youngestAge;
+
+  const starYears: StarYears[] = [];
+  for (let firstYear = SEED_YEAR + 1; ; firstYear += 10) {
+    const lastDebutYear = firstYear + 9;
+    if (lastDebutYear + (PEAK_AGE - youngestRookieAge) > lastYear) break;
+    const inStarYears = (r: CareerRookie) =>
+      r.debutYear >= firstYear && r.debutYear <= lastDebutYear;
+    const rookies = careers.map((c) => c.rookies.filter(inStarYears));
+    const stars = rookies.map(
+      (list) => list.filter((r) => r.peakRacePace >= STAR_RACE_PACE).length,
+    );
+    starYears.push({
+      firstYear,
+      lastYear: lastDebutYear,
+      rookiesPerCareer: average(rookies.map((list) => list.length)),
+      starsPerCareer: average(stars),
+      fewestStars: Math.min(...stars),
+      mostStars: Math.max(...stars),
+    });
+  }
+
+  const retirements = careers.flatMap((c) => c.retirements);
+  return {
+    careerCount: careers.length,
+    seasonCount,
+    retirementsByAge: countsOf(retirements.map((r) => r.age)),
+    averageRetirementAge: average(retirements.map((r) => r.age)),
+    rookiesByAge: countsOf(careers.flatMap((c) => c.rookies.map((r) => r.age))),
+    starYears,
+    grid: (careers[0]?.seasons ?? []).map((first, index) => {
+      const sameYear = careers.map((c) => c.seasons[index] ?? first);
+      return {
+        year: first.year,
+        averageRacePace: average(sameYear.map((s) => s.averageRacePace)),
+        averageAge: average(sameYear.map((s) => s.averageAge)),
+        retirements: average(sameYear.map((s) => s.retirements)),
+        rookies: average(sameYear.map((s) => s.rookies)),
+      };
+    }),
   };
 }

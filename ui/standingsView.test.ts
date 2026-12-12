@@ -1,15 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
+  careerSeasons,
   careerStats,
   constructorStandings,
   driverStandings,
   expectedPositions,
+  isRookieIn,
   isSeasonComplete,
   teamOfDriver,
 } from '../engine';
 import { namesOf } from './names';
 import { standingsView } from './standingsView';
-import { fakeCareer, fakeNames, pastSeason } from './testing/fakeCareer';
+import { currentSeason, fakeCareer, fakeNames, pastSeason } from './testing/fakeCareer';
 import { fakeCareerStats, fakeDriverStats, fakeTeamStats } from './testing/fakeStats';
 
 vi.mock('../engine');
@@ -22,6 +24,8 @@ beforeEach(() => {
   vi.mocked(namesOf).mockReturnValue(fakeNames);
   vi.mocked(teamOfDriver).mockImplementation((_season, driverId) => teams[driverId]);
   vi.mocked(isSeasonComplete).mockReturnValue(false);
+  vi.mocked(careerSeasons).mockReturnValue([pastSeason, currentSeason]);
+  vi.mocked(isRookieIn).mockReturnValue(false);
   vi.mocked(driverStandings).mockReturnValue([
     { id: 'carl', position: 1, points: 16, finishes: [1, 0] },
     { id: 'bea', position: 2, points: 6, finishes: [0, 1] },
@@ -70,6 +74,7 @@ describe('standingsView', () => {
         dnfs: 0,
         debug: { race: 92, qualifying: 91, form: 0, expected: 1 },
         isPlayer: false,
+        markers: { rookie: false, titles: 0 },
       },
       {
         id: 'bea',
@@ -84,6 +89,7 @@ describe('standingsView', () => {
         dnfs: 1,
         debug: { race: 85, qualifying: 84, form: -0.5, expected: 3 },
         isPlayer: true,
+        markers: { rookie: false, titles: 0 },
       },
     ]);
   });
@@ -124,8 +130,35 @@ describe('standingsView', () => {
     expect(driverStandings).toHaveBeenCalledWith(pastSeason, career.world.points);
     expect(constructorStandings).toHaveBeenCalledWith(pastSeason, career.world.points);
     expect(careerStats).toHaveBeenCalledWith([pastSeason], career.world.points);
+    /* Champion marks count only the titles won before the season shown. */
+    expect(careerStats).toHaveBeenCalledWith([], career.world.points);
     expect(expectedPositions).toHaveBeenCalledWith(career.world, pastSeason);
     expect(namesOf).toHaveBeenCalledWith({ world: career.world, season: pastSeason });
+  });
+
+  it('marks rookies and counts the titles each driver won before this season', () => {
+    vi.mocked(isRookieIn).mockImplementation((driver, year) => driver.debutYear === year);
+    const world = {
+      ...career.world,
+      drivers: career.world.drivers.map((d) => (d.id === 'bea' ? { ...d, debutYear: 2027 } : d)),
+    };
+    vi.mocked(careerStats).mockReturnValue(
+      fakeCareerStats({
+        champions: [
+          { year: 2024, driverId: 'carl', driverTeamId: 'beta', constructorId: 'beta' },
+          { year: 2026, driverId: 'carl', driverTeamId: 'beta', constructorId: 'beta' },
+        ],
+      }),
+    );
+
+    expect(standingsView({ ...career, world }).drivers.map((row) => [row.id, row.markers])).toEqual(
+      [
+        ['carl', { rookie: false, titles: 2 }],
+        ['bea', { rookie: true, titles: 0 }],
+      ],
+    );
+    expect(careerStats).toHaveBeenCalledWith([pastSeason], world.points);
+    expect(careerStats).toHaveBeenCalledWith([currentSeason], world.points);
   });
 
   it('is complete once the engine says the season is', () => {

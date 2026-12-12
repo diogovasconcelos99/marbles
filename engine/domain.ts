@@ -6,6 +6,7 @@
  * the driver, so a driver can change teams between seasons without changing identity.
  */
 import { z } from 'zod';
+import { clamp } from './math';
 
 const id = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'Expected a kebab-case id');
 const name = z.string().trim().min(1);
@@ -18,6 +19,11 @@ export const MIN_RATING = 0;
 export const MAX_RATING = 99;
 
 const rating = z.number().min(MIN_RATING).max(MAX_RATING);
+
+/** `value` kept within the rating range, for a car rating or driver pace that a change pushed out of it. */
+export function clampRating(value: number): number {
+  return clamp(value, MIN_RATING, MAX_RATING);
+}
 /** Probability that one car finishes a race. */
 const reliability = z.number().min(0).max(1);
 
@@ -25,8 +31,18 @@ export const driverSchema = z
   .strictObject({
     id,
     name,
+    /** The country the driver races for, by its English name, such as United Kingdom. */
+    nationality: name,
     /** Ages are counted in whole years: a driver's age in a season is its year minus this. */
     birthYear: z.number().int(),
+    /** The driver's first season in the category. A driver is a rookie in this season only. */
+    debutYear: z.number().int(),
+    /**
+     * The last season the driver raced before retiring. Missing while they are still active.
+     * Retired drivers stay in the world so history keeps their names, but never race, age or
+     * get a seat again.
+     */
+    retiredAfter: z.number().int().optional(),
     /** What the driver brings over a race distance. */
     racePace: rating,
     /**
@@ -35,6 +51,10 @@ export const driverSchema = z
      */
     qualifyingPace: rating,
   })
+  .refine(
+    (driver) => driver.retiredAfter === undefined || driver.retiredAfter >= driver.debutYear,
+    'A driver cannot retire before their debut',
+  )
   .readonly();
 
 export const teamSchema = z
@@ -135,6 +155,27 @@ export const seasonSchema = z
   .readonly();
 
 export type Driver = z.infer<typeof driverSchema>;
+
+/**
+ * A driver's overall level: the average of race and qualifying pace. Used where one number has to
+ * stand for the whole driver, such as deciding when they retire.
+ */
+export function overallPace({
+  racePace,
+  qualifyingPace,
+}: Pick<Driver, 'racePace' | 'qualifyingPace'>): number {
+  return (racePace + qualifyingPace) / 2;
+}
+
+/** False once the driver has retired. */
+export function isActive(driver: Pick<Driver, 'retiredAfter'>): boolean {
+  return driver.retiredAfter === undefined;
+}
+
+/** True in the driver's first season in the category. */
+export function isRookieIn(driver: Pick<Driver, 'debutYear'>, year: number): boolean {
+  return driver.debutYear === year;
+}
 export type Team = z.infer<typeof teamSchema>;
 export type Circuit = z.infer<typeof circuitSchema>;
 export type Entry = z.infer<typeof entrySchema>;

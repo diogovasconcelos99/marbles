@@ -4,6 +4,7 @@ import {
   careerStats,
   driversOfTeam,
   expectedPositions,
+  isRookieIn,
   teamOfDriver,
   type Career,
   type HeadToHead,
@@ -49,6 +50,13 @@ export interface DriverProfileView {
   readonly teamId: string;
   readonly teamName: string;
   readonly isPlayer: boolean;
+  readonly nationality: string;
+  /** The last season raced, once retired. */
+  readonly retiredAfter: number | null;
+  /** True in the driver's first season, when it is the current one. */
+  readonly rookie: boolean;
+  /** Years the driver won the title, oldest first. */
+  readonly titleYears: readonly number[];
   /** The driver's age in the current season. */
   readonly age: number;
   readonly birthYear: number;
@@ -63,7 +71,8 @@ export interface DriverProfileView {
 }
 
 export function driverProfileView(career: Career, driverId: string): DriverProfileView | null {
-  const stats = statsOf(career).drivers.get(driverId);
+  const allStats = statsOf(career);
+  const stats = allStats.drivers.get(driverId);
   const driver = career.world.drivers.find((d) => d.id === driverId);
   if (!stats || !driver) return null;
   const names = namesOf(career);
@@ -82,6 +91,10 @@ export function driverProfileView(career: Career, driverId: string): DriverProfi
     teamId: teamOfDriver(career.season, driverId) ?? '',
     teamName: names.teamOfDriver(driverId),
     isPlayer: driverId === career.playerDriverId,
+    nationality: driver.nationality,
+    retiredAfter: driver.retiredAfter ?? null,
+    rookie: isRookieIn(driver, career.season.year),
+    titleYears: allStats.champions.filter((c) => c.driverId === driverId).map((c) => c.year),
     age: ageIn(driver, career.season.year),
     birthYear: driver.birthYear,
     racePace: career.season.ratings.race[driverId] ?? null,

@@ -2,154 +2,198 @@
   {
     "id": "george-russell",
     "name": "George Russell",
+    "nationality": "United Kingdom",
     "birthYear": 1998,
+    "debutYear": 2019,
     "racePace": 89.8,
     "qualifyingPace": 90.4
   },
   {
     "id": "kimi-antonelli",
     "name": "Kimi Antonelli",
+    "nationality": "Italy",
     "birthYear": 2006,
+    "debutYear": 2025,
     "racePace": 92.2,
     "qualifyingPace": 92.6
   },
   {
     "id": "charles-leclerc",
     "name": "Charles Leclerc",
+    "nationality": "Monaco",
     "birthYear": 1997,
+    "debutYear": 2018,
     "racePace": 90.8,
     "qualifyingPace": 91.2
   },
   {
     "id": "lewis-hamilton",
     "name": "Lewis Hamilton",
+    "nationality": "United Kingdom",
     "birthYear": 1985,
+    "debutYear": 2007,
     "racePace": 91.2,
     "qualifyingPace": 90.8
   },
   {
     "id": "max-verstappen",
     "name": "Max Verstappen",
+    "nationality": "Netherlands",
     "birthYear": 1997,
+    "debutYear": 2015,
     "racePace": 93.7,
     "qualifyingPace": 92.1
   },
   {
     "id": "isack-hadjar",
     "name": "Isack Hadjar",
+    "nationality": "France",
     "birthYear": 2004,
+    "debutYear": 2025,
     "racePace": 86.3,
     "qualifyingPace": 89.9
   },
   {
     "id": "lando-norris",
     "name": "Lando Norris",
+    "nationality": "United Kingdom",
     "birthYear": 1999,
+    "debutYear": 2019,
     "racePace": 92.3,
     "qualifyingPace": 89.9
   },
   {
     "id": "oscar-piastri",
     "name": "Oscar Piastri",
+    "nationality": "Australia",
     "birthYear": 2001,
+    "debutYear": 2023,
     "racePace": 87.7,
     "qualifyingPace": 89.1
   },
   {
     "id": "liam-lawson",
     "name": "Liam Lawson",
+    "nationality": "New Zealand",
     "birthYear": 2002,
+    "debutYear": 2023,
     "racePace": 83.9,
     "qualifyingPace": 83.4
   },
   {
     "id": "arvid-lindblad",
     "name": "Arvid Lindblad",
+    "nationality": "United Kingdom",
     "birthYear": 2007,
+    "debutYear": 2026,
     "racePace": 81.1,
     "qualifyingPace": 82.6
   },
   {
     "id": "pierre-gasly",
     "name": "Pierre Gasly",
+    "nationality": "France",
     "birthYear": 1996,
+    "debutYear": 2017,
     "racePace": 84.4,
     "qualifyingPace": 86.3
   },
   {
     "id": "franco-colapinto",
     "name": "Franco Colapinto",
+    "nationality": "Argentina",
     "birthYear": 2003,
+    "debutYear": 2024,
     "racePace": 81.6,
     "qualifyingPace": 79.7
   },
   {
     "id": "esteban-ocon",
     "name": "Esteban Ocon",
+    "nationality": "France",
     "birthYear": 1996,
+    "debutYear": 2016,
     "racePace": 78.6,
     "qualifyingPace": 77.1
   },
   {
     "id": "oliver-bearman",
     "name": "Oliver Bearman",
+    "nationality": "United Kingdom",
     "birthYear": 2005,
+    "debutYear": 2024,
     "racePace": 81.4,
     "qualifyingPace": 81.9
   },
   {
     "id": "nico-hulkenberg",
     "name": "Nico Hülkenberg",
+    "nationality": "Germany",
     "birthYear": 1987,
+    "debutYear": 2010,
     "racePace": 82.6,
     "qualifyingPace": 83.5
   },
   {
     "id": "gabriel-bortoleto",
     "name": "Gabriel Bortoleto",
+    "nationality": "Brazil",
     "birthYear": 2004,
+    "debutYear": 2025,
     "racePace": 82.4,
     "qualifyingPace": 82.5
   },
   {
     "id": "alexander-albon",
     "name": "Alexander Albon",
+    "nationality": "Thailand",
     "birthYear": 1996,
+    "debutYear": 2019,
     "racePace": 81.1,
     "qualifyingPace": 80.4
   },
   {
     "id": "carlos-sainz",
     "name": "Carlos Sainz",
+    "nationality": "Spain",
     "birthYear": 1994,
+    "debutYear": 2015,
     "racePace": 83.9,
     "qualifyingPace": 86.6
   },
   {
     "id": "fernando-alonso",
     "name": "Fernando Alonso",
+    "nationality": "Spain",
     "birthYear": 1981,
+    "debutYear": 2001,
     "racePace": 84.4,
     "qualifyingPace": 84.6
   },
   {
     "id": "lance-stroll",
     "name": "Lance Stroll",
+    "nationality": "Canada",
     "birthYear": 1998,
+    "debutYear": 2017,
     "racePace": 80.6,
     "qualifyingPace": 77.4
   },
   {
     "id": "sergio-perez",
     "name": "Sergio Pérez",
+    "nationality": "Mexico",
     "birthYear": 1990,
+    "debutYear": 2011,
     "racePace": 82.6,
     "qualifyingPace": 80.0
   },
   {
     "id": "valtteri-bottas",
     "name": "Valtteri Bottas",
+    "nationality": "Finland",
     "birthYear": 1989,
+    "debutYear": 2013,
     "racePace": 74.4,
     "qualifyingPace": 77.0
   }

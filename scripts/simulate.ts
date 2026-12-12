@@ -1,16 +1,17 @@
 /**
- * Usage: npm run simulate -- [--seasons 100] [--seed 1] [--career]
+ * Usage: npm run simulate -- [--seasons 100] [--seed 1] [--career [--runs 20]]
  *
  * By default every season is an independent run of the seed year, reported as a drivers' table and
  * a constructors' table, averaged per season. With --career, one career is
  * played for that many seasons in a row and reported season by season: driver race pace, driver
- * qualifying pace, car ratings, then the grid. Every season gets a column, and seasons under new
- * regulations are highlighted.
+ * qualifying pace, car ratings, the grid, retirements and rookies. Every season gets a column, and
+ * seasons under new regulations are highlighted. With --runs as well, that many careers are played
+ * from consecutive seeds and only their retirements, rookies and grid are summed up.
  */
 import { parseArgs, styleText } from 'node:util';
 import { loadSeedWorld, type World } from '../engine';
 import { decimal, NO_VALUE, percent, signed } from '../ui/format';
-import { summariseCareer } from './career';
+import { STAR_RACE_PACE, summariseCareer, summariseCareers } from './career';
 import { BALANCE_TARGET, summarise } from './stats';
 import { renderTable, type Table } from './table';
 
@@ -19,6 +20,7 @@ const { values } = parseArgs({
     seasons: { type: 'string', default: '100' },
     seed: { type: 'string', default: '1' },
     career: { type: 'boolean', default: false },
+    runs: { type: 'string' },
   },
 });
 const seasons = Number(values.seasons);
@@ -209,6 +211,8 @@ function printCareer(seedWorld: World) {
       { header: 'Best qualifier' },
       { header: 'Champion' },
       { header: 'Constructors' },
+      { header: 'Retired', align: 'right' },
+      { header: 'Rookies', align: 'right' },
     ],
     rows: summary.seasons.map((s) => ({
       highlight: s.regulationYear,
@@ -222,6 +226,50 @@ function printCareer(seedWorld: World) {
         `${nameOf(world.drivers, s.bestQualifierId)} ${decimal(s.bestQualifierPace)}`,
         `${nameOf(world.drivers, s.driverChampionId)} (${nameOf(world.teams, s.driverChampionTeamId)})`,
         nameOf(world.teams, s.constructorChampionId),
+        String(s.retirements),
+        String(s.rookies),
+      ],
+    })),
+  });
+
+  printTable('Retirements', {
+    columns: [
+      { header: 'After' },
+      { header: 'Driver' },
+      { header: 'Age', align: 'right' },
+      { header: 'Race pace', align: 'right' },
+      { header: 'Overall vs grid', align: 'right' },
+    ],
+    rows: summary.retirements.map((r) => ({
+      cells: [
+        String(r.lastSeason),
+        nameOf(world.drivers, r.driverId),
+        String(r.age),
+        decimal(r.racePace),
+        signed(r.overallPaceAboveAverage),
+      ],
+    })),
+  });
+
+  printTable('Rookies', {
+    columns: [
+      { header: 'Debut' },
+      { header: 'Driver' },
+      { header: 'Nationality' },
+      { header: 'Age', align: 'right' },
+      { header: 'Race pace', align: 'right' },
+      { header: 'Quali pace', align: 'right' },
+      { header: 'Peak race pace (age)', align: 'right' },
+    ],
+    rows: summary.rookies.map((r) => ({
+      cells: [
+        String(r.debutYear),
+        nameOf(world.drivers, r.driverId),
+        r.nationality,
+        String(r.age),
+        decimal(r.racePace),
+        decimal(r.qualifyingPace),
+        `${decimal(r.peakRacePace)} (${r.peakAge})`,
       ],
     })),
   });
@@ -232,6 +280,74 @@ function printCareer(seedWorld: World) {
   console.log(`\nDrivers titles: ${titles}`);
 }
 
+function printCareers(seedWorld: World, runs: number) {
+  const seeds = Array.from({ length: runs }, (_, index) => seed + index);
+  const summary = summariseCareers(seedWorld, seasons, seeds);
+  console.log(`\n${runs} careers of ${seasons} seasons from seeds ${seed} to ${seed + runs - 1}`);
+
+  const histogram = (counts: ReadonlyMap<number, number>) => {
+    const total = [...counts.values()].reduce((a, b) => a + b, 0);
+    return {
+      columns: [
+        { header: 'Age' },
+        { header: 'Drivers', align: 'right' as const },
+        { header: 'Share', align: 'right' as const },
+      ],
+      rows: [...counts].map(([age, count]) => ({
+        cells: [String(age), String(count), percent(count / total, 1)],
+      })),
+    };
+  };
+  printTable(
+    `Retirements by age (average ${decimal(summary.averageRetirementAge)})`,
+    histogram(summary.retirementsByAge),
+  );
+  printTable('Rookies by arrival age', histogram(summary.rookiesByAge));
+
+  printTable(`Rookies reaching ${STAR_RACE_PACE}+ race pace, by debut decade, per career`, {
+    columns: [
+      { header: 'Debuts' },
+      { header: 'Rookies', align: 'right' },
+      { header: `${STAR_RACE_PACE}+`, align: 'right' },
+      { header: 'Fewest', align: 'right' },
+      { header: 'Most', align: 'right' },
+    ],
+    rows: summary.starYears.map((d) => ({
+      cells: [
+        `${d.firstYear}-${d.lastYear}`,
+        decimal(d.rookiesPerCareer),
+        decimal(d.starsPerCareer),
+        String(d.fewestStars),
+        String(d.mostStars),
+      ],
+    })),
+  });
+
+  printTable('Grid by season, averaged over the careers', {
+    columns: [
+      { header: 'Year' },
+      { header: 'Avg race pace', align: 'right' },
+      { header: 'Avg age', align: 'right' },
+      { header: 'Retired', align: 'right' },
+      { header: 'Rookies', align: 'right' },
+    ],
+    rows: summary.grid.map((g) => ({
+      cells: [
+        String(g.year),
+        decimal(g.averageRacePace),
+        decimal(g.averageAge),
+        decimal(g.retirements),
+        decimal(g.rookies),
+      ],
+    })),
+  });
+}
+
 const world = loadSeedWorld();
-if (values.career) printCareer(world);
+const runs = values.runs === undefined ? undefined : Number(values.runs);
+if (runs !== undefined && (!values.career || !Number.isInteger(runs) || runs < 1)) {
+  throw new RangeError('--runs needs --career and a positive integer');
+}
+if (runs !== undefined) printCareers(world, runs);
+else if (values.career) printCareer(world);
 else printIndependentSeasons(world);

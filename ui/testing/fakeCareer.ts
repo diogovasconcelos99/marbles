@@ -15,10 +15,42 @@ export const fakeWorld: World = {
     { id: 'beta', name: 'Beta', carRating: 80, reliability: 0.85 },
   ],
   drivers: [
-    { id: 'ana', name: 'Ana', birthYear: 2000, racePace: 88, qualifyingPace: 90 },
-    { id: 'bea', name: 'Bea', birthYear: 1995, racePace: 85, qualifyingPace: 84 },
-    { id: 'carl', name: 'Carl', birthYear: 1990, racePace: 92, qualifyingPace: 91 },
-    { id: 'dan', name: 'Dan', birthYear: 2004, racePace: 80, qualifyingPace: 82 },
+    {
+      id: 'ana',
+      name: 'Ana',
+      nationality: 'Spain',
+      birthYear: 2000,
+      debutYear: 2020,
+      racePace: 88,
+      qualifyingPace: 90,
+    },
+    {
+      id: 'bea',
+      name: 'Bea',
+      nationality: 'United Kingdom',
+      birthYear: 1995,
+      debutYear: 2020,
+      racePace: 85,
+      qualifyingPace: 84,
+    },
+    {
+      id: 'carl',
+      name: 'Carl',
+      nationality: 'Germany',
+      birthYear: 1990,
+      debutYear: 2020,
+      racePace: 92,
+      qualifyingPace: 91,
+    },
+    {
+      id: 'dan',
+      name: 'Dan',
+      nationality: 'Italy',
+      birthYear: 2004,
+      debutYear: 2020,
+      racePace: 80,
+      qualifyingPace: 82,
+    },
   ],
   circuits: [
     { id: 'north', name: 'North Ring', country: 'Norland' },
@@ -29,6 +61,7 @@ export const fakeWorld: World = {
   /* Views never read the tuning; the engine functions that do are mocked in view tests. */
   balance: {} as World['balance'],
   points: { race: [10, 6, 4, 3] },
+  nationalities: [],
 };
 
 export const fakeRace = (

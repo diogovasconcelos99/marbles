@@ -63,8 +63,8 @@ Each milestone ends with something playable or testable, and each one adds a lay
 **Goal:** seasons chain together into a coherent multi-year world.
 
 - [x] End-of-season rollover
-- [ ] Driver ageing, progression and retirement
-- [ ] New rookies entering the world each year
+- [x] Driver ageing, progression and retirement
+- [x] New rookies entering the world each year (for now, one for every retirement)
 - [ ] Contract system: offers, negotiation, being dropped or signed
 - [ ] Simple driver market
 - [x] Team strength changing year to year (development, regulation shake-ups every 5 years; budgets later)

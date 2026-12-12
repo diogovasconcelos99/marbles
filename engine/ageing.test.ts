@@ -19,7 +19,9 @@ const driverAged = (
 ): Driver => ({
   id,
   name: id,
+  nationality: 'United Kingdom',
   birthYear: YEAR - age,
+  debutYear: YEAR - 2,
   racePace: skill,
   qualifyingPace,
 });
@@ -151,6 +153,13 @@ describe('ageDrivers', () => {
     expect(young?.qualifyingPace).toBe(agedSkill(ageing, 85, 19));
     expect(old?.racePace).toBe(agedSkill(ageing, 88, 40));
     expect(old?.qualifyingPace).toBe(agedSkill(ageing, 84, 40));
+  });
+
+  it('leaves retired drivers with the skills they last raced with', () => {
+    const retired = { ...driverAged(40, 88), retiredAfter: YEAR - 1 };
+    const [aged] = ageDrivers(worldWith([retired]), YEAR).drivers;
+
+    expect(aged).toEqual(retired);
   });
 
   it('changes only skills', () => {

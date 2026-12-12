@@ -1,4 +1,5 @@
 import { DriverLink } from '../components/DriverLink';
+import { DriverMarkers } from '../components/DriverMarkers';
 import { SeasonPicker } from '../components/SeasonPicker';
 import { Screen } from '../components/Screen';
 import { TeamLink } from '../components/TeamLink';
@@ -86,7 +87,10 @@ function StandingsTable({
             <td>{row.position}</td>
             <td>
               {onDriver ? (
-                <DriverLink driverId={row.id} name={row.name} onDriver={onDriver} />
+                <>
+                  <DriverLink driverId={row.id} name={row.name} onDriver={onDriver} />
+                  {row.markers && <DriverMarkers {...row.markers} />}
+                </>
               ) : (
                 <TeamLink teamId={row.id} name={row.name} onTeam={onTeam} />
               )}

@@ -6,7 +6,7 @@ import {
   SEED_YEAR,
   simulateSeason,
 } from '../engine';
-import { summariseCareer } from '../scripts/career';
+import { STAR_RACE_PACE, summariseCareer, summariseCareers } from '../scripts/career';
 import { summarise } from '../scripts/stats';
 
 const world = loadSeedWorld();
@@ -89,12 +89,19 @@ describe('career summary', () => {
   const summary = summariseCareer(world, seasonCount, 1);
   const years = Array.from({ length: seasonCount }, (_, index) => SEED_YEAR + index);
 
-  it('follows every driver on the grid through every season', () => {
+  /** The years a driver was entered: from their debut, or the first season, to their last. */
+  const yearsRacedBy = (driverId: string) => {
+    const driver = summary.world.drivers.find((d) => d.id === driverId);
+    const last = driver?.retiredAfter ?? years.at(-1) ?? SEED_YEAR;
+    return years.filter((year) => year >= (driver?.debutYear ?? SEED_YEAR) && year <= last);
+  };
+
+  it('follows every driver who raced through every season they were on the grid', () => {
     expect(summary.driverRacePaces.map((d) => d.driverId).sort()).toEqual(
-      world.entries.map((e) => e.driverId).sort(),
+      summary.world.drivers.map((d) => d.id).sort(),
     );
     for (const driver of summary.driverRacePaces) {
-      expect([...driver.paceByYear.keys()]).toEqual(years);
+      expect([...driver.paceByYear.keys()]).toEqual(yearsRacedBy(driver.driverId));
     }
   });
 
@@ -136,16 +143,20 @@ describe('career summary', () => {
 
   it('summarises the grid of each season', () => {
     expect(summary.seasons.map((s) => s.year)).toEqual(years);
+    const pacesIn = (histories: typeof summary.driverRacePaces, year: number) =>
+      histories.flatMap((d) => {
+        const pace = d.paceByYear.get(year);
+        return pace === undefined ? [] : [pace];
+      });
     for (const season of summary.seasons) {
-      const racePaces = summary.driverRacePaces.map((d) => d.paceByYear.get(season.year) ?? 0);
+      const racePaces = pacesIn(summary.driverRacePaces, season.year);
+      expect(racePaces).toHaveLength(world.entries.length);
       expect(season.averageRacePace).toBeCloseTo(
         racePaces.reduce((a, b) => a + b, 0) / racePaces.length,
       );
       expect(season.bestDriverRacePace).toBe(Math.max(...racePaces));
 
-      const qualifyingPaces = summary.driverQualifyingPaces.map(
-        (d) => d.paceByYear.get(season.year) ?? 0,
-      );
+      const qualifyingPaces = pacesIn(summary.driverQualifyingPaces, season.year);
       expect(season.averageQualifyingPace).toBeCloseTo(
         qualifyingPaces.reduce((a, b) => a + b, 0) / qualifyingPaces.length,
       );
@@ -154,17 +165,49 @@ describe('career summary', () => {
   });
 
   it("gives each driver's age in every season and the grid's average age", () => {
-    const birthYearOf = (id: string) => world.drivers.find((d) => d.id === id)?.birthYear ?? 0;
+    const birthYearOf = (id: string) =>
+      summary.world.drivers.find((d) => d.id === id)?.birthYear ?? 0;
 
     for (const driver of summary.driverRacePaces) {
       expect([...driver.ageByYear]).toEqual(
-        years.map((year) => [year, year - birthYearOf(driver.driverId)]),
+        yearsRacedBy(driver.driverId).map((year) => [year, year - birthYearOf(driver.driverId)]),
       );
     }
     const firstSeasonAges = world.entries.map((e) => SEED_YEAR - birthYearOf(e.driverId));
     expect(summary.seasons[0]?.averageAge).toBeCloseTo(
       firstSeasonAges.reduce((a, b) => a + b, 0) / firstSeasonAges.length,
     );
+  });
+
+  it('lists every retirement as the driver raced their last season, and counts them by season', () => {
+    const retired = summary.world.drivers.filter((d) => d.retiredAfter !== undefined);
+    expect(summary.retirements.map((r) => r.driverId).sort()).toEqual(
+      retired.map((d) => d.id).sort(),
+    );
+    for (const retirement of summary.retirements) {
+      const pace = summary.driverRacePaces.find((d) => d.driverId === retirement.driverId);
+      expect(retirement.racePace).toBe(pace?.paceByYear.get(retirement.lastSeason));
+      expect(retirement.age).toBe(pace?.ageByYear.get(retirement.lastSeason));
+    }
+    for (const season of summary.seasons) {
+      expect(season.retirements).toBe(
+        summary.retirements.filter((r) => r.lastSeason === season.year).length,
+      );
+    }
+  });
+
+  it('lists every rookie with their arrival and peak, one for each retirement before them', () => {
+    expect(summary.rookies.length).toBeGreaterThan(0);
+    for (const rookie of summary.rookies) {
+      const pace = summary.driverRacePaces.find((d) => d.driverId === rookie.driverId);
+      expect(rookie.racePace).toBe(pace?.paceByYear.get(rookie.debutYear));
+      expect(rookie.peakRacePace).toBe(pace?.peakPace);
+    }
+    for (const season of summary.seasons.slice(1)) {
+      const before = summary.seasons.find((s) => s.year === season.year - 1);
+      expect(season.rookies).toBe(before?.retirements);
+    }
+    expect(summary.seasons[0]?.rookies).toBe(0);
   });
 
   it('marks the first season under new regulations', () => {
@@ -180,5 +223,45 @@ describe('career summary', () => {
 
   it('is reproducible', () => {
     expect(summariseCareer(world, seasonCount, 1)).toEqual(summary);
+  });
+});
+
+describe('careers summary', () => {
+  const seasonCount = 20;
+  const seeds = [1, 2, 3];
+  const careers = seeds.map((seed) => summariseCareer(world, seasonCount, seed));
+  const summary = summariseCareers(world, seasonCount, seeds);
+
+  it('counts every retirement and rookie of every career by age', () => {
+    const total = (counts: ReadonlyMap<number, number>) =>
+      [...counts.values()].reduce((a, b) => a + b, 0);
+    expect(total(summary.retirementsByAge)).toBe(
+      careers.reduce((sum, c) => sum + c.retirements.length, 0),
+    );
+    expect(total(summary.rookiesByAge)).toBe(careers.reduce((sum, c) => sum + c.rookies.length, 0));
+  });
+
+  it('only judges debut decades whose rookies all reach their peak age before the end', () => {
+    /* Rookies of 2027-2036 arrive at 18 at the youngest and peak at 27, by 2045 at the latest. */
+    expect(summary.starYears.map((d) => [d.firstYear, d.lastYear])).toEqual([[2027, 2036]]);
+    const [firstStarYears] = summary.starYears;
+    const starsPerCareer = careers.map(
+      (c) =>
+        c.rookies.filter((r) => r.debutYear <= 2036 && r.peakRacePace >= STAR_RACE_PACE).length,
+    );
+    expect(firstStarYears?.starsPerCareer).toBeCloseTo(
+      starsPerCareer.reduce((a, b) => a + b, 0) / seeds.length,
+    );
+    expect(firstStarYears?.fewestStars).toBe(Math.min(...starsPerCareer));
+    expect(firstStarYears?.mostStars).toBe(Math.max(...starsPerCareer));
+  });
+
+  it('averages the grid of each season over the careers', () => {
+    expect(summary.grid.map((g) => g.year)).toEqual(careers[0]?.seasons.map((s) => s.year));
+    const [first] = summary.grid;
+    const firstSeasons = careers.map((c) => c.seasons[0]);
+    expect(first?.averageAge).toBeCloseTo(
+      firstSeasons.reduce((sum, s) => sum + (s?.averageAge ?? 0), 0) / seeds.length,
+    );
   });
 });

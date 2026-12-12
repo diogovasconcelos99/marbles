@@ -5,6 +5,7 @@ import {
   careerStats,
   driversOfTeam,
   expectedPositions,
+  isRookieIn,
   teamOfDriver,
 } from '../engine';
 import { namesOf } from './names';
@@ -16,7 +17,7 @@ import {
   statsOf,
   teamProfileView,
 } from './statsView';
-import { currentSeason, fakeCareer, fakeNames, pastSeason } from './testing/fakeCareer';
+import { currentSeason, fakeCareer, fakeNames, fakeWorld, pastSeason } from './testing/fakeCareer';
 import {
   fakeCareerStats,
   fakeDriverSeason,
@@ -112,6 +113,7 @@ describe('driverProfileView', () => {
 
   beforeEach(() => {
     vi.mocked(careerStats).mockReturnValue(fakeCareerStats({ drivers: [bea] }));
+    vi.mocked(isRookieIn).mockReturnValue(false);
   });
 
   it('describes the driver now, from the current season and the engine', () => {
@@ -121,6 +123,10 @@ describe('driverProfileView', () => {
       teamId: 'alpha',
       teamName: 'Team of bea',
       isPlayer: true,
+      nationality: 'United Kingdom',
+      retiredAfter: null,
+      rookie: false,
+      titleYears: [],
       age: 27,
       birthYear: 1995,
       racePace: 85,
@@ -128,6 +134,31 @@ describe('driverProfileView', () => {
       headToHead,
     });
     expect(teamOfDriver).toHaveBeenCalledWith(currentSeason, 'bea');
+  });
+
+  it('marks retirement, the rookie season and every title year', () => {
+    const retiredBea = {
+      ...fakeWorld,
+      drivers: fakeWorld.drivers.map((d) => (d.id === 'bea' ? { ...d, retiredAfter: 2026 } : d)),
+    };
+    vi.mocked(isRookieIn).mockReturnValue(true);
+    vi.mocked(careerStats).mockReturnValue(
+      fakeCareerStats({
+        drivers: [bea],
+        champions: [
+          { year: 2024, driverId: 'bea', driverTeamId: 'alpha', constructorId: 'alpha' },
+          { year: 2025, driverId: 'carl', driverTeamId: 'beta', constructorId: 'beta' },
+          { year: 2026, driverId: 'bea', driverTeamId: 'alpha', constructorId: 'alpha' },
+        ],
+      }),
+    );
+
+    expect(driverProfileView({ ...career, world: retiredBea }, 'bea')).toMatchObject({
+      retiredAfter: 2026,
+      rookie: true,
+      titleYears: [2024, 2026],
+    });
+    expect(isRookieIn).toHaveBeenCalledWith(expect.objectContaining({ id: 'bea' }), 2027);
   });
 
   it('writes the career totals in display order', () => {
