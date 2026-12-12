@@ -31,7 +31,7 @@ export interface StandingRow {
 }
 
 export interface StandingDebug {
-  /** Driver skill, or the team's car rating. */
+  /** The driver's race pace, or the team's car rating. */
   readonly rating: number;
   /** Team reliability: the chance that one car finishes a race. Absent for drivers. */
   readonly reliability?: number;

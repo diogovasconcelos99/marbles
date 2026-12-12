@@ -30,7 +30,7 @@ export function ChooseDriver({ teams, onChoose, onBack }: ChooseDriverProps) {
                   {driver.driverName}
                 </button>
                 <span>Age {driver.age}</span>
-                <span>Skill {rating(driver.skill)}</span>
+                <span>Race pace {rating(driver.racePace)}</span>
               </li>
             ))}
           </ul>
