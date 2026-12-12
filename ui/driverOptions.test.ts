@@ -1,31 +1,48 @@
-import { describe, expect, it } from 'vitest';
-import { loadSeedWorld, SEED_YEAR } from '../engine';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ageIn } from '../engine';
 import { teamOptions } from './driverOptions';
+import { fakeWorld } from './testing/fakeCareer';
+
+vi.mock('../engine');
+
+beforeEach(() => {
+  /* Ages handed out in call order, so the test shows the view takes them from the engine. */
+  vi.mocked(ageIn).mockReset();
+  vi.mocked(ageIn).mockReturnValueOnce(21).mockReturnValueOnce(22).mockReturnValueOnce(23);
+  vi.mocked(ageIn).mockReturnValue(24);
+});
 
 describe('teamOptions', () => {
-  const world = loadSeedWorld();
-  const options = teamOptions(world, SEED_YEAR);
-
-  it('offers every driver on the grid exactly once', () => {
-    const offered = options.flatMap((team) => team.drivers.map((driver) => driver.driverId));
-
-    expect(offered.sort()).toEqual(world.entries.map((e) => e.driverId).sort());
+  it('groups the grid by team, in world order, with ratings and ages for the year', () => {
+    expect(teamOptions(fakeWorld, 2030)).toEqual([
+      {
+        teamId: 'alpha',
+        teamName: 'Alpha',
+        carRating: 90,
+        drivers: [
+          { driverId: 'ana', driverName: 'Ana', age: 21, racePace: 88 },
+          { driverId: 'bea', driverName: 'Bea', age: 22, racePace: 85 },
+        ],
+      },
+      {
+        teamId: 'beta',
+        teamName: 'Beta',
+        carRating: 80,
+        drivers: [
+          { driverId: 'carl', driverName: 'Carl', age: 23, racePace: 92 },
+          { driverId: 'dan', driverName: 'Dan', age: 24, racePace: 80 },
+        ],
+      },
+    ]);
+    expect(vi.mocked(ageIn).mock.calls).toEqual(fakeWorld.drivers.map((driver) => [driver, 2030]));
   });
 
-  it('pairs each team with its own drivers and ratings', () => {
-    const mercedes = options.find((team) => team.teamId === 'mercedes');
+  it('leaves out drivers who are not entered, and keeps a team without drivers', () => {
+    const world = { ...fakeWorld, entries: fakeWorld.entries.filter((e) => e.teamId === 'beta') };
 
-    expect(mercedes?.drivers.map((d) => d.driverId)).toEqual(['george-russell', 'kimi-antonelli']);
-    expect(mercedes?.carRating).toBe(world.teams.find((t) => t.id === 'mercedes')?.carRating);
-  });
-
-  it('gives each driver their age in the starting season', () => {
-    const ageOfVerstappen = (year: number) =>
-      teamOptions(world, year)
-        .flatMap((team) => team.drivers)
-        .find((driver) => driver.driverId === 'max-verstappen')?.age;
-
-    expect(ageOfVerstappen(2026)).toBe(29);
-    expect(ageOfVerstappen(2030)).toBe(33);
+    expect(teamOptions(world, 2030).map((team) => [team.teamId, team.drivers.length])).toEqual([
+      ['alpha', 0],
+      ['beta', 2],
+    ]);
   });
 });

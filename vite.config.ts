@@ -6,5 +6,7 @@ export default defineConfig({
   test: {
     environment: 'node',
     include: ['engine/**/*.test.ts', 'ui/**/*.test.{ts,tsx}', 'tests/**/*.test.ts'],
+    /* Every test starts with empty mock call records, so a call check never sees another test. */
+    clearMocks: true,
   },
 });

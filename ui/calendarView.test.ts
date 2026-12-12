@@ -1,81 +1,66 @@
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { calendarView } from './calendarView';
-import { careerAfter, careerInSecondSeason } from './testing/careers';
+import { namesOf } from './names';
+import { fakeCareer, fakeNames, pastSeason } from './testing/fakeCareer';
 
-describe('calendarView', () => {
-  it('lists every round, with only the first one next before any race', () => {
-    const rounds = calendarView(careerAfter(0));
+vi.mock('./names');
 
-    expect(rounds).toHaveLength(23);
-    expect(rounds.map((r) => r.status)).toEqual(['next', ...Array<string>(22).fill('upcoming')]);
-    expect(
-      rounds.every(
-        (r) =>
-          r.winnerId === null &&
-          r.winnerName === null &&
-          r.playerGrid === null &&
-          r.playerFinish === null,
-      ),
-    ).toBe(true);
-  });
-
-  it('fills in the races already run, then marks the next one', () => {
-    const career = careerAfter(3);
-    const rounds = calendarView(career);
-    const [first] = career.season.results;
-    const winnerId = first?.classified[0]?.driverId;
-
-    expect(rounds.slice(0, 5).map((r) => r.status)).toEqual([
-      'done',
-      'done',
-      'done',
-      'next',
-      'upcoming',
-    ]);
-    expect(rounds[0]?.country).toBe(career.world.circuits[0]?.country);
-    expect(rounds[0]?.winnerId).toBe(winnerId);
-    expect(rounds[0]?.winnerName).toBe(career.world.drivers.find((d) => d.id === winnerId)?.name);
-  });
-
-  it("gives the player's finish as a position, or DNF", () => {
-    const career = careerAfter(23);
-    const finishes = calendarView(career).map((r) => r.playerFinish);
-    const expected = career.season.results.map((result) => {
-      const index = result.classified.findIndex((e) => e.driverId === career.playerDriverId);
-      return index < 0 ? 'DNF' : `P${index + 1}`;
-    });
-
-    expect(finishes).toEqual(expected);
-    expect(finishes.every((f) => /^(P\d+|DNF)$/.test(f ?? ''))).toBe(true);
-  });
-
-  it("gives the player's starting position in every race run", () => {
-    const career = careerAfter(5);
-    const grids = calendarView(career).map((r) => r.playerGrid);
-    const expected = career.season.results.map((result) => {
-      const index = result.grid.findIndex((e) => e.driverId === career.playerDriverId);
-      return `P${index + 1}`;
-    });
-
-    expect(grids.slice(0, 5)).toEqual(expected);
-    expect(grids.slice(5).every((grid) => grid === null)).toBe(true);
-  });
-
-  it('has no next round once the season is complete', () => {
-    expect(calendarView(careerAfter(23)).every((r) => r.status === 'done')).toBe(true);
-  });
+beforeEach(() => {
+  vi.mocked(namesOf).mockReturnValue(fakeNames);
 });
 
-describe('calendarView of a past season', () => {
-  it('shows that season, every round done', () => {
-    const career = careerInSecondSeason();
-    const [past] = career.history;
-    if (!past) throw new Error('Expected a past season');
-    const rounds = calendarView(career, past);
+describe('calendarView', () => {
+  const career = fakeCareer();
 
-    expect(rounds.every((r) => r.status === 'done')).toBe(true);
-    expect(rounds[0]?.winnerId).toBe(past.results[0]?.classified[0]?.driverId);
-    expect(calendarView(career)[0]?.status).toBe('done');
-    expect(calendarView(career)[1]?.status).toBe('next');
+  it("lists every round: those run with the winner and the player's grid and finish", () => {
+    expect(calendarView(career)).toEqual([
+      {
+        round: 1,
+        circuitName: 'Circuit north',
+        country: 'Country north',
+        status: 'done',
+        winnerId: 'ana',
+        winnerName: 'Driver ana',
+        playerGrid: 'P1',
+        playerFinish: 'P2',
+      },
+      {
+        round: 2,
+        circuitName: 'Circuit south',
+        country: 'Country south',
+        status: 'done',
+        winnerId: 'carl',
+        winnerName: 'Driver carl',
+        playerGrid: 'P3',
+        playerFinish: 'DNF',
+      },
+      {
+        round: 3,
+        circuitName: 'Circuit east',
+        country: 'Country east',
+        status: 'next',
+        winnerId: null,
+        winnerName: null,
+        playerGrid: null,
+        playerFinish: null,
+      },
+    ]);
+  });
+
+  it('marks only the first round next before any race, the rest upcoming', () => {
+    const fresh = fakeCareer({ season: { ...career.season, results: [] } });
+
+    expect(calendarView(fresh).map((r) => r.status)).toEqual(['next', 'upcoming', 'upcoming']);
+  });
+
+  it('shows a past season, complete with no next round, named from that season', () => {
+    const rounds = calendarView(career, pastSeason);
+
+    expect(rounds.map((r) => [r.status, r.winnerId, r.playerGrid, r.playerFinish])).toEqual([
+      ['done', 'ana', 'P3', 'P3'],
+      ['done', 'carl', 'P4', 'DNF'],
+      ['done', 'bea', 'P2', 'P1'],
+    ]);
+    expect(namesOf).toHaveBeenCalledWith({ world: career.world, season: pastSeason });
   });
 });
