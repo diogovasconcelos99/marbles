@@ -115,7 +115,12 @@ export function Calendar({
             <th scope="col">Rd</th>
             <th scope="col">Circuit</th>
             <th scope="col">Winner</th>
-            <th scope="col">You</th>
+            <th scope="col" title="Your starting position">
+              Quali
+            </th>
+            <th scope="col" title="Your finish">
+              Race
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -141,6 +146,7 @@ export function Calendar({
                   ''
                 )}
               </td>
+              <td>{r.playerGrid ?? ''}</td>
               <td>{r.playerFinish ?? ''}</td>
             </tr>
           ))}

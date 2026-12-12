@@ -15,6 +15,9 @@ export interface HeadToHead {
   /** Races where both cars finished, split by who finished ahead. */
   readonly racesAhead: number;
   readonly racesBehind: number;
+  /** Every race, split by who started ahead on the grid. */
+  readonly qualifyingAhead: number;
+  readonly qualifyingBehind: number;
   /** Completed seasons, split by who finished higher in the drivers' standings. */
   readonly seasonsAhead: number;
   readonly seasonsBehind: number;
@@ -24,7 +27,7 @@ export interface DriverSeason {
   readonly year: number;
   readonly teamId: string;
   /** The driver's race pace that season. */
-  readonly skill: number;
+  readonly racePace: number;
   /** The driver's qualifying pace that season. */
   readonly qualifyingPace: number;
   /** Position in the drivers' standings; provisional while the season is running. */
@@ -129,11 +132,20 @@ export interface CareerStats {
   readonly champions: readonly Champion[];
 }
 
-const NO_H2H: HeadToHead = { racesAhead: 0, racesBehind: 0, seasonsAhead: 0, seasonsBehind: 0 };
+const NO_H2H: HeadToHead = {
+  racesAhead: 0,
+  racesBehind: 0,
+  qualifyingAhead: 0,
+  qualifyingBehind: 0,
+  seasonsAhead: 0,
+  seasonsBehind: 0,
+};
 
 const addHeadToHead = (a: HeadToHead, b: HeadToHead): HeadToHead => ({
   racesAhead: a.racesAhead + b.racesAhead,
   racesBehind: a.racesBehind + b.racesBehind,
+  qualifyingAhead: a.qualifyingAhead + b.qualifyingAhead,
+  qualifyingBehind: a.qualifyingBehind + b.qualifyingBehind,
   seasonsAhead: a.seasonsAhead + b.seasonsAhead,
   seasonsBehind: a.seasonsBehind + b.seasonsBehind,
 });
@@ -162,11 +174,19 @@ function driverSeason(
   let scored = 0;
   let racesAhead = 0;
   let racesBehind = 0;
+  let qualifyingAhead = 0;
+  let qualifyingBehind = 0;
 
   for (const result of season.results) {
     const index = result.classified.findIndex((car) => car.driverId === driverId);
     const gridIndex = result.grid.findIndex((car) => car.driverId === driverId);
     gridPositions.push(gridIndex + 1);
+    for (const teammate of teammates) {
+      const otherGrid = result.grid.findIndex((car) => car.driverId === teammate);
+      if (otherGrid < 0) continue;
+      if (gridIndex < otherGrid) qualifyingAhead += 1;
+      else qualifyingBehind += 1;
+    }
     if (gridIndex === 0 && index === 0) winsFromPole += 1;
     wonRace.push(index === 0);
     if (index < 0) {
@@ -194,7 +214,7 @@ function driverSeason(
   const line: DriverSeason = {
     year: season.year,
     teamId,
-    skill: season.ratings.race[driverId] ?? 0,
+    racePace: season.ratings.race[driverId] ?? 0,
     qualifyingPace: season.ratings.qualifying[driverId] ?? 0,
     position: own,
     points: row?.points ?? 0,
@@ -206,7 +226,14 @@ function driverSeason(
     frontRows: gridPositions.filter((p) => p <= 2).length,
     winsFromPole,
     complete,
-    headToHead: { racesAhead, racesBehind, seasonsAhead, seasonsBehind },
+    headToHead: {
+      racesAhead,
+      racesBehind,
+      qualifyingAhead,
+      qualifyingBehind,
+      seasonsAhead,
+      seasonsBehind,
+    },
   };
   return {
     line,

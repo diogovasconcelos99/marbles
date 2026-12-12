@@ -15,20 +15,27 @@ const profile: DriverProfileView = {
   isPlayer: true,
   age: 25,
   birthYear: 2002,
-  skill: 90.3,
+  racePace: 90.3,
   qualifyingPace: 92.6,
   totals: [
     ['Wins', '3'],
     ['Titles', '1'],
   ],
-  headToHead: { racesAhead: 30, racesBehind: 10, seasonsAhead: 2, seasonsBehind: 0 },
+  headToHead: {
+    racesAhead: 30,
+    racesBehind: 10,
+    qualifyingAhead: 25,
+    qualifyingBehind: 21,
+    seasonsAhead: 2,
+    seasonsBehind: 0,
+  },
   seasons: [
     {
       year: 2026,
       age: 24,
       teamId: 'alpha',
       teamName: 'Alpha',
-      skill: 90,
+      racePace: 90,
       qualifyingPace: 92,
       position: 1,
       points: 300,
@@ -45,7 +52,7 @@ const profile: DriverProfileView = {
       age: 25,
       teamId: 'alpha',
       teamName: 'Alpha',
-      skill: 90.6,
+      racePace: 90.6,
       qualifyingPace: 92.4,
       position: 4,
       points: 20,
@@ -80,6 +87,7 @@ describe('DriverProfile', () => {
     ]);
     expect(tableRows('Against teammates').slice(1)).toEqual([
       ['Races (both finished)', '30', '10'],
+      ['Qualifying', '25', '21'],
       ['Seasons (standings)', '2', '0'],
     ]);
     expect(tableRows('Season by season').slice(1)).toEqual([

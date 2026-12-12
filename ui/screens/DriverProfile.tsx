@@ -42,8 +42,9 @@ export function DriverProfile({ profile, onBack, onTeam, onClose }: DriverProfil
         )}{' '}
         Age {profile.age} (born {profile.birthYear}).{' '}
         <span className={table.detail}>
-          Debug: race pace {profile.skill === null ? NO_VALUE : rating(profile.skill)}, qualifying
-          pace {profile.qualifyingPace === null ? NO_VALUE : rating(profile.qualifyingPace)}
+          Debug: race pace {profile.racePace === null ? NO_VALUE : rating(profile.racePace)},
+          qualifying pace{' '}
+          {profile.qualifyingPace === null ? NO_VALUE : rating(profile.qualifyingPace)}
         </span>
       </p>
 
@@ -65,6 +66,11 @@ export function DriverProfile({ profile, onBack, onTeam, onClose }: DriverProfil
             <th scope="row">Races (both finished)</th>
             <td className={table.number}>{h2h.racesAhead}</td>
             <td>{h2h.racesBehind}</td>
+          </tr>
+          <tr>
+            <th scope="row">Qualifying</th>
+            <td className={table.number}>{h2h.qualifyingAhead}</td>
+            <td>{h2h.qualifyingBehind}</td>
           </tr>
           <tr>
             <th scope="row">Seasons (standings)</th>
@@ -130,7 +136,7 @@ export function DriverProfile({ profile, onBack, onTeam, onClose }: DriverProfil
               <td className={table.number}>{s.podiums}</td>
               <td className={table.number}>{s.dnfs}</td>
               <td className={table.number}>{s.poles}</td>
-              <td className={table.debug}>{rating(s.skill)}</td>
+              <td className={table.debug}>{rating(s.racePace)}</td>
               <td className={table.debug}>{rating(s.qualifyingPace)}</td>
               <td>{s.points}</td>
             </tr>

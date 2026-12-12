@@ -9,7 +9,13 @@ describe('calendarView', () => {
     expect(rounds).toHaveLength(23);
     expect(rounds.map((r) => r.status)).toEqual(['next', ...Array<string>(22).fill('upcoming')]);
     expect(
-      rounds.every((r) => r.winnerId === null && r.winnerName === null && r.playerFinish === null),
+      rounds.every(
+        (r) =>
+          r.winnerId === null &&
+          r.winnerName === null &&
+          r.playerGrid === null &&
+          r.playerFinish === null,
+      ),
     ).toBe(true);
   });
 
@@ -41,6 +47,18 @@ describe('calendarView', () => {
 
     expect(finishes).toEqual(expected);
     expect(finishes.every((f) => /^(P\d+|DNF)$/.test(f ?? ''))).toBe(true);
+  });
+
+  it("gives the player's starting position in every race run", () => {
+    const career = careerAfter(5);
+    const grids = calendarView(career).map((r) => r.playerGrid);
+    const expected = career.season.results.map((result) => {
+      const index = result.grid.findIndex((e) => e.driverId === career.playerDriverId);
+      return `P${index + 1}`;
+    });
+
+    expect(grids.slice(0, 5)).toEqual(expected);
+    expect(grids.slice(5).every((grid) => grid === null)).toBe(true);
   });
 
   it('has no next round once the season is complete', () => {

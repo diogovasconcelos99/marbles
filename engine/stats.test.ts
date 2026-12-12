@@ -85,8 +85,23 @@ describe('careerStats', () => {
       expect(qualified.teams.get('beta')?.poles).toBe(1);
     });
 
-    it("records the driver's qualifying pace each season", () => {
-      expect(qualified.drivers.get('carl')?.bySeason[0]?.qualifyingPace).toBe(99);
+    it("records the driver's race and qualifying pace each season", () => {
+      expect(qualified.drivers.get('carl')?.bySeason[0]).toMatchObject({
+        racePace: 99,
+        qualifyingPace: 99,
+      });
+    });
+
+    it('compares teammates in qualifying by who started ahead', () => {
+      /* Bea starts ahead of Ana, then Ana ahead of Bea; Carl starts ahead of Dan both times. */
+      expect(qualified.drivers.get('ana')?.headToHead).toMatchObject({
+        qualifyingAhead: 1,
+        qualifyingBehind: 1,
+      });
+      expect(qualified.drivers.get('carl')?.headToHead).toMatchObject({
+        qualifyingAhead: 2,
+        qualifyingBehind: 0,
+      });
     });
   });
 
@@ -124,6 +139,9 @@ describe('careerStats', () => {
     expect(stats.drivers.get('ana')?.headToHead).toEqual({
       racesAhead: 3,
       racesBehind: 1,
+      // Every race counts in qualifying, retirements included: behind Bea only in 2027's second.
+      qualifyingAhead: 4,
+      qualifyingBehind: 1,
       // 2027 is a points tie that Ana wins on countback (two seconds against one).
       seasonsAhead: 2,
       seasonsBehind: 0,
@@ -132,6 +150,8 @@ describe('careerStats', () => {
     expect(stats.drivers.get('dan')?.headToHead).toEqual({
       racesAhead: 0,
       racesBehind: 3,
+      qualifyingAhead: 0,
+      qualifyingBehind: 5,
       seasonsAhead: 0,
       seasonsBehind: 2,
     });
@@ -203,7 +223,7 @@ describe('expectedPositions', () => {
 
 describe('season ratings in the stats', () => {
   it('gives each season line the ratings it was raced with', () => {
-    expect(stats.drivers.get('carl')?.bySeason[0]?.skill).toBe(99);
+    expect(stats.drivers.get('carl')?.bySeason[0]?.racePace).toBe(99);
     expect(stats.teams.get('beta')?.bySeason[0]).toMatchObject({
       driverIds: ['carl', 'dan'],
       carRating: 80,

@@ -50,6 +50,9 @@ function StandingsTable({
             Wins
           </th>
           <th scope="col" className={table.number}>
+            Poles
+          </th>
+          <th scope="col" className={table.number}>
             Pod
           </th>
           <th scope="col" className={table.number}>
@@ -91,6 +94,7 @@ function StandingsTable({
               </td>
             )}
             <td className={table.number}>{row.wins}</td>
+            <td className={table.number}>{row.poles}</td>
             <td className={table.number}>{row.podiums}</td>
             <td className={table.number}>{row.dnfs}</td>
             <td className={table.debug}>{rating(row.debug.rating)}</td>

@@ -26,7 +26,7 @@ export interface ProfileSeasonRow {
   readonly teamId: string;
   readonly teamName: string;
   /** Debug: the driver's race and qualifying pace that season. */
-  readonly skill: number;
+  readonly racePace: number;
   readonly qualifyingPace: number;
   readonly position: number;
   readonly points: number;
@@ -53,7 +53,7 @@ export interface DriverProfileView {
   readonly age: number;
   readonly birthYear: number;
   /** Debug: the driver's race and qualifying pace this season. */
-  readonly skill: number | null;
+  readonly racePace: number | null;
   readonly qualifyingPace: number | null;
   /** Label and value pairs, in display order. */
   readonly totals: readonly Fact[];
@@ -84,7 +84,7 @@ export function driverProfileView(career: Career, driverId: string): DriverProfi
     isPlayer: driverId === career.playerDriverId,
     age: ageIn(driver, career.season.year),
     birthYear: driver.birthYear,
-    skill: career.season.ratings.race[driverId] ?? null,
+    racePace: career.season.ratings.race[driverId] ?? null,
     qualifyingPace: career.season.ratings.qualifying[driverId] ?? null,
     totals: [
       ['Seasons', String(stats.seasons)],
@@ -116,7 +116,7 @@ export function driverProfileView(career: Career, driverId: string): DriverProfi
       age: ageIn(driver, line.year),
       teamId: line.teamId,
       teamName: names.team(line.teamId),
-      skill: line.skill,
+      racePace: line.racePace,
       qualifyingPace: line.qualifyingPace,
       position: line.position,
       points: line.points,
