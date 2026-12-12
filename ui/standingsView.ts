@@ -19,6 +19,8 @@ export interface StandingRow {
   readonly teamName?: string;
   readonly points: number;
   readonly wins: number;
+  /** Races started on pole: by the driver, or by either of the team's cars. */
+  readonly poles: number;
   readonly podiums: number;
   /** Cars that did not finish: one per race for a driver, up to two for a team. */
   readonly dnfs: number;
@@ -65,6 +67,7 @@ export function standingsView(career: Career, season: Season = career.season): S
       teamName: names.teamOfDriver(row.id),
       points: row.points,
       wins: row.finishes[0] ?? 0,
+      poles: stats.drivers.get(row.id)?.poles ?? 0,
       podiums: stats.drivers.get(row.id)?.podiums ?? 0,
       dnfs: stats.drivers.get(row.id)?.dnfs ?? 0,
       debug: {
@@ -80,6 +83,7 @@ export function standingsView(career: Career, season: Season = career.season): S
       name: names.team(row.id),
       points: row.points,
       wins: row.finishes[0] ?? 0,
+      poles: stats.teams.get(row.id)?.poles ?? 0,
       podiums: stats.teams.get(row.id)?.podiums ?? 0,
       dnfs: stats.teams.get(row.id)?.dnfs ?? 0,
       debug: {

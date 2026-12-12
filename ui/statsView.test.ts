@@ -29,7 +29,8 @@ describe('driverProfileView', () => {
       name: 'Lando Norris',
       teamName: 'McLaren',
       isPlayer: true,
-      skill: career.season.ratings.race['lando-norris'],
+      racePace: career.season.ratings.race['lando-norris'],
+      qualifyingPace: career.season.ratings.qualifying['lando-norris'],
     });
     expect(profile?.seasons.map((s) => s.year)).toEqual([2026, 2027, 2028]);
     expect(Object.fromEntries(profile?.totals ?? [])).toMatchObject({
@@ -38,6 +39,31 @@ describe('driverProfileView', () => {
       Wins: String(stats?.wins),
       Teams: 'McLaren',
     });
+  });
+
+  it('shows poles, front rows, wins from pole and the average grid', () => {
+    const profile = driverProfileView(career, 'lando-norris');
+    const stats = statsOf(career).drivers.get('lando-norris');
+    if (!stats) throw new Error('Expected stats');
+    const conversion = (stats.winsFromPole / stats.poles) * 100;
+
+    expect(stats.poles).toBeGreaterThan(0);
+    expect(Object.fromEntries(profile?.totals ?? [])).toMatchObject({
+      Poles: String(stats.poles),
+      'Front rows': String(stats.frontRows),
+      'Wins from pole': `${stats.winsFromPole} of ${stats.poles} (${conversion.toFixed(1)}%)`,
+      'Average grid': stats.avgGrid?.toFixed(1),
+    });
+    expect(profile?.seasons.map((s) => s.poles)).toEqual(stats.bySeason.map((l) => l.poles));
+  });
+
+  it('shows no pole conversion for a driver without poles', () => {
+    const stats = statsOf(career).drivers;
+    const withoutPoles = [...stats.values()].find((d) => d.poles === 0);
+    if (!withoutPoles) throw new Error('Expected a driver without poles');
+    const totals = Object.fromEntries(driverProfileView(career, withoutPoles.id)?.totals ?? []);
+
+    expect(totals['Wins from pole']).toBe('-');
   });
 
   it('gives the teammate and race head-to-head for each season', () => {
@@ -100,6 +126,18 @@ describe('recordsView', () => {
     expect(total("Constructors' titles")).toBe(3);
   });
 
+  it('ranks drivers and teams by poles and wins from pole', () => {
+    const stats = statsOf(career);
+    const topPoles = Math.max(...[...stats.drivers.values()].map((d) => d.poles));
+    const topTeamPoles = Math.max(...[...stats.teams.values()].map((t) => t.poles));
+
+    expect(byTitle('Poles')?.rows[0]?.value).toBe(topPoles);
+    expect(byTitle('Team poles')?.rows[0]?.value).toBe(topTeamPoles);
+    for (const row of byTitle('Wins from pole')?.rows ?? []) {
+      expect(row.value).toBeLessThanOrEqual(stats.drivers.get(row.id)?.poles ?? 0);
+    }
+  });
+
   it('marks only the player and the teams the player drove for', () => {
     const marked = tables.flatMap((t) => t.rows.filter((r) => r.isPlayer).map((r) => r.id));
 
@@ -142,6 +180,7 @@ describe('teamProfileView', () => {
     expect(totals).toMatchObject({
       Seasons: '3',
       Wins: String(stats.teams.get('mclaren')?.wins),
+      Poles: String(stats.teams.get('mclaren')?.poles),
       "Drivers' titles": String(stats.champions.filter((c) => c.driverTeamId === 'mclaren').length),
     });
   });

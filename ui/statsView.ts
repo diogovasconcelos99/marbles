@@ -25,13 +25,15 @@ export interface ProfileSeasonRow {
   readonly age: number;
   readonly teamId: string;
   readonly teamName: string;
-  /** Debug: the driver's skill that season. */
-  readonly skill: number;
+  /** Debug: the driver's race and qualifying pace that season. */
+  readonly racePace: number;
+  readonly qualifyingPace: number;
   readonly position: number;
   readonly points: number;
   readonly wins: number;
   readonly podiums: number;
   readonly dnfs: number;
+  readonly poles: number;
   /** The teammate(s) that season, joined with commas. */
   readonly teammateNames: string;
   /** Races where both finished, as "ahead v behind", such as "13v10". */
@@ -50,8 +52,9 @@ export interface DriverProfileView {
   /** The driver's age in the current season. */
   readonly age: number;
   readonly birthYear: number;
-  /** Debug: the driver's skill rating in the career's world. */
-  readonly skill: number | null;
+  /** Debug: the driver's race and qualifying pace this season. */
+  readonly racePace: number | null;
+  readonly qualifyingPace: number | null;
   /** Label and value pairs, in display order. */
   readonly totals: readonly Fact[];
   readonly headToHead: HeadToHead;
@@ -81,7 +84,8 @@ export function driverProfileView(career: Career, driverId: string): DriverProfi
     isPlayer: driverId === career.playerDriverId,
     age: ageIn(driver, career.season.year),
     birthYear: driver.birthYear,
-    skill: career.season.ratings.race[driverId] ?? null,
+    racePace: career.season.ratings.race[driverId] ?? null,
+    qualifyingPace: career.season.ratings.qualifying[driverId] ?? null,
     totals: [
       ['Seasons', String(stats.seasons)],
       ['Titles', String(stats.titles)],
@@ -92,6 +96,15 @@ export function driverProfileView(career: Career, driverId: string): DriverProfi
       ['DNFs', String(stats.dnfs)],
       ['Points', String(stats.points)],
       ['Win rate', stats.starts > 0 ? percent(stats.wins / stats.starts, 1) : NO_VALUE],
+      ['Poles', String(stats.poles)],
+      ['Front rows', String(stats.frontRows)],
+      [
+        'Wins from pole',
+        stats.poles > 0
+          ? `${stats.winsFromPole} of ${stats.poles} (${percent(stats.winsFromPole / stats.poles, 1)})`
+          : NO_VALUE,
+      ],
+      ['Average grid', decimal(stats.avgGrid)],
       ['Best finish', position(stats.bestFinish)],
       ['Average finish', decimal(stats.avgFinish)],
       ['Longest win streak', String(stats.longestWinStreak)],
@@ -103,12 +116,14 @@ export function driverProfileView(career: Career, driverId: string): DriverProfi
       age: ageIn(driver, line.year),
       teamId: line.teamId,
       teamName: names.team(line.teamId),
-      skill: line.skill,
+      racePace: line.racePace,
+      qualifyingPace: line.qualifyingPace,
       position: line.position,
       points: line.points,
       wins: line.wins,
       podiums: line.podiums,
       dnfs: line.dnfs,
+      poles: line.poles,
       teammateNames: teammatesIn(line.year, line.teamId),
       headToHead: `${line.headToHead.racesAhead}v${line.headToHead.racesBehind}`,
       complete: line.complete,
@@ -193,12 +208,15 @@ export function recordsView(career: Career): RecordTable[] {
   return [
     table("Drivers' titles", 'driver', all, (d) => d.titles),
     table('Wins', 'driver', all, (d) => d.wins),
+    table('Poles', 'driver', all, (d) => d.poles),
+    table('Wins from pole', 'driver', all, (d) => d.winsFromPole),
     table('Podiums', 'driver', all, (d) => d.podiums),
     table('Points', 'driver', all, (d) => d.points),
     table('Longest win streak', 'driver', all, (d) => d.longestWinStreak),
     table('Consecutive titles', 'driver', all, (d) => d.mostConsecutiveTitles),
     table("Constructors' titles", 'team', teams, (t) => t.titles),
     table('Team wins', 'team', teams, (t) => t.wins),
+    table('Team poles', 'team', teams, (t) => t.poles),
     table('One-twos', 'team', teams, (t) => t.oneTwos),
   ];
 }
@@ -218,6 +236,7 @@ export interface TeamSeasonRow {
   readonly podiums: number;
   readonly oneTwos: number;
   readonly dnfs: number;
+  readonly poles: number;
   /** Debug: the car's ratings that season, and where pace alone would have placed the team. */
   readonly carRating: number;
   readonly reliability: number;
@@ -274,6 +293,7 @@ export function teamProfileView(career: Career, teamId: string): TeamProfileView
       ['Best position', position(bestPosition)],
       ['Starts', String(stats.starts)],
       ['Wins', String(stats.wins)],
+      ['Poles', String(stats.poles)],
       ['Podiums', String(stats.podiums)],
       ['One-twos', String(stats.oneTwos)],
       ['DNFs', String(stats.dnfs)],
@@ -290,6 +310,7 @@ export function teamProfileView(career: Career, teamId: string): TeamProfileView
         podiums: line.podiums,
         oneTwos: line.oneTwos,
         dnfs: line.dnfs,
+        poles: line.poles,
         carRating: line.carRating,
         reliability: line.reliability,
         expected: season ? (expectedPositions(career.world, season).teams.get(teamId) ?? 0) : 0,

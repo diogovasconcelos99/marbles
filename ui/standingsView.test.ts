@@ -22,6 +22,13 @@ describe('standingsView', () => {
     );
   });
 
+  it('counts one pole per race in each table', () => {
+    const total = (rows: readonly { poles: number }[]) => rows.reduce((sum, r) => sum + r.poles, 0);
+
+    expect(total(view.drivers)).toBe(career.season.results.length);
+    expect(total(view.constructors)).toBe(career.season.results.length);
+  });
+
   it('counts wins once per race in each table', () => {
     const total = (rows: readonly { wins: number }[]) => rows.reduce((sum, r) => sum + r.wins, 0);
 

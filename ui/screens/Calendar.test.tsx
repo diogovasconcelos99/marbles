@@ -15,6 +15,7 @@ const midSeason: CalendarRound[] = [
     status: 'done',
     winnerId: 'ana',
     winnerName: 'Ana',
+    playerGrid: 'P2',
     playerFinish: 'P4',
   },
   {
@@ -24,6 +25,7 @@ const midSeason: CalendarRound[] = [
     status: 'done',
     winnerId: 'bruno',
     winnerName: 'Bruno',
+    playerGrid: 'P7',
     playerFinish: 'DNF',
   },
   {
@@ -33,6 +35,7 @@ const midSeason: CalendarRound[] = [
     status: 'next',
     winnerId: null,
     winnerName: null,
+    playerGrid: null,
     playerFinish: null,
   },
   {
@@ -42,6 +45,7 @@ const midSeason: CalendarRound[] = [
     status: 'upcoming',
     winnerId: null,
     winnerName: null,
+    playerGrid: null,
     playerFinish: null,
   },
 ];
@@ -104,14 +108,14 @@ describe('Calendar', () => {
     expect(screen.getByText('Next: Gamma Bay, Gabon, round 3 of 4')).toBeTruthy();
   });
 
-  it('shows every round with its country, winner and the player finish', () => {
+  it("shows every round with its country, winner and the player's grid and finish", () => {
     setup();
 
     expect(screen.getByText('Aland').closest('td')?.firstChild?.textContent).toBe('Alpha Ring');
-    expect(rowCells('Alpha Ring')).toEqual(['1', 'Alpha RingAland', 'Ana', 'P4']);
-    expect(rowCells('Beta Park')).toEqual(['2', 'Beta ParkBermuda', 'Bruno', 'DNF']);
-    expect(rowCells('Gamma Bay')).toEqual(['3', 'Gamma BayGabon', 'Next', '']);
-    expect(rowCells('Delta Hill')).toEqual(['4', 'Delta HillDenmark', '', '']);
+    expect(rowCells('Alpha Ring')).toEqual(['1', 'Alpha RingAland', 'Ana', 'P2', 'P4']);
+    expect(rowCells('Beta Park')).toEqual(['2', 'Beta ParkBermuda', 'Bruno', 'P7', 'DNF']);
+    expect(rowCells('Gamma Bay')).toEqual(['3', 'Gamma BayGabon', 'Next', '', '']);
+    expect(rowCells('Delta Hill')).toEqual(['4', 'Delta HillDenmark', '', '', '']);
   });
 
   it('offers Next season instead of Next race once the season is complete', () => {

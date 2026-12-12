@@ -15,24 +15,34 @@ const profile: DriverProfileView = {
   isPlayer: true,
   age: 25,
   birthYear: 2002,
-  skill: 90.3,
+  racePace: 90.3,
+  qualifyingPace: 92.6,
   totals: [
     ['Wins', '3'],
     ['Titles', '1'],
   ],
-  headToHead: { racesAhead: 30, racesBehind: 10, seasonsAhead: 2, seasonsBehind: 0 },
+  headToHead: {
+    racesAhead: 30,
+    racesBehind: 10,
+    qualifyingAhead: 25,
+    qualifyingBehind: 21,
+    seasonsAhead: 2,
+    seasonsBehind: 0,
+  },
   seasons: [
     {
       year: 2026,
       age: 24,
       teamId: 'alpha',
       teamName: 'Alpha',
-      skill: 90,
+      racePace: 90,
+      qualifyingPace: 92,
       position: 1,
       points: 300,
       wins: 3,
       podiums: 8,
       dnfs: 1,
+      poles: 5,
       teammateNames: 'Bea',
       headToHead: '13v10',
       complete: true,
@@ -42,12 +52,14 @@ const profile: DriverProfileView = {
       age: 25,
       teamId: 'alpha',
       teamName: 'Alpha',
-      skill: 90.6,
+      racePace: 90.6,
+      qualifyingPace: 92.4,
       position: 4,
       points: 20,
       wins: 0,
       podiums: 1,
       dnfs: 0,
+      poles: 0,
       teammateNames: 'Bea',
       headToHead: '2v1',
       complete: false,
@@ -56,14 +68,14 @@ const profile: DriverProfileView = {
 };
 
 describe('DriverProfile', () => {
-  it('shows the name, team, age and debug skill', () => {
+  it('shows the name, team, age and debug paces', () => {
     render(<DriverProfile profile={profile} onBack={vi.fn()} onTeam={vi.fn()} onClose={vi.fn()} />);
 
     expect(screen.getByRole('heading', { name: 'Ana' })).toBeTruthy();
     expect(screen.getByText(/Drives for/).textContent).toMatch(
       /^You\. Drives for Alpha\. Age 25 \(born 2002\)\./,
     );
-    expect(screen.getByText('Debug: skill 90')).toBeTruthy();
+    expect(screen.getByText('Debug: race pace 90, qualifying pace 93')).toBeTruthy();
   });
 
   it('shows totals, head-to-head and every season, marking the running one', () => {
@@ -75,11 +87,12 @@ describe('DriverProfile', () => {
     ]);
     expect(tableRows('Against teammates').slice(1)).toEqual([
       ['Races (both finished)', '30', '10'],
+      ['Qualifying', '25', '21'],
       ['Seasons (standings)', '2', '0'],
     ]);
     expect(tableRows('Season by season').slice(1)).toEqual([
-      ['2026', '24', 'Alpha', 'Bea', '13v10', 'P1', '3', '8', '1', '90', '300'],
-      ['2027', '25', 'Alpha', 'Bea', '2v1', 'P4 (running)', '0', '1', '0', '91', '20'],
+      ['2026', '24', 'Alpha', 'Bea', '13v10', 'P1', '3', '8', '1', '5', '90', '92', '300'],
+      ['2027', '25', 'Alpha', 'Bea', '2v1', 'P4 (running)', '0', '1', '0', '0', '91', '92', '20'],
     ]);
   });
 

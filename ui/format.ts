@@ -23,6 +23,12 @@ export function signed(value: number): string {
   return (value >= 0 ? '+' : '') + value.toFixed(1);
 }
 
+/** A whole number of places with its sign: "+3", "-2", "0", or NO_VALUE for null. */
+export function placesChange(value: number | null): string {
+  if (value === null) return NO_VALUE;
+  return value > 0 ? `+${value}` : String(value);
+}
+
 /**
  * A finishing or standings position: "P3", or NO_VALUE for null. A position that can still change,
  * in a season being raced, reads "P3 (running)".

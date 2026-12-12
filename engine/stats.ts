@@ -15,6 +15,9 @@ export interface HeadToHead {
   /** Races where both cars finished, split by who finished ahead. */
   readonly racesAhead: number;
   readonly racesBehind: number;
+  /** Every race, split by who started ahead on the grid. */
+  readonly qualifyingAhead: number;
+  readonly qualifyingBehind: number;
   /** Completed seasons, split by who finished higher in the drivers' standings. */
   readonly seasonsAhead: number;
   readonly seasonsBehind: number;
@@ -23,8 +26,10 @@ export interface HeadToHead {
 export interface DriverSeason {
   readonly year: number;
   readonly teamId: string;
-  /** The driver's skill that season. */
-  readonly skill: number;
+  /** The driver's race pace that season. */
+  readonly racePace: number;
+  /** The driver's qualifying pace that season. */
+  readonly qualifyingPace: number;
   /** Position in the drivers' standings; provisional while the season is running. */
   readonly position: number;
   readonly points: number;
@@ -32,6 +37,12 @@ export interface DriverSeason {
   readonly wins: number;
   readonly podiums: number;
   readonly dnfs: number;
+  /** Races started first on the grid. */
+  readonly poles: number;
+  /** Races started first or second on the grid. */
+  readonly frontRows: number;
+  /** Races won from pole. */
+  readonly winsFromPole: number;
   readonly complete: boolean;
   readonly headToHead: HeadToHead;
 }
@@ -52,6 +63,12 @@ export interface DriverStats {
   readonly bestFinish: number | null;
   /** Over finished races only. Null until the driver has finished a race. */
   readonly avgFinish: number | null;
+  readonly poles: number;
+  readonly frontRows: number;
+  /** Races won from pole. Divided by `poles`, it is how often pole turns into a win. */
+  readonly winsFromPole: number;
+  /** Over every race started. Null until the driver has started a race. */
+  readonly avgGrid: number | null;
   /** Teams driven for, in the order first driven for. */
   readonly teamIds: readonly string[];
   readonly headToHead: HeadToHead;
@@ -78,6 +95,8 @@ export interface TeamSeason {
   readonly podiums: number;
   readonly oneTwos: number;
   readonly dnfs: number;
+  /** Races where one of the team's cars started on pole. */
+  readonly poles: number;
   readonly complete: boolean;
 }
 
@@ -89,6 +108,7 @@ export interface TeamStats {
   readonly podiums: number;
   readonly oneTwos: number;
   readonly dnfs: number;
+  readonly poles: number;
   readonly points: number;
   /** Constructors' titles, counted for completed seasons only. */
   readonly titles: number;
@@ -112,11 +132,20 @@ export interface CareerStats {
   readonly champions: readonly Champion[];
 }
 
-const NO_H2H: HeadToHead = { racesAhead: 0, racesBehind: 0, seasonsAhead: 0, seasonsBehind: 0 };
+const NO_H2H: HeadToHead = {
+  racesAhead: 0,
+  racesBehind: 0,
+  qualifyingAhead: 0,
+  qualifyingBehind: 0,
+  seasonsAhead: 0,
+  seasonsBehind: 0,
+};
 
 const addHeadToHead = (a: HeadToHead, b: HeadToHead): HeadToHead => ({
   racesAhead: a.racesAhead + b.racesAhead,
   racesBehind: a.racesBehind + b.racesBehind,
+  qualifyingAhead: a.qualifyingAhead + b.qualifyingAhead,
+  qualifyingBehind: a.qualifyingBehind + b.qualifyingBehind,
   seasonsAhead: a.seasonsAhead + b.seasonsAhead,
   seasonsBehind: a.seasonsBehind + b.seasonsBehind,
 });
@@ -126,19 +155,39 @@ function driverSeason(
   entry: Entry,
   standings: readonly Standing[],
   points: PointsSystem,
-): { line: DriverSeason; finishes: number[]; wonRace: boolean[]; scored: number } {
+): {
+  line: DriverSeason;
+  finishes: number[];
+  /** 1-based grid position of every race started. */
+  gridPositions: number[];
+  wonRace: boolean[];
+  scored: number;
+} {
   const { driverId, teamId } = entry;
   const teammates = driversOfTeam(season, teamId).filter((id) => id !== driverId);
 
   const finishes: number[] = [];
+  const gridPositions: number[] = [];
   const wonRace: boolean[] = [];
+  let winsFromPole = 0;
   let dnfs = 0;
   let scored = 0;
   let racesAhead = 0;
   let racesBehind = 0;
+  let qualifyingAhead = 0;
+  let qualifyingBehind = 0;
 
   for (const result of season.results) {
     const index = result.classified.findIndex((car) => car.driverId === driverId);
+    const gridIndex = result.grid.findIndex((car) => car.driverId === driverId);
+    gridPositions.push(gridIndex + 1);
+    for (const teammate of teammates) {
+      const otherGrid = result.grid.findIndex((car) => car.driverId === teammate);
+      if (otherGrid < 0) continue;
+      if (gridIndex < otherGrid) qualifyingAhead += 1;
+      else qualifyingBehind += 1;
+    }
+    if (gridIndex === 0 && index === 0) winsFromPole += 1;
     wonRace.push(index === 0);
     if (index < 0) {
       dnfs += 1;
@@ -165,19 +214,31 @@ function driverSeason(
   const line: DriverSeason = {
     year: season.year,
     teamId,
-    skill: season.ratings.race[driverId] ?? 0,
+    racePace: season.ratings.race[driverId] ?? 0,
+    qualifyingPace: season.ratings.qualifying[driverId] ?? 0,
     position: own,
     points: row?.points ?? 0,
     starts: season.results.length,
     wins: finishes.filter((p) => p === 1).length,
     podiums: finishes.filter((p) => p <= 3).length,
     dnfs,
+    poles: gridPositions.filter((p) => p === 1).length,
+    frontRows: gridPositions.filter((p) => p <= 2).length,
+    winsFromPole,
     complete,
-    headToHead: { racesAhead, racesBehind, seasonsAhead, seasonsBehind },
+    headToHead: {
+      racesAhead,
+      racesBehind,
+      qualifyingAhead,
+      qualifyingBehind,
+      seasonsAhead,
+      seasonsBehind,
+    },
   };
   return {
     line,
     finishes,
+    gridPositions,
     wonRace,
     scored,
   };
@@ -189,7 +250,9 @@ function teamSeason(season: Season, teamId: string, standings: readonly Standing
   let oneTwos = 0;
   let dnfs = 0;
   let starts = 0;
+  let poles = 0;
   for (const result of season.results) {
+    if (result.grid[0]?.teamId === teamId) poles += 1;
     result.classified.forEach((car, index) => {
       if (car.teamId !== teamId) return;
       starts += 1;
@@ -218,6 +281,7 @@ function teamSeason(season: Season, teamId: string, standings: readonly Standing
     podiums,
     oneTwos,
     dnfs,
+    poles,
     complete: isSeasonComplete(season),
   };
 }
@@ -262,6 +326,7 @@ export function careerStats(seasons: readonly Season[], points: PointsSystem): C
   for (const [id, seasonsRaced] of driverLines) {
     const lines = seasonsRaced.map((s) => s.line);
     const finishes = seasonsRaced.flatMap((s) => s.finishes);
+    const gridPositions = seasonsRaced.flatMap((s) => s.gridPositions);
     driverStats.set(id, {
       id,
       seasons: lines.length,
@@ -274,6 +339,10 @@ export function careerStats(seasons: readonly Season[], points: PointsSystem): C
       titles: driverTitles(id).filter(Boolean).length,
       bestFinish: finishes.length > 0 ? Math.min(...finishes) : null,
       avgFinish: finishes.length > 0 ? average(finishes) : null,
+      poles: sumBy(lines, (l) => l.poles),
+      frontRows: sumBy(lines, (l) => l.frontRows),
+      winsFromPole: sumBy(lines, (l) => l.winsFromPole),
+      avgGrid: gridPositions.length > 0 ? average(gridPositions) : null,
       teamIds: [...new Set(lines.map((l) => l.teamId))],
       headToHead: lines.reduce((total, l) => addHeadToHead(total, l.headToHead), NO_H2H),
       longestWinStreak: longestRun(seasonsRaced.flatMap((s) => s.wonRace)),
@@ -292,6 +361,7 @@ export function careerStats(seasons: readonly Season[], points: PointsSystem): C
       podiums: sumBy(lines, (l) => l.podiums),
       oneTwos: sumBy(lines, (l) => l.oneTwos),
       dnfs: sumBy(lines, (l) => l.dnfs),
+      poles: sumBy(lines, (l) => l.poles),
       points: sumBy(lines, (l) => l.points),
       titles: teamTitles(id).filter(Boolean).length,
       mostConsecutiveTitles: longestRun(teamTitles(id)),

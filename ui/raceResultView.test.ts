@@ -39,6 +39,16 @@ describe('raceResultView of the latest round', () => {
     );
   });
 
+  it("gives each car's grid slot, and places gained for finishers only", () => {
+    for (const row of view?.rows ?? []) {
+      const grid = (result?.grid ?? []).findIndex((car) => car.driverId === row.driverId) + 1;
+
+      expect(row.grid).toBe(grid);
+      expect(row.placesGained).toBe(row.position === null ? null : grid - row.position);
+    }
+    expect(view?.rows.some((row) => row.placesGained !== 0)).toBe(true);
+  });
+
   it('marks the player, and only the player', () => {
     const marked = view?.rows.filter((row) => row.isPlayer).map((row) => row.driverId);
 

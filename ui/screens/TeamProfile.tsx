@@ -79,6 +79,9 @@ export function TeamProfile({ profile, onDriver, onBack, onClose }: TeamProfileP
             <th scope="col" className={table.number}>
               DNF
             </th>
+            <th scope="col" className={table.number}>
+              Poles
+            </th>
             <th scope="col" className={table.debug} title="Debug: car rating that season">
               Car
             </th>
@@ -103,6 +106,7 @@ export function TeamProfile({ profile, onDriver, onBack, onClose }: TeamProfileP
               <td className={table.number}>{s.podiums}</td>
               <td className={table.number}>{s.oneTwos}</td>
               <td className={table.number}>{s.dnfs}</td>
+              <td className={table.number}>{s.poles}</td>
               <td className={table.debug}>{s.carRating}</td>
               <td className={table.debug}>{percent(s.reliability)}</td>
               <td className={table.debug}>{s.expected}</td>
