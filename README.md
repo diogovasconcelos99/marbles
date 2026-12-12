@@ -81,7 +81,8 @@ car closes part of its gap to the top rating (99) each winter, plus a small seed
 cars have more to gain, so the field tightens year after year, as it did from 2022 to 2025. New
 regulations (every 5 years from 2031) shuffle the order, put the field's average back where it
 started and spread it out wider than the 2026 grid, with no car above 95 so even the best one has
-room to develop. Tuning lives under `development` in `engine/data/balance.json`.
+room to develop. Car ratings keep their decimals, like driver paces, and screens round them.
+Tuning lives under `development` in `engine/data/balance.json`.
 Each season records the ratings it was raced with.
 
 Drivers age too (`engine/ageing.ts`). A driver's age in a season is its year minus their birth

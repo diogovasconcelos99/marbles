@@ -7,7 +7,7 @@
  * Reliability does not change yet.
  */
 import { MAX_RATING } from './domain';
-import { average, closeGap, standardDeviation, sum } from './math';
+import { average, closeGap, standardDeviation } from './math';
 import { nextGaussian, type Rng } from './rng';
 import type { World } from './world';
 
@@ -24,25 +24,6 @@ function rescale(
   const currentSpread = standardDeviation(ratings);
   const stretch = currentSpread > 0 ? targetSpread / currentSpread : 1;
   return ratings.map((rating) => targetAverage + (rating - currentAverage) * stretch);
-}
-
-/**
- * Rounds every rating to a whole number while keeping their sum at `targetTotal`: each rating is
- * rounded down, then the ratings closest to their next whole point get the points still missing.
- */
-function roundKeepingTotal(ratings: readonly number[], targetTotal: number): number[] {
-  const wholeRatings = ratings.map(Math.floor);
-  let pointsToHandOut = targetTotal - sum(wholeRatings);
-
-  const closestToNextPoint = ratings
-    .map((rating, index) => ({ index, fraction: rating - Math.floor(rating) }))
-    .sort((a, b) => b.fraction - a.fraction || a.index - b.index);
-  for (const { index } of closestToNextPoint) {
-    if (pointsToHandOut <= 0) break;
-    wholeRatings[index] = (wholeRatings[index] ?? 0) + 1;
-    pointsToHandOut -= 1;
-  }
-  return wholeRatings;
 }
 
 /** True when `year` is the first season raced under new regulations. */
@@ -77,16 +58,10 @@ export function developCars(world: World, year: number, rng: Rng): { world: Worl
     return developed + randomChange.value * (newRegulations ? regulationSwing : yearlySwing);
   });
 
-  /*
-   * 3. Whole ratings. New regulations also put the field's average and spread back to their
-   *    starting values, without losing any points from the field's new total.
-   */
+  /* 3. New regulations also put the field's average and spread back to their starting values. */
   const newRatings = newRegulations
-    ? roundKeepingTotal(
-        rescale(changedRatings, newRegulationsAverage, newRegulationsSpread),
-        Math.round(newRegulationsAverage * lastYearRatings.length),
-      )
-    : changedRatings.map(Math.round);
+    ? rescale(changedRatings, newRegulationsAverage, newRegulationsSpread)
+    : changedRatings;
 
   /* New regulations start below their own, lower cap, so every car has room to develop. */
   const maxRating = newRegulations ? newRegulationsMaxRating : MAX_RATING;
