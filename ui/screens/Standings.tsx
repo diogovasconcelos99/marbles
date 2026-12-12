@@ -58,8 +58,8 @@ function StandingsTable({
           <th scope="col" className={table.number}>
             DNF
           </th>
-          <th scope="col" className={table.debug} title="Debug: driver skill or car rating">
-            {drivers ? 'Skill' : 'Car'}
+          <th scope="col" className={table.debug} title="Debug: driver race pace or car rating">
+            {drivers ? 'Race' : 'Car'}
           </th>
           {!drivers && (
             <th scope="col" className={table.debug} title="Debug: chance a car finishes">
