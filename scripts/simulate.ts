@@ -428,6 +428,25 @@ function printCareers(seedWorld: World, runs: number) {
       cells: [String(years), String(count), percent(count / allSeats, 1)],
     })),
   });
+  const allMoves = summary.movesByCarRatingGain.reduce((sum, range) => sum + range.moves, 0);
+  printTable('Moves between teams by car rating gain', {
+    columns: [
+      { header: 'New car vs old' },
+      { header: 'Moves', align: 'right' },
+      { header: 'Share', align: 'right' },
+    ],
+    rows: summary.movesByCarRatingGain.map((range) => ({
+      cells: [
+        range.lowest === undefined
+          ? 'worse'
+          : range.highest === undefined
+            ? `+${range.lowest} or more`
+            : `+${range.lowest} to +${range.highest}`,
+        String(range.moves),
+        percent(range.moves / allMoves, 1),
+      ],
+    })),
+  });
   printTable('Contract lengths by age on signing', {
     columns: [
       { header: 'Age' },

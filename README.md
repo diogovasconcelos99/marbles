@@ -36,7 +36,7 @@ race pace and qualifying pace with their age, every car's rating, the grid's ave
 champions, the driver market of every winter (rookies, moves, returns, renewals and lost seats, with
 contract lengths), then every retirement and rookie. Add `--runs 20` as well to play that many
 careers from consecutive seeds and see only retirements by age (by choice or for lack of a seat),
-rookies by age, contract lengths, how many rookies per decade reach 90 race pace, and the grid
+rookies by age, contract lengths, moves by how much better the new car is, how many rookies per decade reach 90 race pace, and the grid
 over time: average pace and age, retirements, rookies, team changes, drivers dropped and free
 agents. Every season gets a
 column, and seasons under new regulations are marked ★ and shown in yellow on a terminal.
@@ -123,7 +123,8 @@ Each winter the driver market (`engine/market.ts`) fills the grid:
    pace projected three seasons ahead along the ageing curve while they are still improving (their
    pace now once they are not, so veterans are not marked down for the decline ahead), plus a
    small random offset per candidate each winter, and a loyalty bonus for the driver whose
-   contract with that team just ended. Prospects debut when signed, so the number of rookies varies from year to year.
+   contract with that team just ended. A team keeps a driver whose contract just ended if he
+   ranks among its best candidates; he then only leaves for a car more than 2 points better. Prospects debut when signed, so the number of rookies varies from year to year.
 4. The contract length depends on skill and age: one season by default, longer the closer the
    driver is to the best on the market and the nearer to 30, up to five.
 5. A driver without a seat in a third winter in a row retires; a prospect who never raced is

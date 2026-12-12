@@ -128,6 +128,11 @@ export interface CareerSigning {
   readonly kind: 'renewal' | 'move' | 'return' | 'rookie';
   /** The team they last raced for, if any. */
   readonly fromTeamId: string | undefined;
+  /**
+   * For a move: the new team's car rating minus the old team's, both as raced in the first
+   * season of the contract. Undefined for other kinds.
+   */
+  readonly carRatingGain: number | undefined;
 }
 
 /** Drivers who raced the season before a winter and are still active, but have no seat after it. */
@@ -381,6 +386,11 @@ export function summariseCareer(world: World, seasonCount: number, seed: number)
           }),
           kind,
           fromTeamId: last?.teamId,
+          carRatingGain:
+            kind === 'move' && last
+              ? (season?.ratings.cars[seat.teamId]?.carRating ?? 0) -
+                (season?.ratings.cars[last.teamId]?.carRating ?? 0)
+              : undefined,
         },
       ];
     });
@@ -475,6 +485,15 @@ export interface GridYear {
   readonly freeAgents: number;
 }
 
+/** Moves whose car rating gain is at least `lowest` and below `highest`. */
+export interface CarRatingGainRange {
+  /** Undefined for the first, open-ended range of moves to worse cars. */
+  readonly lowest: number | undefined;
+  /** Undefined for the last, open-ended range. */
+  readonly highest: number | undefined;
+  readonly moves: number;
+}
+
 /** Contracts signed by drivers of one age range, over every career. */
 export interface ContractAges {
   readonly youngestAge: number;
@@ -505,6 +524,8 @@ export interface CareersSummary {
    */
   readonly seatsByContractYears: ReadonlyMap<number, number>;
   readonly contractsByAge: readonly ContractAges[];
+  /** Moves between teams by how much better the new car is, over every career. */
+  readonly movesByCarRatingGain: readonly CarRatingGainRange[];
   /** Rookies by arrival age, over every career. */
   readonly rookiesByAge: ReadonlyMap<number, number>;
   /**
@@ -515,6 +536,9 @@ export interface CareersSummary {
   /** Averages over the careers, for every season. */
   readonly grid: readonly GridYear[];
 }
+
+/** Car rating gains of moves: from the lower bound, included, to the next, excluded. */
+const CAR_RATING_GAIN_BOUNDS: readonly number[] = [0, 0.5, 1, 2, 4];
 
 /** Age ranges for contract lengths, both ends included; the last is open-ended. */
 const CONTRACT_AGE_RANGES: readonly (readonly [number, number | undefined])[] = [
@@ -593,6 +617,19 @@ export function summariseCareers(
     contractsByYears: countsOf(signings.map((signing) => signing.years)),
     seatsByContractYears: countsOf(careers.flatMap((c) => c.seatContractYears)),
     contractsByAge,
+    movesByCarRatingGain: [undefined, ...CAR_RATING_GAIN_BOUNDS].map((lowest, index) => {
+      const highest = CAR_RATING_GAIN_BOUNDS[index];
+      return {
+        lowest,
+        highest,
+        moves: signings.filter(
+          ({ carRatingGain: gain }) =>
+            gain !== undefined &&
+            (lowest === undefined || gain >= lowest) &&
+            (highest === undefined || gain < highest),
+        ).length,
+      };
+    }),
     rookiesByAge: countsOf(careers.flatMap((c) => c.rookies.map((r) => r.age))),
     starYears,
     grid: (careers[0]?.seasons ?? []).map((first, index) => {

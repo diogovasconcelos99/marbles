@@ -325,6 +325,14 @@ describe('careers summary', () => {
     );
   });
 
+  it('counts every move by car rating gain, each once', () => {
+    const moves = careers.flatMap((c) => c.signings).filter((x) => x.kind === 'move');
+    const counted = summary.movesByCarRatingGain.reduce((sum, range) => sum + range.moves, 0);
+    expect(counted).toBe(moves.length);
+    const [worse] = summary.movesByCarRatingGain;
+    expect(worse?.moves).toBe(moves.filter((x) => (x.carRatingGain ?? 0) < 0).length);
+  });
+
   it('counts every AI contract by length and by age on signing', () => {
     const signings = careers.flatMap((c) => c.signings);
     const total = (counts: ReadonlyMap<number, number>) =>

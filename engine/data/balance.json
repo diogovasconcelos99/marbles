@@ -39,6 +39,7 @@
   "market": {
     "projectionSeasons": 3,
     "loyaltyBonus": 2.5,
+    "switchMargin": 2,
     "candidateNoise": 1,
     "prospectsPerYear": 4,
     "seatlessOffSeasonsToRetire": 3

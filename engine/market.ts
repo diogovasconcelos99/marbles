@@ -97,31 +97,23 @@ interface Candidate {
   readonly offset: number;
   /** The team whose seat the driver held until their contract ran out, if any. */
   readonly lastTeamId: string | undefined;
+  /**
+   * `lastTeamId` when that team wants to keep the driver: they rank among its best candidates
+   * for its open seats. The driver then only leaves for a team whose car is more than
+   * `switchMargin` better.
+   */
+  readonly keptBy: string | undefined;
 }
 
-/** The candidate `teamId` scores highest, ties going to the lower id. */
-function bestCandidate(
+/** The pool as `teamId` ranks it: highest score first, ties going to the lower id. */
+function rankedFor(
   market: Balance['market'],
   pool: readonly Candidate[],
   teamId: string,
-): Candidate | undefined {
+): Candidate[] {
   const scoreOf = (candidate: Candidate) =>
     candidateScore(market, candidate.ratedPace, candidate.offset, candidate.lastTeamId === teamId);
-  let best: Candidate | undefined;
-  for (const candidate of pool) {
-    if (!best) {
-      best = candidate;
-      continue;
-    }
-    const difference = scoreOf(candidate) - scoreOf(best);
-    if (
-      difference > 0 ||
-      (difference === 0 && compareIds(candidate.driver.id, best.driver.id) < 0)
-    ) {
-      best = candidate;
-    }
-  }
-  return best;
+  return [...pool].sort((a, b) => scoreOf(b) - scoreOf(a) || compareIds(a.driver.id, b.driver.id));
 }
 
 /** A signed prospect, who now debuts in `year`. */
@@ -138,10 +130,13 @@ function debutingIn(prospect: Driver, year: number): Driver {
  * 1. Seats of retired drivers and contracts that ended before `year` open up. Their drivers join
  *    the pool, remembering the team they leave for its loyalty bonus.
  * 2. `prospectsPerYear` new prospects join the pool.
- * 3. Every candidate in the pool draws their winter offset, in world order.
+ * 3. Every candidate in the pool draws their winter offset, in world order. Each team then
+ *    marks the drivers whose contract just ended there that it wants to keep: those among its
+ *    top-ranked candidates, as many as it has seats open.
  * 4. Teams in order of car rating, best first (ties by id), fill their open seats in entry
  *    order with the candidate they score highest (`candidateScore` of the `ratedPace`, ties by
- *    id), each signing drawing its contract
+ *    id) who may join them: a driver their last team wants to keep only joins a team whose car
+ *    rating is more than `switchMargin` higher, each signing drawing its contract
  *    length. A team that finds the pool empty signs a new prospect. Signed prospects debut.
  * 5. Drivers still without a seat retire if that makes `seatlessOffSeasonsToRetire` winters in a
  *    row; prospects are removed instead.
@@ -154,6 +149,7 @@ export function runMarket(
   rng: Rng,
 ): Market {
   const { market, contracts } = world.balance;
+  const carRating = new Map(world.teams.map((team) => [team.id, team.carRating]));
   const drivers = new Map(world.drivers.map((driver) => [driver.id, driver]));
   const takenIds = new Set(drivers.keys());
 
@@ -182,18 +178,39 @@ export function runMarket(
 
   /* 3. The pool, with each candidate's offset for this winter. */
   const seated = new Set(seats.flatMap((seat) => (seat ? [seat.driverId] : [])));
-  const pool: Candidate[] = [];
+  const unranked: Candidate[] = [];
   for (const driver of drivers.values()) {
     if (!isActive(driver) || seated.has(driver.id) || driver.id === playerDriverId) continue;
     const draw = nextGaussian(rng);
     rng = draw.rng;
-    pool.push({
+    unranked.push({
       driver,
       ratedPace: ratedPace(world.balance, driver, year),
       offset: draw.value * market.candidateNoise,
       lastTeamId: lastTeamOf.get(driver.id),
+      keptBy: undefined,
     });
   }
+
+  /*
+   * Each team wants to keep the drivers whose contract just ended there if they rank among its
+   * best candidates for the seats it has open.
+   */
+  const openSeatsOf = (teamId: string) =>
+    world.entries.filter(
+      (seat, index) => seat.teamId === teamId && !seats[index] && index !== renewingPlayer,
+    ).length;
+  const kept = new Map<string, string>();
+  for (const teamId of new Set(lastTeamOf.values())) {
+    const wanted = rankedFor(market, unranked, teamId).slice(0, openSeatsOf(teamId));
+    for (const { driver, lastTeamId } of wanted) {
+      if (lastTeamId === teamId) kept.set(driver.id, teamId);
+    }
+  }
+  const pool = unranked.map((candidate) => ({
+    ...candidate,
+    keptBy: kept.get(candidate.driver.id),
+  }));
 
   /* 4. Teams fill their seats, best car first. */
   const bestPace = Math.max(
@@ -212,7 +229,11 @@ export function runMarket(
     return { driverId: driver.id, teamId, contractUntil: year + years - 1 };
   };
 
-  const carRating = new Map(world.teams.map((team) => [team.id, team.carRating]));
+  /* A driver their team wants to keep only leaves for a clearly better car. */
+  const mayJoin = (candidate: Candidate, teamId: string) =>
+    candidate.keptBy === undefined ||
+    candidate.keptBy === teamId ||
+    (carRating.get(teamId) ?? 0) > (carRating.get(candidate.keptBy) ?? 0) + market.switchMargin;
   const teamOrder = [...new Set(world.entries.map((seat) => seat.teamId))].sort(
     (a, b) => (carRating.get(b) ?? 0) - (carRating.get(a) ?? 0) || compareIds(a, b),
   );
@@ -228,7 +249,7 @@ export function runMarket(
         if (!player) throw new RangeError(`Unknown player driver: ${playerDriverId}`);
         driver = player;
       } else {
-        const best = bestCandidate(market, pool, teamId);
+        const best = rankedFor(market, pool, teamId).find((c) => mayJoin(c, teamId));
         if (best) pool.splice(pool.indexOf(best), 1);
         driver = best?.driver ?? addProspect();
       }

@@ -129,6 +129,7 @@ describe('runMarket', () => {
   const QUIET: Balance['market'] = {
     projectionSeasons: 0,
     loyaltyBonus: 1,
+    switchMargin: 0,
     candidateNoise: 0,
     prospectsPerYear: 0,
     seatlessOffSeasonsToRetire: 3,
@@ -259,6 +260,68 @@ describe('runMarket', () => {
     expect(projectedOverallPace(world.balance.ageing, veteran, YEAR, 3)).toBeLessThan(84.5);
 
     expect(driverIds(run(world).world)).toEqual(['player', 'veteran']);
+  });
+
+  describe('switch margin', () => {
+    /** Slow and fast cars this far apart, a 2-point switch margin. */
+    const closeCars = (gap: number, world: World): World => ({
+      ...world,
+      teams: [
+        { id: 'slow', name: 'Slow', carRating: 80, reliability: 0.9 },
+        { id: 'fast', name: 'Fast', carRating: 80 + gap, reliability: 0.9 },
+      ],
+      balance: { ...world.balance, market: { ...world.balance.market, switchMargin: 2 } },
+    });
+    const loyalWorld = worldOf(
+      [driver('player', 70), driver('loyal', 85), driver('other', 80)],
+      [
+        seat('player', 'slow'),
+        seat('loyal', 'slow', YEAR - 1),
+        seat('player-mate', 'fast'),
+        seat('gone', 'fast', YEAR - 1),
+      ],
+    );
+    const withMate = {
+      ...loyalWorld,
+      drivers: [...loyalWorld.drivers, driver('player-mate', 70)],
+    };
+
+    it('keeps a driver their team wants from a team whose car is at most switchMargin better', () => {
+      expect(driverIds(run(closeCars(2, withMate)).world)).toEqual([
+        'player',
+        'loyal',
+        'player-mate',
+        'other',
+      ]);
+    });
+
+    it('lets them go to a team whose car is more than switchMargin better', () => {
+      expect(driverIds(run(closeCars(2.5, withMate)).world)).toEqual([
+        'player',
+        'other',
+        'player-mate',
+        'loyal',
+      ]);
+    });
+
+    it('lets a driver their team does not want join a team only slightly better', () => {
+      const unwanted = worldOf(
+        [driver('player', 70), driver('loyal', 85), driver('star', 90), driver('filler', 60)],
+        [
+          seat('player', 'slow'),
+          seat('loyal', 'slow', YEAR - 1),
+          seat('gone-1', 'fast', YEAR - 1),
+          seat('gone-2', 'fast', YEAR - 1),
+        ],
+      );
+      /* Slow would rather have star than loyal, so it does not keep loyal. */
+      expect(driverIds(run(closeCars(1, unwanted)).world)).toEqual([
+        'player',
+        'filler',
+        'star',
+        'loyal',
+      ]);
+    });
   });
 
   it('breaks a tie in score by id', () => {

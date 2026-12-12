@@ -145,6 +145,11 @@ export const balanceSchema = z
         /** Points added to a driver's score by the team they last raced for. */
         loyaltyBonus: z.number().min(0),
         /**
+         * A driver whose contract ended at a team that wants to keep them only leaves for a team
+         * whose car rating is more than this many points higher.
+         */
+        switchMargin: z.number().min(0),
+        /**
          * Standard deviation of each candidate's random offset in a winter, in pace points, so
          * teams do not read the ratings perfectly. One draw per candidate, shared by every team.
          */
