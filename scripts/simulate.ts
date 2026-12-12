@@ -2,8 +2,9 @@
  * Usage: npm run simulate -- [--seasons 100] [--seed 1] [--career]
  *
  * By default every season is an independent run of the seed year. With --career, one career is
- * played for that many seasons in a row and reported season by season: driver skill, car ratings,
- * then the grid. Every season gets a column, and seasons under new regulations are highlighted.
+ * played for that many seasons in a row and reported season by season: driver race pace, driver
+ * qualifying pace, car ratings, then the grid. Every season gets a column, and seasons under new
+ * regulations are highlighted.
  */
 import { parseArgs, styleText } from 'node:util';
 import { loadSeedWorld, type World } from '../engine';
@@ -36,9 +37,12 @@ function printIndependentSeasons(world: World) {
   );
 
   console.log(`\n${seasons} seasons from seed ${seed}\n`);
+  const paceOf = (driverId: string) => world.drivers.find((driver) => driver.id === driverId);
   console.table(
     drivers.map((d) => ({
       Driver: nameOf(world.drivers, d.id),
+      'Race pace': paceOf(d.id)?.racePace ?? '-',
+      'Quali pace': paceOf(d.id)?.qualifyingPace ?? '-',
       Titles: percent(d.titleShare, 1),
       'Avg pts': Math.round(d.avgPoints),
       Wins: Number(d.avgWins.toFixed(1)),
@@ -103,26 +107,31 @@ function printCareer(seedWorld: World) {
   console.log(`\nOne career of ${seasons} seasons from seed ${seed}`);
   console.log(`${REGULATION_MARK} first season under new regulations`);
 
-  printTable('Driver skill (age) by season', {
-    columns: [
-      { header: 'Driver' },
-      ...yearColumns,
-      { header: 'Peak', align: 'right' },
-      { header: 'Change', align: 'right' },
-    ],
-    rows: summary.driverSkills.map((d) => ({
-      cells: [
-        nameOf(world.drivers, d.driverId),
-        ...cellsByYear((year) => {
-          const skill = d.skillByYear.get(year);
-          const age = d.ageByYear.get(year);
-          return skill === undefined ? undefined : `${decimal(skill)} (${age ?? '?'})`;
-        }),
-        `${decimal(d.peakSkill)} (${d.peakYear})`,
-        signed(d.lastSkill - d.firstSkill),
+  /* Race and qualifying pace share one table layout. */
+  const printPaceTable = (title: string, histories: typeof summary.driverRacePaces) =>
+    printTable(title, {
+      columns: [
+        { header: 'Driver' },
+        ...yearColumns,
+        { header: 'Peak', align: 'right' },
+        { header: 'Change', align: 'right' },
       ],
-    })),
-  });
+      rows: histories.map((d) => ({
+        cells: [
+          nameOf(world.drivers, d.driverId),
+          ...cellsByYear((year) => {
+            const pace = d.paceByYear.get(year);
+            const age = d.ageByYear.get(year);
+            return pace === undefined ? undefined : `${decimal(pace)} (${age ?? '?'})`;
+          }),
+          `${decimal(d.peakPace)} (${d.peakYear})`,
+          signed(d.lastPace - d.firstPace),
+        ],
+      })),
+    });
+
+  printPaceTable('Driver race pace (age) by season', summary.driverRacePaces);
+  printPaceTable('Driver qualifying pace (age) by season', summary.driverQualifyingPaces);
 
   printTable('Car rating by season', {
     columns: [{ header: 'Team' }, ...yearColumns],
@@ -140,10 +149,12 @@ function printCareer(seedWorld: World) {
   printTable('Grid by season', {
     columns: [
       { header: 'Year' },
-      { header: 'Avg skill', align: 'right' },
+      { header: 'Avg race pace', align: 'right' },
       { header: 'Avg age', align: 'right' },
-      { header: 'Skill spread', align: 'right' },
+      { header: 'Race pace spread', align: 'right' },
       { header: 'Best driver' },
+      { header: 'Avg quali pace', align: 'right' },
+      { header: 'Best qualifier' },
       { header: 'Champion' },
       { header: 'Constructors' },
     ],
@@ -151,10 +162,12 @@ function printCareer(seedWorld: World) {
       highlight: s.regulationYear,
       cells: [
         yearLabel(s),
-        decimal(s.averageSkill),
+        decimal(s.averageRacePace),
         decimal(s.averageAge),
-        decimal(s.skillSpread),
-        `${nameOf(world.drivers, s.bestDriverId)} ${decimal(s.bestDriverSkill)}`,
+        decimal(s.racePaceSpread),
+        `${nameOf(world.drivers, s.bestDriverId)} ${decimal(s.bestDriverRacePace)}`,
+        decimal(s.averageQualifyingPace),
+        `${nameOf(world.drivers, s.bestQualifierId)} ${decimal(s.bestQualifierPace)}`,
         `${nameOf(world.drivers, s.driverChampionId)} (${nameOf(world.teams, s.driverChampionTeamId)})`,
         nameOf(world.teams, s.constructorChampionId),
       ],

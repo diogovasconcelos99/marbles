@@ -57,27 +57,41 @@ describe('career summary', () => {
   const years = Array.from({ length: seasonCount }, (_, index) => SEED_YEAR + index);
 
   it('follows every driver on the grid through every season', () => {
-    expect(summary.driverSkills.map((d) => d.driverId).sort()).toEqual(
+    expect(summary.driverRacePaces.map((d) => d.driverId).sort()).toEqual(
       world.entries.map((e) => e.driverId).sort(),
     );
-    for (const driver of summary.driverSkills) {
-      expect([...driver.skillByYear.keys()]).toEqual(years);
+    for (const driver of summary.driverRacePaces) {
+      expect([...driver.paceByYear.keys()]).toEqual(years);
     }
   });
 
-  it('lists drivers by their last skill, highest first', () => {
-    const lastSkills = summary.driverSkills.map((d) => d.lastSkill);
-    expect(lastSkills).toEqual([...lastSkills].sort((a, b) => b - a));
+  it.each([
+    ['race', 'driverRacePaces'],
+    ['qualifying', 'driverQualifyingPaces'],
+  ] as const)('lists drivers by their last %s pace, highest first', (_session, key) => {
+    const lastPaces = summary[key].map((d) => d.lastPace);
+    expect(lastPaces).toEqual([...lastPaces].sort((a, b) => b - a));
   });
 
-  it("records each driver's first, last and peak skill", () => {
-    for (const driver of summary.driverSkills) {
-      const skills = [...driver.skillByYear.values()];
-      expect(driver.firstSkill).toBe(skills[0]);
-      expect(driver.lastSkill).toBe(skills.at(-1));
-      expect(driver.peakSkill).toBe(Math.max(...skills));
-      expect(driver.skillByYear.get(driver.peakYear)).toBe(driver.peakSkill);
+  it.each([
+    ['race', 'driverRacePaces'],
+    ['qualifying', 'driverQualifyingPaces'],
+  ] as const)("records each driver's first, last and peak %s pace", (_session, key) => {
+    for (const driver of summary[key]) {
+      const paces = [...driver.paceByYear.values()];
+      expect(driver.firstPace).toBe(paces[0]);
+      expect(driver.lastPace).toBe(paces.at(-1));
+      expect(driver.peakPace).toBe(Math.max(...paces));
+      expect(driver.paceByYear.get(driver.peakYear)).toBe(driver.peakPace);
     }
+  });
+
+  it('takes qualifying pace from the qualifying ratings of each season', () => {
+    const [first] = summary.driverQualifyingPaces;
+    if (!first) throw new Error('Expected a driver');
+    const seeded = world.drivers.find((d) => d.id === first.driverId);
+
+    expect(first.paceByYear.get(SEED_YEAR)).toBe(seeded?.qualifyingPace);
   });
 
   it('follows every car through every season', () => {
@@ -90,16 +104,26 @@ describe('career summary', () => {
   it('summarises the grid of each season', () => {
     expect(summary.seasons.map((s) => s.year)).toEqual(years);
     for (const season of summary.seasons) {
-      const skills = summary.driverSkills.map((d) => d.skillByYear.get(season.year) ?? 0);
-      expect(season.averageSkill).toBeCloseTo(skills.reduce((a, b) => a + b, 0) / skills.length);
-      expect(season.bestDriverSkill).toBe(Math.max(...skills));
+      const racePaces = summary.driverRacePaces.map((d) => d.paceByYear.get(season.year) ?? 0);
+      expect(season.averageRacePace).toBeCloseTo(
+        racePaces.reduce((a, b) => a + b, 0) / racePaces.length,
+      );
+      expect(season.bestDriverRacePace).toBe(Math.max(...racePaces));
+
+      const qualifyingPaces = summary.driverQualifyingPaces.map(
+        (d) => d.paceByYear.get(season.year) ?? 0,
+      );
+      expect(season.averageQualifyingPace).toBeCloseTo(
+        qualifyingPaces.reduce((a, b) => a + b, 0) / qualifyingPaces.length,
+      );
+      expect(season.bestQualifierPace).toBe(Math.max(...qualifyingPaces));
     }
   });
 
   it("gives each driver's age in every season and the grid's average age", () => {
     const birthYearOf = (id: string) => world.drivers.find((d) => d.id === id)?.birthYear ?? 0;
 
-    for (const driver of summary.driverSkills) {
+    for (const driver of summary.driverRacePaces) {
       expect([...driver.ageByYear]).toEqual(
         years.map((year) => [year, year - birthYearOf(driver.driverId)]),
       );
