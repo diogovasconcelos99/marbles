@@ -32,7 +32,9 @@ export interface StandingRow {
 
 export interface StandingDebug {
   /** The driver's race pace, or the team's car rating. */
-  readonly rating: number;
+  readonly race: number;
+  /** The driver's qualifying pace. Absent for teams. */
+  readonly qualifying?: number;
   /** Team reliability: the chance that one car finishes a race. Absent for drivers. */
   readonly reliability?: number;
   /** This season's form offset, in rating points. */
@@ -71,7 +73,8 @@ export function standingsView(career: Career, season: Season = career.season): S
       podiums: stats.drivers.get(row.id)?.podiums ?? 0,
       dnfs: stats.drivers.get(row.id)?.dnfs ?? 0,
       debug: {
-        rating: season.ratings.race[row.id] ?? 0,
+        race: season.ratings.race[row.id] ?? 0,
+        qualifying: season.ratings.qualifying[row.id] ?? 0,
         form: season.form.drivers[row.id] ?? 0,
         expected: expected.drivers.get(row.id) ?? 0,
       },
@@ -87,7 +90,7 @@ export function standingsView(career: Career, season: Season = career.season): S
       podiums: stats.teams.get(row.id)?.podiums ?? 0,
       dnfs: stats.teams.get(row.id)?.dnfs ?? 0,
       debug: {
-        rating: season.ratings.cars[row.id]?.carRating ?? 0,
+        race: season.ratings.cars[row.id]?.carRating ?? 0,
         reliability: season.ratings.cars[row.id]?.reliability ?? 0,
         form: season.form.teams[row.id] ?? 0,
         expected: expected.teams.get(row.id) ?? 0,
