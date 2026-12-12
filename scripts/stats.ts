@@ -7,6 +7,13 @@ import {
   type World,
 } from '../engine';
 
+/**
+ * The Milestone 1 balance target for independent 2026 seasons: enough different champions, and no
+ * driver winning too many titles. The cap is 45% rather than 40% because the 2026 ratings follow
+ * the real season, in which Antonelli was this dominant.
+ */
+export const BALANCE_TARGET = { minChampions: 5, maxTitleShare: 0.45 } as const;
+
 export interface DriverStats {
   readonly id: string;
   readonly titleShare: number;

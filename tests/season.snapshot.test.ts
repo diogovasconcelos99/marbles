@@ -11,7 +11,7 @@ import {
   simulateSeason,
   type Standing,
 } from '../engine';
-import { summarise } from '../scripts/stats';
+import { BALANCE_TARGET, summarise } from '../scripts/stats';
 
 const world = loadSeedWorld();
 
@@ -51,7 +51,7 @@ describe('season snapshots', () => {
   it('meets the balance target', () => {
     const champions = summarise(world, 2000, 0).drivers.filter((d) => d.titleShare > 0);
 
-    expect(champions.length).toBeGreaterThanOrEqual(5);
-    expect(champions[0]?.titleShare).toBeLessThanOrEqual(0.4);
+    expect(champions.length).toBeGreaterThanOrEqual(BALANCE_TARGET.minChampions);
+    expect(champions[0]?.titleShare).toBeLessThanOrEqual(BALANCE_TARGET.maxTitleShare);
   }, 60_000);
 });
