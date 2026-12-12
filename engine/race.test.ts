@@ -16,12 +16,16 @@ import type { World } from './world';
 const world = loadSeedWorld();
 const noForm: Season['form'] = { drivers: {}, teams: {} };
 
+/** The entries and ratings a season of `from` would record. */
+const seasonOf = (from: World) => createSeason(from, 2026, createRng(1)).season;
+const seasonEntries = seasonOf(world).entries;
+
 /** A session on `from`'s grid, with the ratings a season of that world would record. */
 const session = (overrides: Partial<SessionInput> = {}, from: World = world): SessionInput => ({
   balance: from.balance,
-  entries: from.entries,
+  entries: seasonOf(from).entries,
   form: noForm,
-  ratings: createSeason(from, 2026, createRng(1)).season.ratings,
+  ratings: seasonOf(from).ratings,
   rng: createRng(42),
   ...overrides,
 });
@@ -30,7 +34,7 @@ const session = (overrides: Partial<SessionInput> = {}, from: World = world): Se
 const race = (overrides: Partial<RaceInput> = {}, from: World = world): RaceInput => ({
   ...session(overrides, from),
   circuitId: 'monza',
-  grid: from.entries,
+  grid: seasonOf(from).entries,
   ...overrides,
 });
 
@@ -74,8 +78,8 @@ const duelWorld = (balance: Partial<World['balance']> = {}): World => ({
     },
   ],
   entries: [
-    { driverId: 'average', teamId: 'fast-car' },
-    { driverId: 'star', teamId: 'slow-car' },
+    { driverId: 'average', teamId: 'fast-car', contractUntil: 2026 },
+    { driverId: 'star', teamId: 'slow-car', contractUntil: 2026 },
   ],
   balance: {
     ...world.balance,
@@ -185,12 +189,12 @@ describe('simulateRace', () => {
   });
 
   it('produces a result that is valid for a season, keeping the grid', () => {
-    const grid = [...world.entries].reverse();
+    const grid = [...seasonEntries].reverse();
     const { result } = simulateRace(race({ grid }));
     const season = {
       year: 2026,
       calendar: ['monza'],
-      entries: world.entries,
+      entries: seasonEntries,
       form: noForm,
       ratings: race().ratings,
       results: [result],
@@ -201,7 +205,7 @@ describe('simulateRace', () => {
   });
 
   it('starts in grid order and keeps it when no car can pass', () => {
-    const grid = [...world.entries].reverse();
+    const grid = [...seasonEntries].reverse();
     const { result } = simulateRace(race({ grid }, certain(1, { overtakingMargin: 1000 })));
 
     expect(result.classified).toEqual(grid);
@@ -213,7 +217,7 @@ describe('simulateRace', () => {
     [0.3, 'star'],
   ])('with a car weight of %s and no margin, ranks the %s driver first', (car, winner) => {
     const duel = duelWorld({ weights: { car, driver: 1 - car } });
-    const { result } = simulateRace(race({ grid: [...duel.entries].reverse() }, duel));
+    const { result } = simulateRace(race({ grid: [...seasonOf(duel).entries].reverse() }, duel));
 
     expect(result.classified[0]?.driverId).toBe(winner);
   });
@@ -237,7 +241,7 @@ describe('simulateRace', () => {
   });
 
   it('rejects a grid that does not hold every entry once', () => {
-    expect(() => simulateRace(race({ grid: world.entries.slice(1) }))).toThrow(RangeError);
+    expect(() => simulateRace(race({ grid: seasonEntries.slice(1) }))).toThrow(RangeError);
   });
 
   it('uses the ratings it is given, not those of a world', () => {

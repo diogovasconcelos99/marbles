@@ -35,8 +35,16 @@ export const driverSchema = z
     nationality: name,
     /** Ages are counted in whole years: a driver's age in a season is its year minus this. */
     birthYear: z.number().int(),
-    /** The driver's first season in the category. A driver is a rookie in this season only. */
-    debutYear: z.number().int(),
+    /**
+     * The driver's first season in the category. A driver is a rookie in this season only.
+     * Missing for a prospect, who has never raced.
+     */
+    debutYear: z.number().int().optional(),
+    /**
+     * For a prospect only: the first season they could have been signed for. They wait in the
+     * free-agent pool from the winter before it. Dropped once they are signed.
+     */
+    prospectSince: z.number().int().optional(),
     /**
      * The last season the driver raced before retiring. Missing while they are still active.
      * Retired drivers stay in the world so history keeps their names, but never race, age or
@@ -52,7 +60,13 @@ export const driverSchema = z
     qualifyingPace: rating,
   })
   .refine(
-    (driver) => driver.retiredAfter === undefined || driver.retiredAfter >= driver.debutYear,
+    (driver) => (driver.debutYear === undefined) !== (driver.prospectSince === undefined),
+    'A driver has either a debut year or, as a prospect, a prospectSince year',
+  )
+  .refine(
+    (driver) =>
+      driver.retiredAfter === undefined ||
+      (driver.debutYear !== undefined && driver.retiredAfter >= driver.debutYear),
     'A driver cannot retire before their debut',
   )
   .readonly();
@@ -79,6 +93,14 @@ export const circuitSchema = z
 
 /** One car on the grid. */
 export const entrySchema = z.strictObject({ driverId: id, teamId: id }).readonly();
+
+/**
+ * One car on the grid of the world, with the driver's contract: the seat is theirs up to and
+ * including the season `contractUntil`. Seasons record only the entry.
+ */
+export const seatSchema = z
+  .strictObject({ driverId: id, teamId: id, contractUntil: z.number().int() })
+  .readonly();
 
 export const raceResultSchema = z
   .strictObject({
@@ -172,6 +194,11 @@ export function isActive(driver: Pick<Driver, 'retiredAfter'>): boolean {
   return driver.retiredAfter === undefined;
 }
 
+/** True for a driver who has never raced. */
+export function isProspect(driver: Pick<Driver, 'debutYear'>): boolean {
+  return driver.debutYear === undefined;
+}
+
 /** True in the driver's first season in the category. */
 export function isRookieIn(driver: Pick<Driver, 'debutYear'>, year: number): boolean {
   return driver.debutYear === year;
@@ -179,5 +206,6 @@ export function isRookieIn(driver: Pick<Driver, 'debutYear'>, year: number): boo
 export type Team = z.infer<typeof teamSchema>;
 export type Circuit = z.infer<typeof circuitSchema>;
 export type Entry = z.infer<typeof entrySchema>;
+export type Seat = z.infer<typeof seatSchema>;
 export type RaceResult = z.infer<typeof raceResultSchema>;
 export type Season = z.infer<typeof seasonSchema>;

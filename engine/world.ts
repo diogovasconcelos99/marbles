@@ -3,9 +3,10 @@ import { z } from 'zod';
 import {
   circuitSchema,
   driverSchema,
-  entrySchema,
   isActive,
+  isProspect,
   MAX_RATING,
+  seatSchema,
   teamSchema,
 } from './domain';
 
@@ -128,11 +129,57 @@ export const balanceSchema = z
         'Retirement ages must run fromAge < referenceAge < alwaysFromAge',
       )
       .readonly(),
-    /** New drivers who take the seats that retirements leave open. */
+    /**
+     * How AI teams fill their seats each winter. Teams pick in order of car rating, best first,
+     * from the free agents: drivers whose contract ended, drivers who sat the last season out
+     * and the new prospects.
+     */
+    market: z
+      .strictObject({
+        /**
+         * Teams judge a candidate by their overall pace (race and qualifying pace averaged)
+         * projected this many seasons ahead along the ageing curve while they are still
+         * improving, so youth counts, and by their pace now once they are not.
+         */
+        projectionSeasons: z.number().int().min(0),
+        /** Points added to a driver's score by the team they last raced for. */
+        loyaltyBonus: z.number().min(0),
+        /**
+         * Standard deviation of each candidate's random offset in a winter, in pace points, so
+         * teams do not read the ratings perfectly. One draw per candidate, shared by every team.
+         */
+        candidateNoise: z.number().min(0),
+        /** New prospects who join the free-agent pool each winter. */
+        prospectsPerYear: z.number().int().min(0),
+        /**
+         * A driver without a seat in this many winters in a row retires. A prospect who has
+         * never raced is removed instead.
+         */
+        seatlessOffSeasonsToRetire: z.number().int().min(1),
+      })
+      .readonly(),
+    /**
+     * How many seasons a contract runs. The expected length grows from 1 with how close the
+     * driver's overall pace is to the best on the market, squared so only the very best get long
+     * deals, times a bell over age centred on `peakAge`: young and old drivers get short deals.
+     */
+    contracts: z
+      .strictObject({
+        maxYears: z.number().int().min(1),
+        /** A driver this many points or more below the best overall pace expects 1 season. */
+        skillRange: z.number().positive(),
+        peakAge: z.number(),
+        /** Standard deviation of the bell over age, in years. */
+        ageSpread: z.number().positive(),
+        /** Standard deviation of the random offset to the expected length, in seasons. */
+        lengthNoise: z.number().min(0),
+      })
+      .readonly(),
+    /** New drivers who join the free-agent pool as prospects each winter. */
     rookies: z
       .strictObject({
         /**
-         * Rookies arrive at any age from `youngestAge` to `oldestAge`. The odds rise in a straight
+         * Prospects arrive at any age from `youngestAge` to `oldestAge`. The odds rise in a straight
          * line with age, from 1 at the youngest to `oldestAgeOdds` at the oldest.
          */
         youngestAge: z.number().int(),
@@ -140,7 +187,7 @@ export const balanceSchema = z
         oldestAgeOdds: z.number().positive(),
         /**
          * Race pace on arrival is normally distributed with this average and spread (standard
-         * deviation), whatever the age. From then on rookies age like everyone else, so the
+         * deviation), whatever the age. From then on prospects age like everyone else, so the
          * younger they arrive, the more they grow.
          */
         racePaceAverage: z.number().min(0).max(MAX_RATING),
@@ -187,8 +234,11 @@ export const worldSchema = z
     teams: z.array(teamSchema).min(1).readonly(),
     drivers: z.array(driverSchema).min(1).readonly(),
     circuits: z.array(circuitSchema).min(1).readonly(),
-    /** Starting grid line-up. */
-    entries: z.array(entrySchema).min(1).readonly(),
+    /**
+     * The grid line-up for the next season to be created, with each seat's contract. Active
+     * drivers missing from it are free agents.
+     */
+    entries: z.array(seatSchema).min(1).readonly(),
     balance: balanceSchema,
     points: pointsSchema,
     /** Rookies get a nationality, weighted, and a first name and surname from it. */
@@ -214,6 +264,9 @@ export const worldSchema = z
       if (entered.has(driverId)) report('Driver entered twice', ['entries', index, 'driverId']);
       if (world.drivers.some((driver) => driver.id === driverId && !isActive(driver))) {
         report('Retired driver entered', ['entries', index, 'driverId']);
+      }
+      if (world.drivers.some((driver) => driver.id === driverId && isProspect(driver))) {
+        report('A prospect holds a seat without a debut year', ['entries', index, 'driverId']);
       }
       entered.add(driverId);
     });

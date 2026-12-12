@@ -27,7 +27,7 @@ export function createSeason(world: World, year: number, rng: Rng): SeasonStep {
   const season: Season = {
     year,
     calendar: world.circuits.map((circuit) => circuit.id),
-    entries: world.entries,
+    entries: world.entries.map(({ driverId, teamId }) => ({ driverId, teamId })),
     form: { drivers, teams },
     ratings: {
       cars: Object.fromEntries(
@@ -63,6 +63,17 @@ export function driversOfTeam(season: Pick<Season, 'entries'>, teamId: string): 
 /** Every team entered this season, once each, in entry order. */
 export function teamsOf(season: Pick<Season, 'entries'>): string[] {
   return [...new Set(season.entries.map((entry) => entry.teamId))];
+}
+
+/** Each driver's last season entered among `seasons`, keyed by driver id. */
+export function lastSeasonsRaced(seasons: readonly Season[]): Map<string, number> {
+  const lastByDriver = new Map<string, number>();
+  for (const season of seasons) {
+    for (const { driverId } of season.entries) {
+      lastByDriver.set(driverId, Math.max(season.year, lastByDriver.get(driverId) ?? season.year));
+    }
+  }
+  return lastByDriver;
 }
 
 export function isSeasonComplete(season: Season): boolean {

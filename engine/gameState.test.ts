@@ -10,10 +10,11 @@ import {
   SCHEMA_VERSION,
   startCareer,
   simulateSeasons,
+  runOffSeason,
   startNextSeason,
   type GameState,
 } from './gameState';
-import type { Driver } from './domain';
+import type { Driver, Seat } from './domain';
 import { nextFloat } from './rng';
 import { isSeasonComplete } from './season';
 import { loadSeedWorld } from './seed';
@@ -170,14 +171,66 @@ describe('season rollover', () => {
     expect(next.career?.season.results).toEqual([]);
   });
 
-  it('keeps the player, the drivers and the grid when nobody retires', () => {
+  it('keeps every seat still under contract when nobody retires, and adds the prospects', () => {
     const quiet = startNextSeason(finishSeason(startIn(withRetirement(NOBODY_RETIRES), 5)));
     const identity = (drivers: readonly Driver[] = []) =>
       drivers.map(({ id, name, birthYear }) => ({ id, name, birthYear }));
+    const { prospectsPerYear } = world.balance.market;
 
     expect(quiet.career?.playerDriverId).toBe('max-verstappen');
-    expect(identity(quiet.career?.world.drivers)).toEqual(identity(world.drivers));
-    expect(quiet.career?.season.entries).toEqual(world.entries);
+    expect(identity(quiet.career?.world.drivers.slice(0, world.drivers.length))).toEqual(
+      identity(world.drivers),
+    );
+    expect(quiet.career?.world.drivers).toHaveLength(world.drivers.length + prospectsPerYear);
+    world.entries.forEach((seat, index) => {
+      if (seat.contractUntil >= 2027) expect(quiet.career?.world.entries[index]).toEqual(seat);
+    });
+  });
+
+  it('reports what the winter did', () => {
+    const { state, offSeason } = runOffSeason(finished);
+    const before = finished.career;
+    const after = state.career;
+    if (!before || !after) throw new Error('Expected a career');
+    const driverOf = (id: string) => after.world.drivers.find((d) => d.id === id);
+    const entered = new Set(after.season.entries.map((e) => e.driverId));
+
+    expect(state).toEqual(next);
+    expect(offSeason.year).toBe(2027);
+    const byDriver = (seats: readonly Seat[]) =>
+      seats.toSorted((a, b) => a.driverId.localeCompare(b.driverId));
+    expect(byDriver(offSeason.signings)).toEqual(
+      byDriver(after.world.entries.filter((seat) => !before.world.entries.includes(seat))),
+    );
+    expect(offSeason.rookieIds.toSorted()).toEqual(
+      after.world.drivers
+        .filter((d) => d.debutYear === 2027)
+        .map((d) => d.id)
+        .toSorted(),
+    );
+    expect(offSeason.freeAgentIds).toEqual(
+      after.world.drivers
+        .filter((d) => d.retiredAfter === undefined && !entered.has(d.id))
+        .map((d) => d.id),
+    );
+    for (const id of [...offSeason.retiredDriverIds, ...offSeason.seatlessRetiredDriverIds]) {
+      expect(driverOf(id)?.retiredAfter).toBeDefined();
+    }
+  });
+
+  it('refuses a career whose world has a contract that ended before the season', () => {
+    const career = finished.career;
+    if (!career) throw new Error('Expected a career');
+    const [first, ...rest] = career.world.entries;
+    if (!first) throw new Error('Expected a seat');
+    const expired = {
+      ...finished,
+      career: {
+        ...career,
+        world: { ...career.world, entries: [{ ...first, contractUntil: 2025 }, ...rest] },
+      },
+    };
+    expect(() => reload(expired)).toThrow();
   });
 
   it('ages the drivers, and the new season is raced with the new skills', () => {

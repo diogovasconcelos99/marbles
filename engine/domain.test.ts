@@ -3,11 +3,13 @@ import {
   clampRating,
   driverSchema,
   isActive,
+  isProspect,
   isRookieIn,
   MAX_RATING,
   MIN_RATING,
   overallPace,
   seasonSchema,
+  seatSchema,
   teamSchema,
   type Season,
 } from './domain';
@@ -20,6 +22,10 @@ const ALICE = {
   birthYear: 2000,
   debutYear: 2018,
 };
+
+/** `item` without `key`. */
+const without = (item: object, key: string) =>
+  Object.fromEntries(Object.entries(item).filter(([field]) => field !== key));
 
 const alice = { driverId: 'alice', teamId: 'red' };
 const bruno = { driverId: 'bruno', teamId: 'blue' };
@@ -128,10 +134,36 @@ describe('domain schemas', () => {
     expect(driverSchema.safeParse({ ...driver, retiredAfter: 2017 }).success).toBe(false);
   });
 
-  it.each(['nationality', 'debutYear'])('needs a %s', (field) => {
+  it('needs a nationality', () => {
     const driver = { ...ALICE, racePace: 80, qualifyingPace: 80 };
-    const without = Object.fromEntries(Object.entries(driver).filter(([key]) => key !== field));
-    expect(driverSchema.safeParse(without).success).toBe(false);
+    expect(driverSchema.safeParse(without(driver, 'nationality')).success).toBe(false);
+  });
+
+  it('has a debut year or, as a prospect, a prospect year, never both or neither', () => {
+    const prospect = without({ ...ALICE, racePace: 80, qualifyingPace: 80 }, 'debutYear');
+    expect(driverSchema.safeParse({ ...prospect, prospectSince: 2018 }).success).toBe(true);
+    expect(driverSchema.safeParse(prospect).success).toBe(false);
+    expect(
+      driverSchema.safeParse({ ...prospect, prospectSince: 2018, debutYear: 2018 }).success,
+    ).toBe(false);
+  });
+
+  it('never retires a prospect, who has no debut to retire after', () => {
+    const prospect = without({ ...ALICE, racePace: 80, qualifyingPace: 80 }, 'debutYear');
+    expect(
+      driverSchema.safeParse({ ...prospect, prospectSince: 2018, retiredAfter: 2020 }).success,
+    ).toBe(false);
+  });
+
+  it('tells prospects, who have never raced, from drivers with a debut', () => {
+    expect(isProspect(ALICE)).toBe(false);
+    expect(isProspect({})).toBe(true);
+  });
+
+  it('gives every seat a whole contract year', () => {
+    expect(seatSchema.safeParse({ ...alice, contractUntil: 2027 }).success).toBe(true);
+    expect(seatSchema.safeParse(alice).success).toBe(false);
+    expect(seatSchema.safeParse({ ...alice, contractUntil: 2027.5 }).success).toBe(false);
   });
 
   it('keeps ratings within the rating range', () => {

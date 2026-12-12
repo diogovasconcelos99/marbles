@@ -11,7 +11,13 @@
 import { parseArgs, styleText } from 'node:util';
 import { loadSeedWorld, type World } from '../engine';
 import { decimal, NO_VALUE, percent, signed } from '../ui/format';
-import { STAR_RACE_PACE, summariseCareer, summariseCareers } from './career';
+import {
+  STAR_RACE_PACE,
+  summariseCareer,
+  summariseCareers,
+  type CareerSigning,
+  type CareerSummary,
+} from './career';
 import { BALANCE_TARGET, summarise } from './stats';
 import { renderTable, type Table } from './table';
 
@@ -212,7 +218,11 @@ function printCareer(seedWorld: World) {
       { header: 'Champion' },
       { header: 'Constructors' },
       { header: 'Retired', align: 'right' },
+      { header: 'No seat, retired', align: 'right' },
       { header: 'Rookies', align: 'right' },
+      { header: 'Team changes', align: 'right' },
+      { header: 'Dropped', align: 'right' },
+      { header: 'Free agents', align: 'right' },
     ],
     rows: summary.seasons.map((s) => ({
       highlight: s.regulationYear,
@@ -227,14 +237,21 @@ function printCareer(seedWorld: World) {
         `${nameOf(world.drivers, s.driverChampionId)} (${nameOf(world.teams, s.driverChampionTeamId)})`,
         nameOf(world.teams, s.constructorChampionId),
         String(s.retirements),
+        String(s.seatlessRetirements),
         String(s.rookies),
+        String(s.teamChanges),
+        String(s.dropped),
+        String(s.freeAgents),
       ],
     })),
   });
 
+  printMarket(summary);
+
   printTable('Retirements', {
     columns: [
       { header: 'After' },
+      { header: 'Why' },
       { header: 'Driver' },
       { header: 'Age', align: 'right' },
       { header: 'Race pace', align: 'right' },
@@ -243,6 +260,7 @@ function printCareer(seedWorld: World) {
     rows: summary.retirements.map((r) => ({
       cells: [
         String(r.lastSeason),
+        r.withoutSeat ? `no seat in ${r.seasonsOut + 1} winters` : retiredByChoice(r.seasonsOut),
         nameOf(world.drivers, r.driverId),
         String(r.age),
         decimal(r.racePace),
@@ -280,6 +298,68 @@ function printCareer(seedWorld: World) {
   console.log(`\nDrivers titles: ${titles}`);
 }
 
+/** "1 season" or "2 seasons". */
+function seasonsLabel(count: number) {
+  return count === 1 ? '1 season' : `${count} seasons`;
+}
+
+/** Why a driver retired by choice: straight after racing, or after sitting seasons out. */
+function retiredByChoice(seasonsOut: number) {
+  return seasonsOut === 0 ? 'chose to' : `chose to, ${seasonsLabel(seasonsOut)} out`;
+}
+
+/**
+ * Every winter's moves: retirements by choice, rookies, team changes, returns, renewals and seats
+ * lost.
+ */
+function printMarket(summary: CareerSummary) {
+  const { world } = summary;
+  const driver = (id: string) => nameOf(world.drivers, id);
+  const team = (id: string | undefined) => (id === undefined ? '?' : nameOf(world.teams, id));
+  console.log('\nDriver market by winter (contract length in seasons)');
+  for (const season of summary.seasons.slice(1)) {
+    const signed = summary.signings.filter((signing) => signing.year === season.year);
+    const describe = (kind: CareerSigning['kind'], write: (signing: CareerSigning) => string) =>
+      signed.filter((signing) => signing.kind === kind).map(write);
+    const lines = [
+      [
+        'Retired',
+        summary.retirements
+          .filter((r) => r.offSeasonBefore === season.year && !r.withoutSeat)
+          .map((r) =>
+            r.seasonsOut === 0
+              ? `${driver(r.driverId)} (${r.age})`
+              : `${driver(r.driverId)} (${r.age}, after ${seasonsLabel(r.seasonsOut)} out)`,
+          ),
+      ],
+      [
+        'Rookies',
+        describe('rookie', (x) => `${driver(x.driverId)} (${x.age}) ${team(x.teamId)} ${x.years}`),
+      ],
+      [
+        'Moves',
+        describe('move', (x) =>
+          `${driver(x.driverId)} ${team(x.fromTeamId)} → ${team(x.teamId)} ${x.years}`),
+      ],
+      [
+        'Returns',
+        describe('return', (x) => `${driver(x.driverId)} → ${team(x.teamId)} ${x.years}`),
+      ],
+      ['Renewed', describe('renewal', (x) => `${driver(x.driverId)} ${x.years}`)],
+      [
+        'Lost seat',
+        summary.seatLosses
+          .filter((loss) => loss.year === season.year)
+          .map((loss) => `${driver(loss.driverId)} (${team(loss.fromTeamId)})`),
+      ],
+    ] as const;
+    console.log(`\n${yearLabel(season)}`);
+    for (const [label, items] of lines) {
+      if (items.length > 0) console.log(`  ${label}: ${items.join(', ')}`);
+    }
+  }
+}
+
 function printCareers(seedWorld: World, runs: number) {
   const seeds = Array.from({ length: runs }, (_, index) => seed + index);
   const summary = summariseCareers(seedWorld, seasons, seeds);
@@ -298,11 +378,74 @@ function printCareers(seedWorld: World, runs: number) {
       })),
     };
   };
+  const total = (counts: ReadonlyMap<number, number>) =>
+    [...counts.values()].reduce((a, b) => a + b, 0);
+  const allRetirements = total(summary.retirementsByAge);
   printTable(
-    `Retirements by age (average ${decimal(summary.averageRetirementAge)})`,
-    histogram(summary.retirementsByAge),
+    `Retirements by age raced last (average ${decimal(summary.averageRetirementAge)}, ` +
+      `by choice ${decimal(summary.averageChosenRetirementAge)})`,
+    {
+      columns: [
+        { header: 'Age' },
+        { header: 'By choice', align: 'right' },
+        { header: 'No seat', align: 'right' },
+        { header: 'Share', align: 'right' },
+      ],
+      rows: [...summary.retirementsByAge].map(([age, count]) => {
+        const withoutSeat = summary.seatlessRetirementsByAge.get(age) ?? 0;
+        return {
+          cells: [
+            String(age),
+            String(count - withoutSeat),
+            String(withoutSeat),
+            percent(count / allRetirements, 1),
+          ],
+        };
+      }),
+    },
   );
   printTable('Rookies by arrival age', histogram(summary.rookiesByAge));
+
+  const allContracts = total(summary.contractsByYears);
+  printTable('Contract lengths, the player left out', {
+    columns: [
+      { header: 'Seasons' },
+      { header: 'Contracts', align: 'right' },
+      { header: 'Share', align: 'right' },
+    ],
+    rows: [...summary.contractsByYears].map(([years, count]) => ({
+      cells: [String(years), String(count), percent(count / allContracts, 1)],
+    })),
+  });
+  const allSeats = total(summary.seatsByContractYears);
+  printTable('AI seats by the length of the contract they race on, each season', {
+    columns: [
+      { header: 'Seasons' },
+      { header: 'Seats', align: 'right' },
+      { header: 'Share', align: 'right' },
+    ],
+    rows: [...summary.seatsByContractYears].map(([years, count]) => ({
+      cells: [String(years), String(count), percent(count / allSeats, 1)],
+    })),
+  });
+  printTable('Contract lengths by age on signing', {
+    columns: [
+      { header: 'Age' },
+      { header: 'Contracts', align: 'right' },
+      { header: 'Avg seasons', align: 'right' },
+      { header: '1 season', align: 'right' },
+    ],
+    rows: summary.contractsByAge.map((range) => ({
+      cells: [
+        range.oldestAge === undefined
+          ? `${range.youngestAge}+`
+          : `${range.youngestAge}-${range.oldestAge}`,
+        String(range.signings),
+        decimal(range.averageYears),
+        percent(range.oneYearShare, 0),
+      ],
+    })),
+  });
 
   printTable(`Rookies reaching ${STAR_RACE_PACE}+ race pace, by debut decade, per career`, {
     columns: [
@@ -329,7 +472,11 @@ function printCareers(seedWorld: World, runs: number) {
       { header: 'Avg race pace', align: 'right' },
       { header: 'Avg age', align: 'right' },
       { header: 'Retired', align: 'right' },
+      { header: 'No seat, retired', align: 'right' },
       { header: 'Rookies', align: 'right' },
+      { header: 'Team changes', align: 'right' },
+      { header: 'Dropped', align: 'right' },
+      { header: 'Free agents', align: 'right' },
     ],
     rows: summary.grid.map((g) => ({
       cells: [
@@ -337,7 +484,11 @@ function printCareers(seedWorld: World, runs: number) {
         decimal(g.averageRacePace),
         decimal(g.averageAge),
         decimal(g.retirements),
+        decimal(g.seatlessRetirements),
         decimal(g.rookies),
+        decimal(g.teamChanges),
+        decimal(g.dropped),
+        decimal(g.freeAgents),
       ],
     })),
   });

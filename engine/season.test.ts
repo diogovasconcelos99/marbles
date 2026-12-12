@@ -6,6 +6,7 @@ import {
   createSeason,
   driversOfTeam,
   isSeasonComplete,
+  lastSeasonsRaced,
   runNextRace,
   simulateSeason,
   teamOfDriver,
@@ -108,5 +109,32 @@ describe('season lookups', () => {
     expect(driversOfTeam(season, 'alpha')).toEqual(['ana', 'bea']);
     expect(driversOfTeam(season, 'gamma')).toEqual([]);
     expect(teamsOf(season)).toEqual(['alpha', 'beta']);
+  });
+});
+
+describe('lastSeasonsRaced', () => {
+  it("gives each driver's latest season entered, whatever the order of the seasons", () => {
+    const season = (year: number, driverIds: readonly string[]) => ({
+      ...createSeason(world, year, createRng(1)).season,
+      entries: driverIds.map((driverId) => ({ driverId, teamId: 'mercedes' })),
+    });
+
+    expect(
+      lastSeasonsRaced([season(2028, ['a']), season(2026, ['a', 'b']), season(2027, ['b'])]),
+    ).toEqual(
+      new Map([
+        ['a', 2028],
+        ['b', 2027],
+      ]),
+    );
+  });
+});
+
+describe('createSeason entries', () => {
+  it("enters the world's seats without their contracts", () => {
+    const { season } = createSeason(world, 2026, createRng(1));
+    expect(season.entries).toEqual(
+      world.entries.map(({ driverId, teamId }) => ({ driverId, teamId })),
+    );
   });
 });

@@ -33,9 +33,12 @@ npm run simulate
 driver statistics, with each driver's race and qualifying pace. Each season is an independent run of 2026. Add `--career` to play one career for
 that many seasons in a row instead and see how the world changes year by year: every driver's
 race pace and qualifying pace with their age, every car's rating, the grid's average paces and
-champions, then every retirement and rookie. Add `--runs 20` as well to play that many careers from
-consecutive seeds and see only retirements by age, rookies by age, how many rookies per decade reach
-90 race pace, and the grid's average pace and age over time. Every season gets a
+champions, the driver market of every winter (rookies, moves, returns, renewals and lost seats, with
+contract lengths), then every retirement and rookie. Add `--runs 20` as well to play that many
+careers from consecutive seeds and see only retirements by age (by choice or for lack of a seat),
+rookies by age, contract lengths, how many rookies per decade reach 90 race pace, and the grid
+over time: average pace and age, retirements, rookies, team changes, drivers dropped and free
+agents. Every season gets a
 column, and seasons under new regulations are marked ★ and shown in yellow on a terminal.
 
 Season snapshots fail when ratings, tuning or race logic change the results. If that is intended,
@@ -99,18 +102,36 @@ rule separately. Skills keep their decimals so small changes add up;
 screens show one decimal. Tuning lives under
 `ageing` in `engine/data/balance.json`.
 
-After each season AI drivers may retire (`engine/retirement.ts`). The chance follows a parabola of
-the age they raced the season at, from nothing at 33 to 80% at 49, and every 2 points of overall pace
-(race and qualifying pace averaged) above that season's grid average halve it, every 2 below double
-it, so good drivers race on for longer. An AI driver always retires after a season raced at 50, and
-the player's driver never retires at random. Retired drivers stay in the world, marked with their
-last season, so history keeps their names. Until the driver market exists, each seat a
-retirement leaves open goes straight to a new rookie at the same team (`engine/rookies.ts`): aged
-18 to 21, more often older, with a fictional name from one of ten nationalities weighted by how many
-Formula 1 drivers each has had (`engine/data/names.json`), and a race pace drawn on arrival, the
-same at any age. From then on rookies age like everyone else, so the younger they arrive the more
-they grow, and there is no hidden potential: about one or two per decade grow into 90+ drivers. Every driver has a nationality and a debut year, and is a
-rookie in that season. Tuning lives under `retirement` and `rookies` in `engine/data/balance.json`.
+After each season AI drivers may retire (`engine/retirement.ts`), on the grid or off it. The chance
+follows a parabola of their age that season, from nothing at 33 to 80% at 49, and every 2 points of
+overall pace (race and qualifying pace averaged) above that season's grid average halve it, every 2
+below double it, so good drivers race on for longer. An AI driver always retires after a season
+raced at 50, and the player's driver never retires at random. Retired drivers stay in the world,
+marked with the last season they raced, so history keeps their names. Tuning lives under
+`retirement` in `engine/data/balance.json`.
+
+Every seat has a contract (`contractUntil`, its last season). The 2026 grid starts with the
+contracts known at the end of 2026, such as Ocon to 2026, most drivers to 2027 and Norris to 2030.
+Each winter the driver market (`engine/market.ts`) fills the grid:
+
+1. Seats of retired drivers and of contracts that ended open up, and their drivers join the
+   free-agent pool, along with drivers who sat the last season out.
+2. Four new prospects join the pool (`engine/rookies.ts`): aged 18 to 21, more often older, with a
+   fictional name from one of ten nationalities weighted by how many Formula 1 drivers each has
+   had (`engine/data/names.json`), and a race pace drawn on arrival.
+3. Teams pick in order of car rating, best first. Each takes the candidate with the best overall
+   pace projected three seasons ahead along the ageing curve while they are still improving (their
+   pace now once they are not, so veterans are not marked down for the decline ahead), plus a
+   small random offset per candidate each winter, and a loyalty bonus for the driver whose
+   contract with that team just ended. Prospects debut when signed, so the number of rookies varies from year to year.
+4. The contract length depends on skill and age: one season by default, longer the closer the
+   driver is to the best on the market and the nearer to 30, up to five.
+5. A driver without a seat in a third winter in a row retires; a prospect who never raced is
+   removed.
+
+Until the player gets offers, the player's contract is renewed at the same team. A driver is a
+rookie in their debut season. Tuning lives under `market`, `contracts` and `rookies` in
+`engine/data/balance.json`.
 
 Career stats (wins, podiums, titles, head-to-heads, records) are derived from the stored seasons by
 `engine/stats.ts` whenever a screen needs them, and are never saved. While the game is being

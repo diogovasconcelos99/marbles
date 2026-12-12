@@ -23,6 +23,17 @@ describe('seed world', () => {
   });
 });
 
+describe('seed contracts', () => {
+  it('runs every contract to at least 2026, as known at the end of 2026', () => {
+    const until = new Map(world.entries.map((e) => [e.driverId, e.contractUntil]));
+    expect(Math.min(...until.values())).toBe(2026);
+    expect(until.get('esteban-ocon')).toBe(2026);
+    expect(until.get('george-russell')).toBe(2027);
+    expect(until.get('sergio-perez')).toBe(2029);
+    expect(until.get('lando-norris')).toBe(2030);
+  });
+});
+
 describe('seed names', () => {
   it('has 10 nationalities with 30 first names and 30 surnames each, none repeated', () => {
     expect(world.nationalities).toHaveLength(10);
@@ -119,7 +130,20 @@ describe('worldSchema', () => {
       },
     ],
     ['no nationalities for rookies', { nationalities: [] }],
+    [
+      'a prospect on the grid',
+      {
+        drivers: world.drivers.map((d) =>
+          d.id === entry.driverId ? { ...d, debutYear: undefined, prospectSince: 2026 } : d,
+        ),
+      },
+    ],
   ])('rejects %s', (_label, override) => {
     expect(worldSchema.safeParse({ ...world, ...override }).success).toBe(false);
+  });
+
+  it('rejects a seat without a contract', () => {
+    const entries = world.entries.map(({ driverId, teamId }) => ({ driverId, teamId }));
+    expect(worldSchema.safeParse({ ...world, entries }).success).toBe(false);
   });
 });

@@ -1,11 +1,11 @@
 import { z } from 'zod';
-import { seasonSchema, type Season } from './domain';
+import { seasonSchema, type Season, type Seat } from './domain';
 import { ageDrivers } from './ageing';
 import { developCars } from './development';
 import { retireDrivers } from './retirement';
-import { signRookies } from './rookies';
+import { runMarket } from './market';
 import { createRng, isUint32 } from './rng';
-import { createSeason, isSeasonComplete, runNextRace } from './season';
+import { createSeason, isSeasonComplete, lastSeasonsRaced, runNextRace } from './season';
 import { worldSchema, type World } from './world';
 
 /**
@@ -45,6 +45,12 @@ const careerSchema = z
     }
     if (!season.entries.every((e) => drivers.has(e.driverId) && teams.has(e.teamId))) {
       report('The season enters a driver or team missing from its world', ['season', 'entries']);
+    }
+    if (world.entries.some((seat) => seat.contractUntil < season.year)) {
+      report('A seat of the world has a contract that ended before the season', [
+        'world',
+        'entries',
+      ]);
     }
     if (!season.calendar.every((circuitId) => circuits.has(circuitId))) {
       report('The calendar has a circuit missing from its world', ['season', 'calendar']);
@@ -122,37 +128,79 @@ export function advanceToSeasonEnd(state: GameState): GameState {
   return next;
 }
 
+/** What happened in one winter, for reports and, later, the winter screen. */
+export interface OffSeason {
+  /** The season the winter leads into. */
+  readonly year: number;
+  /** AI drivers who retired after the finished season, on the grid or off it, in roll order. */
+  readonly retiredDriverIds: readonly string[];
+  /** Drivers who retired after going too many winters without a seat. */
+  readonly seatlessRetiredDriverIds: readonly string[];
+  /** Prospects removed after going too many winters unsigned without ever racing. */
+  readonly removedProspectIds: readonly string[];
+  /** Every contract signed, in signing order, renewals included. */
+  readonly signings: readonly Seat[];
+  /** Drivers who debut in the new season. */
+  readonly rookieIds: readonly string[];
+  /** Active drivers without a seat for the new season, in world order. */
+  readonly freeAgentIds: readonly string[];
+}
+
 /**
- * Files the finished season under history and runs the winter: every car develops, AI drivers
- * may retire, the others age, a rookie takes each seat left open, and the new season starts with
- * a fresh form roll. The market will also change the career's world here, between seasons.
+ * Files the finished season under history and runs the winter: every car develops, AI drivers on
+ * the grid or off it may retire, the others age, the driver market fills the grid for the new
+ * season, and the new season starts with a fresh form roll. Also reports what the winter did.
  */
-export function startNextSeason(state: GameState): GameState {
+export function runOffSeason(state: GameState): { state: GameState; offSeason: OffSeason } {
   if (!state.career) throw new RangeError('No career has been started');
   const { career } = state;
   if (!isSeasonComplete(career.season)) throw new RangeError('The season is not complete yet');
 
   const year = career.season.year + 1;
+  const lastSeasonRaced = lastSeasonsRaced(careerSeasons(career));
   const developed = developCars(career.world, year, state.rng);
   const retirements = retireDrivers(
     developed.world,
     career.season,
     career.playerDriverId,
     developed.rng,
+    lastSeasonRaced,
   );
   const agedWorld = ageDrivers(retirements.world, year);
-  const signings = signRookies(agedWorld, retirements.retiredDriverIds, year, retirements.rng);
-  const { season, rng } = createSeason(signings.world, year, signings.rng);
+  const market = runMarket(
+    agedWorld,
+    year,
+    career.playerDriverId,
+    lastSeasonRaced,
+    retirements.rng,
+  );
+  const { season, rng } = createSeason(market.world, year, market.rng);
   return {
-    ...state,
-    career: {
-      ...career,
-      world: signings.world,
-      season,
-      history: [...career.history, career.season],
+    state: {
+      ...state,
+      career: {
+        ...career,
+        world: market.world,
+        season,
+        history: [...career.history, career.season],
+      },
+      rng,
     },
-    rng,
+    offSeason: {
+      year,
+      retiredDriverIds: retirements.retiredDriverIds,
+      seatlessRetiredDriverIds: market.retiredDriverIds,
+      removedProspectIds: market.removedProspectIds,
+      signings: market.signings,
+      rookieIds: market.rookieIds,
+      freeAgentIds: market.freeAgentIds,
+    },
   };
+}
+
+/** `runOffSeason` without its report. */
+export function startNextSeason(state: GameState): GameState {
+  return runOffSeason(state).state;
 }
 
 /**

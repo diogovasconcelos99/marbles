@@ -57,7 +57,7 @@ export const fakeWorld: World = {
     { id: 'south', name: 'South Park', country: 'Sudland' },
     { id: 'east', name: 'East Bay', country: 'Estland' },
   ],
-  entries: [ana, bea, carl, dan],
+  entries: [ana, bea, carl, dan].map((entry) => ({ ...entry, contractUntil: 2027 })),
   /* Views never read the tuning; the engine functions that do are mocked in view tests. */
   balance: {} as World['balance'],
   points: { race: [10, 6, 4, 3] },
@@ -79,7 +79,7 @@ export const fakeSeason = (
 ): Season => ({
   year,
   calendar: ['north', 'south', 'east'],
-  entries: fakeWorld.entries,
+  entries: [ana, bea, carl, dan],
   form: { drivers: { ana: 1.5, bea: -0.5, carl: 0, dan: 2 }, teams: { alpha: 1, beta: -2 } },
   ratings: {
     cars: {

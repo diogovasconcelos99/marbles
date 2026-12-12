@@ -64,9 +64,9 @@ Each milestone ends with something playable or testable, and each one adds a lay
 
 - [x] End-of-season rollover
 - [x] Driver ageing, progression and retirement
-- [x] New rookies entering the world each year (for now, one for every retirement)
-- [ ] Contract system: offers, negotiation, being dropped or signed
-- [ ] Simple driver market
+- [x] New rookies entering the world each year (prospects join a free-agent pool; teams sign the ones they want)
+- [ ] Contract system: offers, negotiation, being dropped or signed (contracts and their lengths done; offers to the player next)
+- [x] Simple driver market (AI teams; offers to the player still to come)
 - [x] Team strength changing year to year (development, regulation shake-ups every 5 years; budgets later)
 
 **Done when:** you can play 10+ consecutive seasons and the world still feels coherent.
