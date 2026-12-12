@@ -10,7 +10,7 @@ import { parseArgs, styleText } from 'node:util';
 import { loadSeedWorld, type World } from '../engine';
 import { decimal, percent, signed } from '../ui/format';
 import { summariseCareer } from './career';
-import { summarise } from './stats';
+import { BALANCE_TARGET, summarise } from './stats';
 import { renderTable, type Table } from './table';
 
 const { values } = parseArgs({
@@ -67,9 +67,11 @@ function printIndependentSeasons(world: World) {
   // Milestone 1 balance target.
   const champions = drivers.filter((d) => d.titleShare > 0).length;
   const top = drivers[0]?.titleShare ?? 0;
-  const met = champions >= 5 && top <= 0.4;
+  const { minChampions, maxTitleShare } = BALANCE_TARGET;
+  const met = champions >= minChampions && top <= maxTitleShare;
   console.log(
-    `\nBalance target (5+ champions, none above 40%): ${met ? 'MET' : 'NOT MET'} ` +
+    `\nBalance target (${minChampions}+ champions, none above ${percent(maxTitleShare)}): ` +
+      `${met ? 'MET' : 'NOT MET'} ` +
       `(${champions} champions, top share ${percent(top, 1)})`,
   );
 }
