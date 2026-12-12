@@ -1,6 +1,6 @@
 import { Screen } from '../components/Screen';
 import type { TeamOption } from '../driverOptions';
-import { carRating, rating } from '../format';
+import { rating } from '../format';
 import styles from './ChooseDriver.module.css';
 
 interface ChooseDriverProps {
@@ -22,7 +22,7 @@ export function ChooseDriver({ teams, onChoose, onBack }: ChooseDriverProps) {
       {teams.map((team) => (
         <section key={team.teamId}>
           <h2>{team.teamName}</h2>
-          <p>Car rating {carRating(team.carRating)}</p>
+          <p>Car rating {rating(team.carRating)}</p>
           <ul className={styles.drivers}>
             {team.drivers.map((driver) => (
               <li key={driver.driverId}>

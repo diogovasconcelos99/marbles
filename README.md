@@ -81,7 +81,7 @@ car closes part of its gap to the top rating (99) each winter, plus a small seed
 cars have more to gain, so the field tightens year after year, as it did from 2022 to 2025. New
 regulations (every 5 years from 2031) shuffle the order, put the field's average back where it
 started and spread it out wider than the 2026 grid, with no car above 95 so even the best one has
-room to develop. Car ratings keep their decimals, like driver paces, and screens round them.
+room to develop. Car ratings keep their decimals, like driver paces, and screens show one decimal.
 Tuning lives under `development` in `engine/data/balance.json`.
 Each season records the ratings it was raced with.
 
@@ -94,7 +94,7 @@ order; declines are the same for everyone. There is no randomness in ageing, sin
 already varies how a driver performs from year to year.
 Drivers have two skills: race pace and qualifying pace, their one-lap speed, which ages by the same
 rule separately. Skills keep their decimals so small changes add up;
-screens round them. Tuning lives under
+screens show one decimal. Tuning lives under
 `ageing` in `engine/data/balance.json`. Nobody retires yet.
 
 Career stats (wins, podiums, titles, head-to-heads, records) are derived from the stored seasons by

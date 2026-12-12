@@ -8,7 +8,7 @@ import {
   type Career,
   type HeadToHead,
 } from '../engine';
-import { carRating, decimal, NO_VALUE, percent, position } from './format';
+import { decimal, NO_VALUE, percent, position, rating } from './format';
 import { namesOf } from './names';
 
 /** A label and its value, as shown in a profile's facts tables. */
@@ -282,7 +282,7 @@ export function teamProfileView(career: Career, teamId: string): TeamProfileView
           ['Season', String(current.year)],
           ['Position', position(current.position, current.complete)],
           ['Points', String(current.points)],
-          ['Car rating (debug)', car ? carRating(car.carRating) : NO_VALUE],
+          ['Car rating (debug)', car ? rating(car.carRating) : NO_VALUE],
           ['Reliability (debug)', car ? percent(car.reliability) : NO_VALUE],
         ]
       : [],

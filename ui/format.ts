@@ -8,13 +8,11 @@ export function percent(share: number, decimals = 0): string {
   return `${(share * 100).toFixed(decimals)}%`;
 }
 
-/** A driver rating as a whole number: driver paces keep decimals that screens do not show. */
+/**
+ * A car rating or driver pace with one decimal, so small differences and the fractions that
+ * development and ageing add each winter stay visible: "91.1".
+ */
 export function rating(value: number): string {
-  return String(Math.round(value));
-}
-
-/** A car rating with one decimal, so small differences between cars stay visible: "91.1". */
-export function carRating(value: number): string {
   return value.toFixed(1);
 }
 

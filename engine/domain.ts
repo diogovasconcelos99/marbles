@@ -11,7 +11,7 @@ const id = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'Expected a kebab-case i
 const name = z.string().trim().min(1);
 /**
  * Car ratings and driver paces are any number in this range, decimals included: development and
- * ageing move them by fractions of a point every winter, and screens round them. The top is also
+ * ageing move them by fractions of a point every winter, and screens show one decimal. The top is also
  * the ceiling cars develop towards, so nothing is ever perfect.
  */
 export const MIN_RATING = 0;
