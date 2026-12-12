@@ -1,5 +1,13 @@
-import { describe, expect, it } from 'vitest';
-import { createGameState, loadSeedWorld, simulateSeasons, startCareer } from '../engine';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  ageIn,
+  careerSeasons,
+  careerStats,
+  driversOfTeam,
+  expectedPositions,
+  teamOfDriver,
+} from '../engine';
+import { namesOf } from './names';
 import {
   driverProfileView,
   historyView,
@@ -8,184 +16,461 @@ import {
   statsOf,
   teamProfileView,
 } from './statsView';
-import { careerAfter } from './testing/careers';
+import { currentSeason, fakeCareer, fakeNames, pastSeason } from './testing/fakeCareer';
+import {
+  fakeCareerStats,
+  fakeDriverSeason,
+  fakeDriverStats,
+  fakeTeamSeason,
+  fakeTeamStats,
+} from './testing/fakeStats';
 
-const threeSeasons = () => {
-  const state = simulateSeasons(
-    startCareer(loadSeedWorld(), createGameState(3), 'lando-norris', 2026),
-    3,
-  );
-  if (!state.career) throw new Error('Expected a career');
-  return state.career;
-};
-const career = threeSeasons();
+vi.mock('../engine');
+vi.mock('./names');
+
+const career = fakeCareer();
+const teams: Record<string, string> = { ana: 'alpha', bea: 'alpha', carl: 'beta', dan: 'beta' };
+const lineUps: Record<string, string[]> = { alpha: ['ana', 'bea'], beta: ['carl', 'dan'] };
+
+beforeEach(() => {
+  vi.mocked(namesOf).mockReturnValue(fakeNames);
+  vi.mocked(careerSeasons).mockReturnValue([pastSeason, currentSeason]);
+  vi.mocked(teamOfDriver).mockImplementation((_season, driverId) => teams[driverId]);
+  vi.mocked(driversOfTeam).mockImplementation((_season, teamId) => lineUps[teamId] ?? []);
+  /* An obviously fake age, so the test shows the view takes it from the engine. */
+  vi.mocked(ageIn).mockImplementation((_driver, year) => year - 2000);
+  vi.mocked(careerStats).mockReturnValue(fakeCareerStats({}));
+});
+
+describe('statsOf', () => {
+  it('asks the engine for stats over every season of the career, with its points system', () => {
+    const stats = fakeCareerStats({ drivers: [fakeDriverStats('ana')] });
+    vi.mocked(careerStats).mockReturnValue(stats);
+
+    expect(statsOf(career)).toBe(stats);
+    expect(careerSeasons).toHaveBeenCalledWith(career);
+    expect(careerStats).toHaveBeenCalledWith([pastSeason, currentSeason], career.world.points);
+  });
+});
 
 describe('driverProfileView', () => {
-  it('totals the whole career, with a line per season', () => {
-    const profile = driverProfileView(career, 'lando-norris');
-    const stats = statsOf(career).drivers.get('lando-norris');
+  const headToHead = {
+    racesAhead: 3,
+    racesBehind: 2,
+    qualifyingAhead: 4,
+    qualifyingBehind: 1,
+    seasonsAhead: 1,
+    seasonsBehind: 0,
+  };
+  const bea = fakeDriverStats('bea', {
+    seasons: 2,
+    titles: 1,
+    starts: 5,
+    wins: 1,
+    podiums: 3,
+    pointsFinishes: 4,
+    dnfs: 2,
+    points: 40,
+    bestFinish: 1,
+    avgFinish: 2.2,
+    poles: 2,
+    frontRows: 3,
+    winsFromPole: 1,
+    avgGrid: 2.4,
+    longestWinStreak: 1,
+    teamIds: ['alpha'],
+    headToHead,
+    bySeason: [
+      fakeDriverSeason({
+        year: 2026,
+        teamId: 'alpha',
+        racePace: 84.6,
+        qualifyingPace: 83.7,
+        position: 2,
+        points: 30,
+        wins: 1,
+        podiums: 2,
+        dnfs: 1,
+        poles: 1,
+        headToHead: { ...headToHead, racesAhead: 2, racesBehind: 1 },
+      }),
+      fakeDriverSeason({
+        year: 2027,
+        teamId: 'alpha',
+        racePace: 85,
+        qualifyingPace: 84,
+        position: 3,
+        points: 10,
+        podiums: 1,
+        dnfs: 1,
+        poles: 1,
+        headToHead: { ...headToHead, racesAhead: 1, racesBehind: 1 },
+        complete: false,
+      }),
+    ],
+  });
 
-    expect(profile).toMatchObject({
-      name: 'Lando Norris',
-      teamName: 'McLaren',
+  beforeEach(() => {
+    vi.mocked(careerStats).mockReturnValue(fakeCareerStats({ drivers: [bea] }));
+  });
+
+  it('describes the driver now, from the current season and the engine', () => {
+    expect(driverProfileView(career, 'bea')).toMatchObject({
+      driverId: 'bea',
+      name: 'Driver bea',
+      teamId: 'alpha',
+      teamName: 'Team of bea',
       isPlayer: true,
-      racePace: career.season.ratings.race['lando-norris'],
-      qualifyingPace: career.season.ratings.qualifying['lando-norris'],
+      age: 27,
+      birthYear: 1995,
+      racePace: 85,
+      qualifyingPace: 84,
+      headToHead,
     });
-    expect(profile?.seasons.map((s) => s.year)).toEqual([2026, 2027, 2028]);
-    expect(Object.fromEntries(profile?.totals ?? [])).toMatchObject({
-      Seasons: '3',
-      Starts: '69',
-      Wins: String(stats?.wins),
-      Teams: 'McLaren',
-    });
+    expect(teamOfDriver).toHaveBeenCalledWith(currentSeason, 'bea');
   });
 
-  it('shows poles, front rows, wins from pole and the average grid', () => {
-    const profile = driverProfileView(career, 'lando-norris');
-    const stats = statsOf(career).drivers.get('lando-norris');
-    if (!stats) throw new Error('Expected stats');
-    const conversion = (stats.winsFromPole / stats.poles) * 100;
-
-    expect(stats.poles).toBeGreaterThan(0);
-    expect(Object.fromEntries(profile?.totals ?? [])).toMatchObject({
-      Poles: String(stats.poles),
-      'Front rows': String(stats.frontRows),
-      'Wins from pole': `${stats.winsFromPole} of ${stats.poles} (${conversion.toFixed(1)}%)`,
-      'Average grid': stats.avgGrid?.toFixed(1),
-    });
-    expect(profile?.seasons.map((s) => s.poles)).toEqual(stats.bySeason.map((l) => l.poles));
-  });
-
-  it('shows no pole conversion for a driver without poles', () => {
-    const stats = statsOf(career).drivers;
-    const withoutPoles = [...stats.values()].find((d) => d.poles === 0);
-    if (!withoutPoles) throw new Error('Expected a driver without poles');
-    const totals = Object.fromEntries(driverProfileView(career, withoutPoles.id)?.totals ?? []);
-
-    expect(totals['Wins from pole']).toBe('-');
-  });
-
-  it('gives the teammate and race head-to-head for each season', () => {
-    const profile = driverProfileView(career, 'lando-norris');
-    const lines = statsOf(career).drivers.get('lando-norris')?.bySeason ?? [];
-
-    expect(profile?.seasons.map((s) => s.teammateNames)).toEqual([
-      'Oscar Piastri',
-      'Oscar Piastri',
-      'Oscar Piastri',
+  it('writes the career totals in display order', () => {
+    expect(driverProfileView(career, 'bea')?.totals).toEqual([
+      ['Seasons', '2'],
+      ['Titles', '1'],
+      ['Starts', '5'],
+      ['Wins', '1'],
+      ['Podiums', '3'],
+      ['Points finishes', '4'],
+      ['DNFs', '2'],
+      ['Points', '40'],
+      ['Win rate', '20.0%'],
+      ['Poles', '2'],
+      ['Front rows', '3'],
+      ['Wins from pole', '1 of 2 (50.0%)'],
+      ['Average grid', '2.4'],
+      ['Best finish', 'P1'],
+      ['Average finish', '2.2'],
+      ['Longest win streak', '1'],
+      ['Teams', 'Team alpha'],
     ]);
-    expect(profile?.seasons.map((s) => s.headToHead)).toEqual(
-      lines.map((l) => `${l.headToHead.racesAhead}v${l.headToHead.racesBehind}`),
-    );
-    expect(profile?.seasons[0]?.headToHead).toMatch(/^\d+v\d+$/);
   });
 
-  it('gives the age now and in each season', () => {
-    const profile = driverProfileView(career, 'lando-norris');
-
-    expect(profile).toMatchObject({ birthYear: 1999, age: career.season.year - 1999 });
-    expect(profile?.seasons.map((s) => s.age)).toEqual([27, 28, 29]);
+  it('gives a line per season, with the teammates of that season', () => {
+    expect(driverProfileView(career, 'bea')?.seasons).toEqual([
+      {
+        year: 2026,
+        age: 26,
+        teamId: 'alpha',
+        teamName: 'Team alpha',
+        racePace: 84.6,
+        qualifyingPace: 83.7,
+        position: 2,
+        points: 30,
+        wins: 1,
+        podiums: 2,
+        dnfs: 1,
+        poles: 1,
+        teammateNames: 'Driver ana',
+        headToHead: '2v1',
+        complete: true,
+      },
+      {
+        year: 2027,
+        age: 27,
+        teamId: 'alpha',
+        teamName: 'Team alpha',
+        racePace: 85,
+        qualifyingPace: 84,
+        position: 3,
+        points: 10,
+        wins: 0,
+        podiums: 1,
+        dnfs: 1,
+        poles: 1,
+        teammateNames: 'Driver ana',
+        headToHead: '1v1',
+        complete: false,
+      },
+    ]);
+    expect(driversOfTeam).toHaveBeenCalledWith(pastSeason, 'alpha');
+    expect(driversOfTeam).toHaveBeenCalledWith(currentSeason, 'alpha');
   });
 
-  it('is null for a driver who never raced', () => {
-    expect(driverProfileView(career, 'nobody')).toBeNull();
+  it('shows no rates for a driver without starts or poles', () => {
+    vi.mocked(careerStats).mockReturnValue(fakeCareerStats({ drivers: [fakeDriverStats('dan')] }));
+    const totals = Object.fromEntries(driverProfileView(career, 'dan')?.totals ?? []);
+
+    expect(totals).toMatchObject({
+      'Win rate': '-',
+      'Wins from pole': '-',
+      'Average grid': '-',
+      'Best finish': '-',
+    });
+  });
+
+  it('is null for a driver without stats, or not in the world', () => {
+    expect(driverProfileView(career, 'ana')).toBeNull();
+
+    vi.mocked(careerStats).mockReturnValue(fakeCareerStats({ drivers: [fakeDriverStats('zed')] }));
+
+    expect(driverProfileView(career, 'zed')).toBeNull();
   });
 });
 
 describe('historyView', () => {
-  it('lists the champion of every completed season, newest first', () => {
-    const rows = historyView(career);
+  it('lists the champions newest first, marking the player', () => {
+    vi.mocked(careerStats).mockReturnValue(
+      fakeCareerStats({
+        champions: [
+          { year: 2025, driverId: 'carl', driverTeamId: 'beta', constructorId: 'beta' },
+          { year: 2026, driverId: 'bea', driverTeamId: 'alpha', constructorId: 'beta' },
+        ],
+      }),
+    );
 
-    expect(rows.map((r) => r.year)).toEqual([2028, 2027, 2026]);
-    expect(rows.every((r) => r.driverName && r.driverTeamName && r.constructorName)).toBe(true);
+    expect(historyView(career)).toEqual([
+      {
+        year: 2026,
+        driverId: 'bea',
+        driverName: 'Driver bea',
+        driverTeamId: 'alpha',
+        driverTeamName: 'Team alpha',
+        constructorId: 'beta',
+        constructorName: 'Team beta',
+        isPlayer: true,
+      },
+      {
+        year: 2025,
+        driverId: 'carl',
+        driverName: 'Driver carl',
+        driverTeamId: 'beta',
+        driverTeamName: 'Team beta',
+        constructorId: 'beta',
+        constructorName: 'Team beta',
+        isPlayer: false,
+      },
+    ]);
   });
 
-  it('is empty until a season is complete', () => {
-    expect(historyView(careerAfter(5))).toEqual([]);
+  it('is empty without champions', () => {
+    expect(historyView(career)).toEqual([]);
   });
 });
 
 describe('recordsView', () => {
-  const tables = recordsView(career);
-  const byTitle = (title: string) => tables.find((t) => t.title === title);
+  const byTitle = (title: string) => recordsView(career).find((t) => t.title === title);
 
-  it('ranks highest first, without zeros, at most a few rows', () => {
-    for (const t of tables) {
-      const values = t.rows.map((r) => r.value);
-      expect(values).toEqual([...values].sort((a, b) => b - a));
-      expect(values.every((v) => v > 0)).toBe(true);
-      expect(t.rows.length).toBeLessThanOrEqual(RECORD_ROWS);
-    }
+  it('has a table for every record, in display order', () => {
+    expect(recordsView(career).map((t) => [t.title, t.kind])).toEqual([
+      ["Drivers' titles", 'driver'],
+      ['Wins', 'driver'],
+      ['Poles', 'driver'],
+      ['Wins from pole', 'driver'],
+      ['Podiums', 'driver'],
+      ['Points', 'driver'],
+      ['Longest win streak', 'driver'],
+      ['Consecutive titles', 'driver'],
+      ["Constructors' titles", 'team'],
+      ['Team wins', 'team'],
+      ['Team poles', 'team'],
+      ['One-twos', 'team'],
+    ]);
   });
 
-  it('counts three titles in total for three seasons', () => {
-    const total = (title: string) => byTitle(title)?.rows.reduce((sum, row) => sum + row.value, 0);
+  it('ranks highest first, names breaking ties, leaving out zeros, marking the player', () => {
+    vi.mocked(careerStats).mockReturnValue(
+      fakeCareerStats({
+        drivers: [
+          fakeDriverStats('ana', { poles: 1 }),
+          fakeDriverStats('carl', { poles: 4 }),
+          fakeDriverStats('bea', { poles: 4 }),
+          fakeDriverStats('dan', { poles: 0 }),
+        ],
+      }),
+    );
 
-    expect(total("Drivers' titles")).toBe(3);
-    expect(total("Constructors' titles")).toBe(3);
+    expect(byTitle('Poles')?.rows).toEqual([
+      { id: 'bea', name: 'Driver bea', value: 4, isPlayer: true },
+      { id: 'carl', name: 'Driver carl', value: 4, isPlayer: false },
+      { id: 'ana', name: 'Driver ana', value: 1, isPlayer: false },
+    ]);
   });
 
-  it('ranks drivers and teams by poles and wins from pole', () => {
-    const stats = statsOf(career);
-    const topPoles = Math.max(...[...stats.drivers.values()].map((d) => d.poles));
-    const topTeamPoles = Math.max(...[...stats.teams.values()].map((t) => t.poles));
+  it(`keeps at most ${RECORD_ROWS} rows`, () => {
+    const drivers = ['a', 'b', 'c', 'd', 'e', 'f'].map((id, index) =>
+      fakeDriverStats(id, { wins: index + 1 }),
+    );
+    vi.mocked(careerStats).mockReturnValue(fakeCareerStats({ drivers }));
 
-    expect(byTitle('Poles')?.rows[0]?.value).toBe(topPoles);
-    expect(byTitle('Team poles')?.rows[0]?.value).toBe(topTeamPoles);
-    for (const row of byTitle('Wins from pole')?.rows ?? []) {
-      expect(row.value).toBeLessThanOrEqual(stats.drivers.get(row.id)?.poles ?? 0);
-    }
+    expect(byTitle('Wins')?.rows.map((row) => [row.id, row.value])).toEqual([
+      ['f', 6],
+      ['e', 5],
+      ['d', 4],
+      ['c', 3],
+      ['b', 2],
+    ]);
   });
 
-  it('marks only the player and the teams the player drove for', () => {
-    const marked = tables.flatMap((t) => t.rows.filter((r) => r.isPlayer).map((r) => r.id));
+  it('marks every team the player has driven for, and only those', () => {
+    vi.mocked(careerStats).mockReturnValue(
+      fakeCareerStats({
+        drivers: [fakeDriverStats('bea', { teamIds: ['alpha', 'gamma'] })],
+        teams: [
+          fakeTeamStats('alpha', { poles: 3 }),
+          fakeTeamStats('beta', { poles: 2 }),
+          fakeTeamStats('gamma', { poles: 1 }),
+        ],
+      }),
+    );
 
-    expect(new Set(marked).size).toBeLessThanOrEqual(2);
-    expect(marked.every((id) => id === 'lando-norris' || id === 'mclaren')).toBe(true);
+    expect(byTitle('Team poles')?.rows).toEqual([
+      { id: 'alpha', name: 'Team alpha', value: 3, isPlayer: true },
+      { id: 'beta', name: 'Team beta', value: 2, isPlayer: false },
+      { id: 'gamma', name: 'Team gamma', value: 1, isPlayer: true },
+    ]);
   });
 });
 
 describe('teamProfileView', () => {
-  const profile = teamProfileView(career, 'mclaren');
-  const seasons = [...career.history, career.season];
+  const alpha = fakeTeamStats('alpha', {
+    seasons: 2,
+    titles: 1,
+    starts: 9,
+    wins: 2,
+    poles: 3,
+    podiums: 5,
+    oneTwos: 1,
+    dnfs: 2,
+    points: 70,
+    bySeason: [
+      fakeTeamSeason({
+        year: 2026,
+        driverIds: ['ana', 'bea'],
+        position: 1,
+        points: 50,
+        wins: 2,
+        podiums: 4,
+        oneTwos: 1,
+        dnfs: 1,
+        poles: 2,
+        carRating: 88,
+        reliability: 0.88,
+      }),
+      fakeTeamSeason({
+        year: 2027,
+        driverIds: ['ana', 'bea'],
+        position: 2,
+        points: 20,
+        podiums: 1,
+        dnfs: 1,
+        poles: 1,
+        carRating: 90,
+        reliability: 0.9,
+        complete: false,
+      }),
+    ],
+  });
 
-  it("names the team, this season's drivers and the player's team", () => {
-    expect(profile).toMatchObject({
-      name: 'McLaren',
+  beforeEach(() => {
+    vi.mocked(careerStats).mockReturnValue(
+      fakeCareerStats({
+        teams: [alpha],
+        champions: [{ year: 2026, driverId: 'ana', driverTeamId: 'alpha', constructorId: 'alpha' }],
+      }),
+    );
+    vi.mocked(expectedPositions).mockImplementation((_world, season) => ({
+      drivers: new Map(),
+      teams: new Map([['alpha', season.year === 2026 ? 2 : 1]]),
+    }));
+  });
+
+  it("names the team, this season's drivers and whether it is the player's", () => {
+    expect(teamProfileView(career, 'alpha')).toMatchObject({
+      teamId: 'alpha',
+      name: 'Team alpha',
       isPlayerTeam: true,
       drivers: [
-        { driverId: 'lando-norris', name: 'Lando Norris' },
-        { driverId: 'oscar-piastri', name: 'Oscar Piastri' },
+        { driverId: 'ana', name: 'Driver ana' },
+        { driverId: 'bea', name: 'Driver bea' },
       ],
     });
-    expect(teamProfileView(career, 'ferrari')?.isPlayerTeam).toBe(false);
   });
 
-  it('shows the car rating of each season as it was then', () => {
-    expect(profile?.seasons.map((s) => s.carRating)).toEqual(
-      seasons.map((s) => s.ratings.cars['mclaren']?.carRating),
+  it("shows this season with the car's current ratings", () => {
+    expect(teamProfileView(career, 'alpha')?.info).toEqual([
+      ['Season', '2027'],
+      ['Position', 'P2 (running)'],
+      ['Points', '20'],
+      ['Car rating (debug)', '90'],
+      ['Reliability (debug)', '90%'],
+    ]);
+  });
+
+  it('totals the career, with the best final position and the titles of its drivers', () => {
+    expect(teamProfileView(career, 'alpha')?.totals).toEqual([
+      ['Seasons', '2'],
+      ["Constructors' titles", '1'],
+      ["Drivers' titles", '1'],
+      ['Best position', 'P1'],
+      ['Starts', '9'],
+      ['Wins', '2'],
+      ['Poles', '3'],
+      ['Podiums', '5'],
+      ['One-twos', '1'],
+      ['DNFs', '2'],
+      ['Points', '70'],
+    ]);
+  });
+
+  it('gives a line per season with that season ratings and expected position', () => {
+    expect(teamProfileView(career, 'alpha')?.seasons).toEqual([
+      {
+        year: 2026,
+        drivers: [
+          { driverId: 'ana', name: 'Driver ana' },
+          { driverId: 'bea', name: 'Driver bea' },
+        ],
+        position: 1,
+        points: 50,
+        wins: 2,
+        podiums: 4,
+        oneTwos: 1,
+        dnfs: 1,
+        poles: 2,
+        carRating: 88,
+        reliability: 0.88,
+        expected: 2,
+        complete: true,
+      },
+      {
+        year: 2027,
+        drivers: [
+          { driverId: 'ana', name: 'Driver ana' },
+          { driverId: 'bea', name: 'Driver bea' },
+        ],
+        position: 2,
+        points: 20,
+        wins: 0,
+        podiums: 1,
+        oneTwos: 0,
+        dnfs: 1,
+        poles: 1,
+        carRating: 90,
+        reliability: 0.9,
+        expected: 1,
+        complete: false,
+      },
+    ]);
+    expect(expectedPositions).toHaveBeenCalledWith(career.world, pastSeason);
+    expect(expectedPositions).toHaveBeenCalledWith(career.world, currentSeason);
+  });
+
+  it('has no drivers or season info for a team not entered this season', () => {
+    vi.mocked(careerStats).mockReturnValue(
+      fakeCareerStats({ teams: [{ ...alpha, bySeason: alpha.bySeason.slice(0, 1) }] }),
     );
-    expect(Object.fromEntries(profile?.info ?? [])).toMatchObject({
-      Season: '2028',
-      'Car rating (debug)': String(career.season.ratings.cars['mclaren']?.carRating),
-      'Reliability (debug)': '89%',
-    });
+
+    expect(teamProfileView(career, 'alpha')).toMatchObject({ drivers: [], info: [] });
   });
 
-  it('totals the career, including titles won by its drivers', () => {
-    const stats = statsOf(career);
-    const totals = Object.fromEntries(profile?.totals ?? []);
-
-    expect(totals).toMatchObject({
-      Seasons: '3',
-      Wins: String(stats.teams.get('mclaren')?.wins),
-      Poles: String(stats.teams.get('mclaren')?.poles),
-      "Drivers' titles": String(stats.champions.filter((c) => c.driverTeamId === 'mclaren').length),
-    });
-  });
-
-  it('is null for a team that never raced', () => {
-    expect(teamProfileView(career, 'nobody')).toBeNull();
+  it('is null for a team without stats', () => {
+    expect(teamProfileView(career, 'beta')).toBeNull();
   });
 });
