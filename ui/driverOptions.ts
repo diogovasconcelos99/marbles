@@ -6,6 +6,7 @@ export interface DriverOption {
   /** The driver's age in the season the career would start. */
   readonly age: number;
   readonly racePace: number;
+  readonly qualifyingPace: number;
 }
 
 export interface TeamOption {
@@ -29,6 +30,7 @@ export function teamOptions(world: World, year: number): TeamOption[] {
         driverName: driver.name,
         age: ageIn(driver, year),
         racePace: driver.racePace,
+        qualifyingPace: driver.qualifyingPace,
       })),
   }));
 }

@@ -68,7 +68,7 @@ describe('standingsView', () => {
         poles: 1,
         podiums: 2,
         dnfs: 0,
-        debug: { rating: 92, form: 0, expected: 1 },
+        debug: { race: 92, qualifying: 91, form: 0, expected: 1 },
         isPlayer: false,
       },
       {
@@ -82,7 +82,7 @@ describe('standingsView', () => {
         poles: 1,
         podiums: 1,
         dnfs: 1,
-        debug: { rating: 85, form: -0.5, expected: 3 },
+        debug: { race: 85, qualifying: 84, form: -0.5, expected: 3 },
         isPlayer: true,
       },
     ]);
@@ -99,7 +99,7 @@ describe('standingsView', () => {
         poles: 1,
         podiums: 3,
         dnfs: 1,
-        debug: { rating: 80, reliability: 0.85, form: -2, expected: 2 },
+        debug: { race: 80, reliability: 0.85, form: -2, expected: 2 },
         isPlayer: false,
       },
       {
@@ -111,7 +111,7 @@ describe('standingsView', () => {
         poles: 1,
         podiums: 4,
         dnfs: 1,
-        debug: { rating: 90, reliability: 0.9, form: 1, expected: 1 },
+        debug: { race: 90, reliability: 0.9, form: 1, expected: 1 },
         isPlayer: true,
       },
     ]);
