@@ -7,7 +7,7 @@
   "qualifyingNoise": 1.5,
   "qualifyingFailureShare": 0.2,
   "overtakingMargin": 1.5,
-  "seasonForm": 3,
+  "seasonForm": 2.5,
   "development": {
     "yearlySwing": 1,
     "regulationSwing": 4,
