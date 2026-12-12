@@ -55,10 +55,11 @@ describe('developCars', () => {
     expect(a.world.drivers).toBe(world.drivers);
   });
 
-  it('keeps whole ratings within range, below a perfect car', () => {
-    for (const season of decades(1, 50)) {
+  it('keeps ratings within range, below a perfect car, with their decimals', () => {
+    const seasons = decades(1, 50);
+    expect(seasons.flatMap(ratings).some((rating) => !Number.isInteger(rating))).toBe(true);
+    for (const season of seasons) {
       for (const rating of ratings(season)) {
-        expect(Number.isInteger(rating)).toBe(true);
         expect(rating).toBeGreaterThanOrEqual(development.minCarRating);
         expect(rating).toBeLessThanOrEqual(MAX_RATING);
       }
@@ -84,7 +85,7 @@ describe('developCars', () => {
     const after = ratings(developCars(withoutSwings, 2027, createRng(1)).world);
 
     expect(after).toEqual(
-      before.map((rating) => Math.round(closeGap(rating, MAX_RATING, development.catchUpRate))),
+      before.map((rating) => closeGap(rating, MAX_RATING, development.catchUpRate)),
     );
     const gains = after.map((rating, index) => rating - (before[index] ?? 0));
     const fastestCarGain = gains[before.indexOf(Math.max(...before))] ?? 0;
@@ -101,7 +102,7 @@ describe('developCars', () => {
     }
     const expectedSpread = spread(world) * (1 - development.catchUpRate) ** 4;
 
-    expect(Math.abs(spread(developed) - expectedSpread)).toBeLessThan(0.3);
+    expect(spread(developed)).toBeCloseTo(expectedSpread, 9);
   });
 
   it('leaves the slowest car around 78 by the last year of a set, on average', () => {
@@ -115,7 +116,6 @@ describe('developCars', () => {
   });
 
   it('resets the field to its configured average and spread under new regulations', () => {
-    const fieldTotal = Math.round(development.newRegulationsAverage * world.teams.length);
     let resetsChecked = 0;
     for (let seed = 0; seed < 200; seed++) {
       const regulationYears = decades(seed, 15).filter((_, index) =>
@@ -130,8 +130,8 @@ describe('developCars', () => {
         );
         if (atLimit) continue;
         resetsChecked++;
-        expect(mean(ratings(season))).toBeCloseTo(fieldTotal / world.teams.length, 9);
-        expect(spread(season)).toBeCloseTo(development.newRegulationsSpread, 0);
+        expect(mean(ratings(season))).toBeCloseTo(development.newRegulationsAverage, 9);
+        expect(spread(season)).toBeCloseTo(development.newRegulationsSpread, 9);
       }
     }
     expect(resetsChecked).toBeGreaterThan(50);

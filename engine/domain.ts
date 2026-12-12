@@ -10,18 +10,14 @@ import { z } from 'zod';
 const id = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'Expected a kebab-case id');
 const name = z.string().trim().min(1);
 /**
- * Car ratings are whole numbers in this range, and driver skills any number in it. The top is
- * also the ceiling cars develop towards, so nothing is ever perfect.
+ * Car ratings and driver paces are any number in this range, decimals included: development and
+ * ageing move them by fractions of a point every winter, and screens show one decimal. The top is also
+ * the ceiling cars develop towards, so nothing is ever perfect.
  */
 export const MIN_RATING = 0;
 export const MAX_RATING = 99;
 
-const rating = z.number().int().min(MIN_RATING).max(MAX_RATING);
-/**
- * A driver's skill, on the same scale as a rating but with decimals: ageing moves it by fractions
- * of a point every winter. Screens round it.
- */
-const skill = z.number().min(MIN_RATING).max(MAX_RATING);
+const rating = z.number().min(MIN_RATING).max(MAX_RATING);
 /** Probability that one car finishes a race. */
 const reliability = z.number().min(0).max(1);
 
@@ -32,12 +28,12 @@ export const driverSchema = z
     /** Ages are counted in whole years: a driver's age in a season is its year minus this. */
     birthYear: z.number().int(),
     /** What the driver brings over a race distance. */
-    racePace: skill,
+    racePace: rating,
     /**
      * One-lap pace, on the same scale as `racePace`: a driver can be quicker or slower over a
      * single qualifying lap than over a race. Ages by the same rule as `racePace`.
      */
-    qualifyingPace: skill,
+    qualifyingPace: rating,
   })
   .readonly();
 
@@ -96,9 +92,9 @@ export const seasonSchema = z
           .record(id, z.strictObject({ carRating: rating, reliability }).readonly())
           .readonly(),
         /** Each driver's race pace. */
-        race: z.record(id, skill).readonly(),
+        race: z.record(id, rating).readonly(),
         /** Each driver's qualifying pace. */
-        qualifying: z.record(id, skill).readonly(),
+        qualifying: z.record(id, rating).readonly(),
       })
       .readonly(),
     /** Completed races: results[i] was run at calendar[i]. */

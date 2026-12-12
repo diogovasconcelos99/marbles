@@ -23,10 +23,10 @@ describe('format', () => {
     expect(placesChange(null)).toBe(NO_VALUE);
   });
 
-  it('writes ratings and skills as whole numbers', () => {
-    expect(rating(90.72)).toBe('91');
-    expect(rating(84.4)).toBe('84');
-    expect(rating(94)).toBe('94');
+  it('writes car ratings and driver paces with one decimal', () => {
+    expect(rating(91.14)).toBe('91.1');
+    expect(rating(84.46)).toBe('84.5');
+    expect(rating(78)).toBe('78.0');
   });
 
   it('writes positions, marking ones that can still change', () => {

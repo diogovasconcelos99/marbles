@@ -140,7 +140,7 @@ function printCareer(seedWorld: World) {
         nameOf(world.teams, c.teamId),
         ...cellsByYear((year) => {
           const carRating = c.ratingByYear.get(year);
-          return carRating === undefined ? undefined : String(carRating);
+          return carRating === undefined ? undefined : decimal(carRating);
         }),
       ],
     })),

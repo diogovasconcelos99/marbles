@@ -22,7 +22,7 @@ export function ChooseDriver({ teams, onChoose, onBack }: ChooseDriverProps) {
       {teams.map((team) => (
         <section key={team.teamId}>
           <h2>{team.teamName}</h2>
-          <p>Car rating {team.carRating}</p>
+          <p>Car rating {rating(team.carRating)}</p>
           <ul className={styles.drivers}>
             {team.drivers.map((driver) => (
               <li key={driver.driverId}>

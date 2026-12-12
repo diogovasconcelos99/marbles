@@ -75,7 +75,7 @@ describe('DriverProfile', () => {
     expect(screen.getByText(/Drives for/).textContent).toMatch(
       /^You\. Drives for Alpha\. Age 25 \(born 2002\)\./,
     );
-    expect(screen.getByText('Debug: race pace 90, qualifying pace 93')).toBeTruthy();
+    expect(screen.getByText('Debug: race pace 90.3, qualifying pace 92.6')).toBeTruthy();
   });
 
   it('shows totals, head-to-head and every season, marking the running one', () => {
@@ -91,8 +91,22 @@ describe('DriverProfile', () => {
       ['Seasons (standings)', '2', '0'],
     ]);
     expect(tableRows('Season by season').slice(1)).toEqual([
-      ['2026', '24', 'Alpha', 'Bea', '13v10', 'P1', '3', '8', '1', '5', '90', '92', '300'],
-      ['2027', '25', 'Alpha', 'Bea', '2v1', 'P4 (running)', '0', '1', '0', '0', '91', '92', '20'],
+      ['2026', '24', 'Alpha', 'Bea', '13v10', 'P1', '3', '8', '1', '5', '90.0', '92.0', '300'],
+      [
+        '2027',
+        '25',
+        'Alpha',
+        'Bea',
+        '2v1',
+        'P4 (running)',
+        '0',
+        '1',
+        '0',
+        '0',
+        '90.6',
+        '92.4',
+        '20',
+      ],
     ]);
   });
 

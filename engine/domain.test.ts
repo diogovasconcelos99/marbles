@@ -105,9 +105,11 @@ describe('domain schemas', () => {
     expect(driverSchema.safeParse({ ...driver, birthYear: 2000.5 }).success).toBe(false);
   });
 
-  it('rejects a car rating with decimals', () => {
+  it('accepts a car rating with decimals and rejects one out of range', () => {
     const team = { id: 'red', name: 'Red', carRating: 80.5, reliability: 0.9 };
-    expect(teamSchema.safeParse(team).success).toBe(false);
+    expect(teamSchema.safeParse(team).success).toBe(true);
+    expect(teamSchema.safeParse({ ...team, carRating: 99.1 }).success).toBe(false);
+    expect(teamSchema.safeParse({ ...team, carRating: -0.1 }).success).toBe(false);
   });
 
   it('rejects a reliability above 1', () => {

@@ -398,7 +398,7 @@ describe('teamProfileView', () => {
       ['Season', '2027'],
       ['Position', 'P2 (running)'],
       ['Points', '20'],
-      ['Car rating (debug)', '90'],
+      ['Car rating (debug)', '90.0'],
       ['Reliability (debug)', '90%'],
     ]);
   });

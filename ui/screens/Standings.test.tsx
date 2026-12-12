@@ -21,7 +21,7 @@ const standings: StandingsView = {
       poles: 3,
       podiums: 2,
       dnfs: 0,
-      debug: { rating: 90, form: 1.25, expected: 2 },
+      debug: { rating: 90.4, form: 1.25, expected: 2 },
       isPlayer: false,
     },
     {
@@ -49,7 +49,7 @@ const standings: StandingsView = {
       poles: 3,
       podiums: 2,
       dnfs: 0,
-      debug: { rating: 88, reliability: 0.92, form: 0, expected: 1 },
+      debug: { rating: 88.3, reliability: 0.92, form: 0, expected: 1 },
       isPlayer: false,
     },
     {
@@ -87,12 +87,12 @@ describe('Standings', () => {
     setup();
 
     expect(tableRows('Drivers').slice(1)).toEqual([
-      ['1', 'Ana', 'Alpha', '1', '3', '2', '0', '90', '+1.3', '2', '43'],
-      ['2', 'Bruno', 'Beta', '1', '0', '1', '1', '85', '-0.5', '1', '25'],
+      ['1', 'Ana', 'Alpha', '1', '3', '2', '0', '90.4', '+1.3', '2', '43'],
+      ['2', 'Bruno', 'Beta', '1', '0', '1', '1', '85.0', '-0.5', '1', '25'],
     ]);
     expect(tableRows('Constructors').slice(1)).toEqual([
-      ['1', 'Alpha', '1', '3', '2', '0', '88', '92%', '+0.0', '1', '43'],
-      ['2', 'Beta', '1', '1', '1', '3', '80', '89%', '-2.0', '2', '25'],
+      ['1', 'Alpha', '1', '3', '2', '0', '88.3', '92%', '+0.0', '1', '43'],
+      ['2', 'Beta', '1', '1', '1', '3', '80.0', '89%', '-2.0', '2', '25'],
     ]);
   });
 
