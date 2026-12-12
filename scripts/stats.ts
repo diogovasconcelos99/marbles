@@ -32,9 +32,25 @@ export interface DriverStats {
   readonly behindTeammate: number;
 }
 
+export interface TeamStats {
+  readonly id: string;
+  readonly titleShare: number;
+  readonly avgPoints: number;
+  readonly avgWins: number;
+  readonly avgPoles: number;
+  /** Over the team's classified finishes only; null if no car ever finished. */
+  readonly avgFinish: number | null;
+  /** Places gained from the grid per classified finish of either car; null if none finished. */
+  readonly avgPlacesGained: number | null;
+  /** Cars that did not finish, per season, counting both cars. */
+  readonly avgDnfs: number;
+}
+
 export interface Summary {
+  /** Most titles first, then most points. */
   readonly drivers: readonly DriverStats[];
-  readonly teamTitleShare: ReadonlyMap<string, number>;
+  /** Most constructors' titles first, then most points. */
+  readonly teams: readonly TeamStats[];
   /** Share of races won from pole. */
   readonly poleWinShare: number;
   /** Share of races won from the front row. */
@@ -61,7 +77,21 @@ export function summarise(world: World, seasons: number, firstSeed: number): Sum
       },
     ]),
   );
-  const teamTitles = new Map<string, number>();
+  const teamTotals = new Map(
+    world.teams.map((team) => [
+      team.id,
+      {
+        titles: 0,
+        points: 0,
+        wins: 0,
+        poles: 0,
+        positions: 0,
+        finishes: 0,
+        placesGained: 0,
+        dnfs: 0,
+      },
+    ]),
+  );
   let races = 0;
   let poleWins = 0;
   let frontRowWins = 0;
@@ -79,11 +109,23 @@ export function summarise(world: World, seasons: number, firstSeed: number): Sum
       total.wins += row.finishes[0] ?? 0;
     }
 
-    const champion = constructorStandings(season, world.points)[0];
-    if (champion) teamTitles.set(champion.id, (teamTitles.get(champion.id) ?? 0) + 1);
+    for (const row of constructorStandings(season, world.points)) {
+      const total = teamTotals.get(row.id);
+      if (!total) continue;
+      total.titles += row.position === 1 ? 1 : 0;
+      total.points += row.points;
+    }
 
-    for (const { grid, classified } of season.results) {
+    for (const { grid, classified, retired } of season.results) {
       races += 1;
+      const winningTeam = teamTotals.get(classified[0]?.teamId ?? '');
+      if (winningTeam) winningTeam.wins += 1;
+      const poleTeam = teamTotals.get(grid[0]?.teamId ?? '');
+      if (poleTeam) poleTeam.poles += 1;
+      for (const { teamId } of retired) {
+        const total = teamTotals.get(teamId);
+        if (total) total.dnfs += 1;
+      }
       const winnerStart = grid.findIndex((car) => car.driverId === classified[0]?.driverId);
       if (winnerStart === 0) poleWins += 1;
       if (winnerStart === 0 || winnerStart === 1) frontRowWins += 1;
@@ -95,6 +137,12 @@ export function summarise(world: World, seasons: number, firstSeed: number): Sum
         finishes += 1;
         const total = totals.get(driverId);
         if (total) total.placesGained += placesGained;
+        const team = teamTotals.get(classified[index]?.teamId ?? '');
+        if (team) {
+          team.placesGained += placesGained;
+          team.positions += index + 1;
+          team.finishes += 1;
+        }
       });
 
       classified.forEach(({ driverId, teamId }, index) => {
@@ -126,13 +174,22 @@ export function summarise(world: World, seasons: number, firstSeed: number): Sum
     }))
     .sort((a, b) => b.titleShare - a.titleShare || b.avgPoints - a.avgPoints);
 
-  const teamTitleShare = new Map(
-    [...teamTitles].sort((a, b) => b[1] - a[1]).map(([id, count]) => [id, count / seasons]),
-  );
+  const teams = [...teamTotals]
+    .map(([id, total]) => ({
+      id,
+      titleShare: total.titles / seasons,
+      avgPoints: total.points / seasons,
+      avgWins: total.wins / seasons,
+      avgPoles: total.poles / seasons,
+      avgFinish: total.finishes > 0 ? total.positions / total.finishes : null,
+      avgPlacesGained: total.finishes > 0 ? total.placesGained / total.finishes : null,
+      avgDnfs: total.dnfs / seasons,
+    }))
+    .sort((a, b) => b.titleShare - a.titleShare || b.avgPoints - a.avgPoints);
 
   return {
     drivers,
-    teamTitleShare,
+    teams,
     poleWinShare: poleWins / races,
     frontRowWinShare: frontRowWins / races,
     averagePlacesMoved: placesMoved / finishes,
