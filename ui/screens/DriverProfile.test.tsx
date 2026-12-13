@@ -15,6 +15,7 @@ const profile: DriverProfileView = {
   isPlayer: true,
   nationality: 'Spain',
   retiredAfter: null,
+  prospect: false,
   rookie: false,
   titleYears: [],
   age: 25,
@@ -142,7 +143,21 @@ describe('DriverProfile', () => {
       />,
     );
 
-    expect(screen.getByText(/Not on the grid this season/)).toBeTruthy();
+    expect(screen.getByText(/Not on the grid this season: a free agent\./)).toBeTruthy();
+  });
+
+  it('says when the driver is a prospect who has never raced', () => {
+    render(
+      <DriverProfile
+        profile={{ ...profile, teamId: '', teamName: '', prospect: true }}
+        onBack={vi.fn()}
+        onTeam={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText(/Prospect, yet to race: a free agent\./)).toBeTruthy();
+    expect(screen.queryByText(/Not on the grid/)).toBeNull();
   });
 
   it('shows the nationality', () => {

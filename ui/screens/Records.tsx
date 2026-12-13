@@ -28,7 +28,9 @@ export function Records({ tables, onDriver, onTeam, onBack }: RecordsProps) {
           <tbody>
             {t.rows.length === 0 ? (
               <tr>
-                <td colSpan={3}>None yet</td>
+                <td colSpan={3} className={table.empty}>
+                  None yet
+                </td>
               </tr>
             ) : (
               t.rows.map((row, index) => (

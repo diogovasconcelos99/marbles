@@ -7,6 +7,7 @@ import {
   expectedContractYears,
   ratedPace,
   runMarket,
+  seatlessWintersLeft,
 } from './market';
 import { createRng, nextGaussian, type Rng } from './rng';
 import { createProspect } from './rookies';
@@ -97,6 +98,25 @@ describe('ratedPace', () => {
   it("is the overall pace now for a driver in their prime or declining, whatever's ahead", () => {
     expect(ratedPace(balance, aged(30, 85), YEAR)).toBe(86);
     expect(ratedPace(balance, aged(40, 85), YEAR)).toBe(86);
+  });
+});
+
+describe('seatlessWintersLeft', () => {
+  const market = { seatlessOffSeasonsToRetire: 3 };
+
+  it('counts down from the last season raced, the coming winter included', () => {
+    expect(seatlessWintersLeft(market, {}, YEAR - 1, YEAR)).toBe(3);
+    expect(seatlessWintersLeft(market, {}, YEAR - 2, YEAR)).toBe(2);
+    expect(seatlessWintersLeft(market, {}, YEAR - 3, YEAR)).toBe(1);
+  });
+
+  it('counts a prospect who never raced from the winter they joined the pool', () => {
+    expect(seatlessWintersLeft(market, { prospectSince: YEAR }, undefined, YEAR)).toBe(3);
+    expect(seatlessWintersLeft(market, { prospectSince: YEAR - 2 }, undefined, YEAR)).toBe(1);
+  });
+
+  it('counts a driver who never raced and is no prospect as new to the pool', () => {
+    expect(seatlessWintersLeft(market, {}, undefined, YEAR)).toBe(3);
   });
 });
 

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Entry, RaceResult, Season } from './domain';
-import { careerStats, expectedPositions } from './stats';
+import { careerStats, expectedPositions, noDriverStats } from './stats';
 import type { PointsSystem, World } from './world';
 
 const points: PointsSystem = { race: [10, 6, 4, 3] };
@@ -44,6 +44,18 @@ const seasons = [
   season(2028, [race(['carl', 'dan'], ['ana', 'bea'])], 3),
 ];
 const stats = careerStats(seasons, points);
+
+describe('noDriverStats', () => {
+  it('has every stat a raced driver has, at zero or empty', () => {
+    const stats = noDriverStats('zed');
+
+    expect(stats).toMatchObject({ id: 'zed', seasons: 0, starts: 0, titles: 0, bySeason: [] });
+    expect(stats.bestFinish).toBeNull();
+    expect(Object.keys(stats).sort()).toEqual(
+      Object.keys(careerStats(seasons, points).drivers.get('ana') ?? {}).sort(),
+    );
+  });
+});
 
 describe('careerStats', () => {
   describe('from the grid', () => {
