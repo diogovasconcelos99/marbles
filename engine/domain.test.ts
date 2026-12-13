@@ -153,12 +153,22 @@ describe('domain schemas', () => {
     expect(driverSchema.safeParse(without(driver, 'nationality')).success).toBe(false);
   });
 
-  it('has a debut year or, as a prospect, a prospect year, never both or neither', () => {
+  it('has a debut year, a prospect year or both, never neither', () => {
     const prospect = without({ ...ALICE, racePace: 80, qualifyingPace: 80 }, 'debutYear');
     expect(driverSchema.safeParse({ ...prospect, prospectSince: 2018 }).success).toBe(true);
     expect(driverSchema.safeParse(prospect).success).toBe(false);
     expect(
+      driverSchema.safeParse({ ...prospect, prospectSince: 2018, debutYear: 2019 }).success,
+    ).toBe(true);
+  });
+
+  it('never debuts a driver before the season they joined the pool for', () => {
+    const prospect = without({ ...ALICE, racePace: 80, qualifyingPace: 80 }, 'debutYear');
+    expect(
       driverSchema.safeParse({ ...prospect, prospectSince: 2018, debutYear: 2018 }).success,
+    ).toBe(true);
+    expect(
+      driverSchema.safeParse({ ...prospect, prospectSince: 2018, debutYear: 2017 }).success,
     ).toBe(false);
   });
 

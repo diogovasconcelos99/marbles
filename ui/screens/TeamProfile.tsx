@@ -1,9 +1,9 @@
-import { DriverLink } from '../components/DriverLink';
+import { DriverListLink } from '../components/DriverListLink';
 import { FactsTable } from '../components/FactsTable';
 import { Screen } from '../components/Screen';
 import table from '../components/Table.module.css';
 import { percent, position, rating } from '../format';
-import type { DriverRef, TeamProfileView } from '../statsView';
+import type { TeamProfileView } from '../statsView';
 
 interface TeamProfileProps {
   readonly profile: TeamProfileView;
@@ -12,21 +12,6 @@ interface TeamProfileProps {
   readonly onBack: () => void;
   /** Closes every open profile, back to the screen underneath. */
   readonly onClose: () => void;
-}
-
-function Drivers({
-  drivers,
-  onDriver,
-}: {
-  drivers: readonly DriverRef[];
-  onDriver: (driverId: string) => void;
-}) {
-  return drivers.map((d, index) => (
-    <span key={d.driverId}>
-      {index > 0 && ', '}
-      <DriverLink driverId={d.driverId} name={d.name} onDriver={onDriver} />
-    </span>
-  ));
 }
 
 export function TeamProfile({ profile, onDriver, onBack, onClose }: TeamProfileProps) {
@@ -48,7 +33,7 @@ export function TeamProfile({ profile, onDriver, onBack, onClose }: TeamProfileP
         {profile.isPlayerTeam ? 'Your team. ' : ''}
         {profile.drivers.length > 0 ? (
           <>
-            Drivers: <Drivers drivers={profile.drivers} onDriver={onDriver} />.
+            Drivers: <DriverListLink drivers={profile.drivers} onDriver={onDriver} />.
           </>
         ) : (
           'Not on the grid this season.'
@@ -99,7 +84,7 @@ export function TeamProfile({ profile, onDriver, onBack, onClose }: TeamProfileP
             <tr key={s.year}>
               <td>{s.year}</td>
               <td>
-                <Drivers drivers={s.drivers} onDriver={onDriver} />
+                <DriverListLink drivers={s.drivers} onDriver={onDriver} />
               </td>
               <td className={table.number}>{position(s.position, s.complete)}</td>
               <td className={table.number}>{s.wins}</td>

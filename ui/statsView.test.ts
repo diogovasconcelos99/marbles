@@ -139,6 +139,8 @@ describe('driverProfileView', () => {
       retiredAfter: null,
       retirementReason: null,
       prospect: false,
+      debutYear: 2020,
+      prospectSince: null,
       rookie: false,
       titleYears: [],
       age: 27,
@@ -203,6 +205,7 @@ describe('driverProfileView', () => {
   it('gives a line per season, with the teammates of that season', () => {
     expect(driverProfileView(career, 'bea')?.seasons).toEqual([
       {
+        kind: 'raced',
         year: 2026,
         age: 26,
         teamId: 'alpha',
@@ -215,12 +218,13 @@ describe('driverProfileView', () => {
         podiums: 2,
         dnfs: 1,
         poles: 1,
-        teammateNames: 'Driver ana',
+        teammates: [{ driverId: 'ana', name: 'Driver ana' }],
         raceHeadToHead: '2 - 1',
         qualifyingHeadToHead: '4 - 1',
         complete: true,
       },
       {
+        kind: 'raced',
         year: 2027,
         age: 27,
         teamId: 'alpha',
@@ -233,7 +237,7 @@ describe('driverProfileView', () => {
         podiums: 1,
         dnfs: 1,
         poles: 1,
-        teammateNames: 'Driver ana',
+        teammates: [{ driverId: 'ana', name: 'Driver ana' }],
         raceHeadToHead: '1 - 1',
         qualifyingHeadToHead: '0 - 2',
         complete: false,
@@ -273,8 +277,52 @@ describe('driverProfileView', () => {
 
       expect(noDriverStats).toHaveBeenCalledWith('dan');
       expect(isProspect).toHaveBeenCalledWith(expect.objectContaining({ id: 'dan' }));
-      expect(profile).toMatchObject({ prospect: true, seasons: [] });
+      expect(profile).toMatchObject({ prospect: true });
       expect(Object.fromEntries(profile?.totals ?? [])).toMatchObject({ Seasons: '0' });
+    });
+
+    it('lists every career season without a seat, from the first to the current one', () => {
+      expect(driverProfileView(offGrid, 'dan')?.seasons).toEqual([
+        { kind: 'seatless', year: 2026, age: 26 },
+        { kind: 'seatless', year: 2027, age: 27 },
+      ]);
+    });
+
+    it('starts a generated driver at the season they joined the pool for', () => {
+      const generated = fakeCareer({
+        ...offGrid,
+        world: {
+          ...fakeWorld,
+          drivers: fakeWorld.drivers.map((d) =>
+            d.id === 'dan' ? { ...d, debutYear: undefined, prospectSince: 2027 } : d,
+          ),
+        },
+      });
+
+      expect(driverProfileView(generated, 'dan')?.seasons).toEqual([
+        { kind: 'seatless', year: 2027, age: 27 },
+      ]);
+    });
+
+    it('ends at the season a driver retired after, around the seasons they raced', () => {
+      vi.mocked(careerStats).mockReturnValue(
+        fakeCareerStats({
+          drivers: [fakeDriverStats('dan', { bySeason: [fakeDriverSeason({ year: 2026 })] })],
+        }),
+      );
+      const retired = fakeCareer({
+        ...offGrid,
+        world: {
+          ...fakeWorld,
+          drivers: fakeWorld.drivers.map((d) =>
+            d.id === 'dan' ? { ...d, retiredAfter: 2026, retirementReason: 'age' as const } : d,
+          ),
+        },
+      });
+
+      expect(driverProfileView(retired, 'dan')?.seasons.map((line) => line.kind)).toEqual([
+        'raced',
+      ]);
     });
 
     it("shows a free agent's current pace from the world", () => {

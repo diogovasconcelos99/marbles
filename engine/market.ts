@@ -132,10 +132,9 @@ function rankedFor(
   return [...pool].sort((a, b) => scoreOf(b) - scoreOf(a) || compareIds(a.driver.id, b.driver.id));
 }
 
-/** A signed prospect, who now debuts in `year`. */
+/** A signed prospect, who now debuts in `year`, keeping the season they joined the pool for. */
 function debutingIn(prospect: Driver, year: number): Driver {
-  const { id, name, nationality, birthYear, racePace, qualifyingPace } = prospect;
-  return { id, name, nationality, birthYear, debutYear: year, racePace, qualifyingPace };
+  return { ...prospect, debutYear: year };
 }
 
 /**

@@ -48,8 +48,9 @@ export const driverSchema = z
      */
     debutYear: z.number().int().optional(),
     /**
-     * For a prospect only: the first season they could have been signed for. They wait in the
-     * free-agent pool from the winter before it. Dropped once they are signed.
+     * For a driver the game generated: the first season they could have been signed for, as they
+     * joined the free-agent pool in the winter before it. Kept after their debut, which can come
+     * seasons later. Missing for drivers from the seed data.
      */
     prospectSince: z.number().int().optional(),
     /**
@@ -70,8 +71,15 @@ export const driverSchema = z
     qualifyingPace: rating,
   })
   .refine(
-    (driver) => (driver.debutYear === undefined) !== (driver.prospectSince === undefined),
-    'A driver has either a debut year or, as a prospect, a prospectSince year',
+    (driver) => driver.debutYear !== undefined || driver.prospectSince !== undefined,
+    'A driver has a debut year or, as a prospect, a prospectSince year',
+  )
+  .refine(
+    (driver) =>
+      driver.debutYear === undefined ||
+      driver.prospectSince === undefined ||
+      driver.prospectSince <= driver.debutYear,
+    'A driver cannot debut before they joined the pool',
   )
   .refine(
     (driver) => (driver.retiredAfter === undefined) === (driver.retirementReason === undefined),

@@ -442,7 +442,7 @@ describe('runMarket', () => {
       expect(result.rookieIds).toEqual([]);
     });
 
-    it('debut when signed, losing their prospect year', () => {
+    it('debut when signed, keeping their prospect year', () => {
       const world = worldOf(
         [driver('player', 70), prospect('kid', 90, YEAR - 1)],
         [seat('player', 'slow'), seat('gone', 'fast', YEAR - 1)],
@@ -455,6 +455,7 @@ describe('runMarket', () => {
         name: 'kid',
         nationality: 'Italy',
         birthYear: YEAR - 19,
+        prospectSince: YEAR - 1,
         debutYear: YEAR,
         racePace: 90,
         qualifyingPace: 90,

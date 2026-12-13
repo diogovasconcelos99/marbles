@@ -1,8 +1,9 @@
+import { DriverListLink } from '../components/DriverListLink';
 import { FactsTable } from '../components/FactsTable';
 import { Screen } from '../components/Screen';
 import { TeamLink } from '../components/TeamLink';
 import table from '../components/Table.module.css';
-import { championTitle, NO_VALUE, position, rating } from '../format';
+import { championTitle, debutLine, NO_VALUE, position, rating } from '../format';
 import type { DriverProfileView } from '../statsView';
 
 interface DriverProfileProps {
@@ -13,9 +14,11 @@ interface DriverProfileProps {
   readonly onClose: () => void;
   /** Opens a team's profile. */
   readonly onTeam: (teamId: string) => void;
+  /** Opens another driver's profile, such as a teammate's. */
+  readonly onDriver: (driverId: string) => void;
 }
 
-export function DriverProfile({ profile, onBack, onTeam, onClose }: DriverProfileProps) {
+export function DriverProfile({ profile, onBack, onTeam, onDriver, onClose }: DriverProfileProps) {
   const { headToHead: h2h } = profile;
   return (
     <Screen
@@ -46,6 +49,7 @@ export function DriverProfile({ profile, onBack, onTeam, onClose }: DriverProfil
           'Not on the grid this season: a free agent.'
         )}{' '}
         {profile.rookie ? 'Rookie season. ' : ''}
+        {debutLine(profile.prospectSince, profile.debutYear)}{' '}
         {profile.titleYears.length > 0
           ? `${championTitle(profile.titleYears.length)} (${profile.titleYears.join(', ')}). `
           : ''}
@@ -138,26 +142,38 @@ export function DriverProfile({ profile, onBack, onTeam, onClose }: DriverProfil
           </tr>
         </thead>
         <tbody>
-          {profile.seasons.map((s) => (
-            <tr key={s.year}>
-              <td>{s.year}</td>
-              <td className={table.number}>{s.age}</td>
-              <td>
-                <TeamLink teamId={s.teamId} name={s.teamName} onTeam={onTeam} />
-              </td>
-              <td>{s.teammateNames}</td>
-              <td className={table.number}>{s.qualifyingHeadToHead}</td>
-              <td className={table.number}>{s.raceHeadToHead}</td>
-              <td className={table.number}>{position(s.position, s.complete)}</td>
-              <td className={table.number}>{s.wins}</td>
-              <td className={table.number}>{s.podiums}</td>
-              <td className={table.number}>{s.dnfs}</td>
-              <td className={table.number}>{s.poles}</td>
-              <td className={table.debug}>{rating(s.racePace)}</td>
-              <td className={table.debug}>{rating(s.qualifyingPace)}</td>
-              <td>{s.points}</td>
-            </tr>
-          ))}
+          {profile.seasons.map((s) =>
+            s.kind === 'seatless' ? (
+              <tr key={s.year}>
+                <td>{s.year}</td>
+                <td className={table.number}>{s.age}</td>
+                <td colSpan={12} className={table.empty}>
+                  No team
+                </td>
+              </tr>
+            ) : (
+              <tr key={s.year}>
+                <td>{s.year}</td>
+                <td className={table.number}>{s.age}</td>
+                <td>
+                  <TeamLink teamId={s.teamId} name={s.teamName} onTeam={onTeam} />
+                </td>
+                <td>
+                  <DriverListLink drivers={s.teammates} onDriver={onDriver} />
+                </td>
+                <td className={table.number}>{s.qualifyingHeadToHead}</td>
+                <td className={table.number}>{s.raceHeadToHead}</td>
+                <td className={table.number}>{position(s.position, s.complete)}</td>
+                <td className={table.number}>{s.wins}</td>
+                <td className={table.number}>{s.podiums}</td>
+                <td className={table.number}>{s.dnfs}</td>
+                <td className={table.number}>{s.poles}</td>
+                <td className={table.debug}>{rating(s.racePace)}</td>
+                <td className={table.debug}>{rating(s.qualifyingPace)}</td>
+                <td>{s.points}</td>
+              </tr>
+            ),
+          )}
         </tbody>
       </table>
     </Screen>
