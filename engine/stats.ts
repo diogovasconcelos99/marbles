@@ -286,6 +286,32 @@ function teamSeason(season: Season, teamId: string, standings: readonly Standing
   };
 }
 
+/** The stats of a driver who has not been entered in any season yet: all zeros and no seasons. */
+export function noDriverStats(id: string): DriverStats {
+  return {
+    id,
+    seasons: 0,
+    starts: 0,
+    wins: 0,
+    podiums: 0,
+    pointsFinishes: 0,
+    dnfs: 0,
+    points: 0,
+    titles: 0,
+    bestFinish: null,
+    avgFinish: null,
+    poles: 0,
+    frontRows: 0,
+    winsFromPole: 0,
+    avgGrid: null,
+    teamIds: [],
+    headToHead: NO_H2H,
+    longestWinStreak: 0,
+    mostConsecutiveTitles: 0,
+    bySeason: [],
+  };
+}
+
 /** Totals for every driver and team that has been entered in any of the seasons. */
 export function careerStats(seasons: readonly Season[], points: PointsSystem): CareerStats {
   const driverLines = new Map<string, ReturnType<typeof driverSeason>[]>();

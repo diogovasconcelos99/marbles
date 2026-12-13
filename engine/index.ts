@@ -2,6 +2,7 @@
 export * from './ageing';
 export * from './development';
 export * from './domain';
+export * from './freeAgents';
 export * from './gameState';
 export * from './market';
 export * from './math';

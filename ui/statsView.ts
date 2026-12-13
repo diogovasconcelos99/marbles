@@ -4,7 +4,10 @@ import {
   careerStats,
   driversOfTeam,
   expectedPositions,
+  isActive,
+  isProspect,
   isRookieIn,
+  noDriverStats,
   teamOfDriver,
   type Career,
   type HeadToHead,
@@ -55,6 +58,8 @@ export interface DriverProfileView {
   readonly nationality: string;
   /** The last season raced, once retired. */
   readonly retiredAfter: number | null;
+  /** True for a driver who has never raced: they wait in the free-agent pool. */
+  readonly prospect: boolean;
   /** True in the driver's first season, when it is the current one. */
   readonly rookie: boolean;
   /** Years the driver won the title, oldest first. */
@@ -62,7 +67,10 @@ export interface DriverProfileView {
   /** The driver's age in the current season. */
   readonly age: number;
   readonly birthYear: number;
-  /** Debug: the driver's race and qualifying pace this season. */
+  /**
+   * Debug: the driver's race and qualifying pace this season. Off the grid, a free agent's
+   * current pace; null for a retired driver who is not entered.
+   */
   readonly racePace: number | null;
   readonly qualifyingPace: number | null;
   /** Label and value pairs, in display order. */
@@ -74,9 +82,11 @@ export interface DriverProfileView {
 
 export function driverProfileView(career: Career, driverId: string): DriverProfileView | null {
   const allStats = statsOf(career);
-  const stats = allStats.drivers.get(driverId);
   const driver = career.world.drivers.find((d) => d.id === driverId);
-  if (!stats || !driver) return null;
+  if (!driver) return null;
+  /* A driver who has not raced yet, such as a prospect, has a profile with nothing in it. */
+  const stats = allStats.drivers.get(driverId) ?? noDriverStats(driverId);
+  const freeAgentPace = (pace: number) => (isActive(driver) ? pace : null);
   const names = namesOf(career);
   const seasonsByYear = new Map(careerSeasons(career).map((season) => [season.year, season]));
   const teammatesIn = (year: number, teamId: string) => {
@@ -95,12 +105,14 @@ export function driverProfileView(career: Career, driverId: string): DriverProfi
     isPlayer: driverId === career.playerDriverId,
     nationality: driver.nationality,
     retiredAfter: driver.retiredAfter ?? null,
+    prospect: isProspect(driver),
     rookie: isRookieIn(driver, career.season.year),
     titleYears: allStats.champions.filter((c) => c.driverId === driverId).map((c) => c.year),
     age: ageIn(driver, career.season.year),
     birthYear: driver.birthYear,
-    racePace: career.season.ratings.race[driverId] ?? null,
-    qualifyingPace: career.season.ratings.qualifying[driverId] ?? null,
+    racePace: career.season.ratings.race[driverId] ?? freeAgentPace(driver.racePace),
+    qualifyingPace:
+      career.season.ratings.qualifying[driverId] ?? freeAgentPace(driver.qualifyingPace),
     totals: [
       ['Seasons', String(stats.seasons)],
       ['Titles', String(stats.titles)],

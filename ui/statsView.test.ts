@@ -5,7 +5,10 @@ import {
   careerStats,
   driversOfTeam,
   expectedPositions,
+  isActive,
+  isProspect,
   isRookieIn,
+  noDriverStats,
   teamOfDriver,
 } from '../engine';
 import { namesOf } from './names';
@@ -41,6 +44,9 @@ beforeEach(() => {
   /* An obviously fake age, so the test shows the view takes it from the engine. */
   vi.mocked(ageIn).mockImplementation((_driver, year) => year - 2000);
   vi.mocked(careerStats).mockReturnValue(fakeCareerStats({}));
+  vi.mocked(isActive).mockReturnValue(true);
+  vi.mocked(isProspect).mockReturnValue(false);
+  vi.mocked(noDriverStats).mockImplementation((id) => fakeDriverStats(id));
 });
 
 describe('statsOf', () => {
@@ -131,6 +137,7 @@ describe('driverProfileView', () => {
       isPlayer: true,
       nationality: 'United Kingdom',
       retiredAfter: null,
+      prospect: false,
       rookie: false,
       titleYears: [],
       age: 27,
@@ -244,12 +251,43 @@ describe('driverProfileView', () => {
     });
   });
 
-  it('is null for a driver without stats, or not in the world', () => {
-    expect(driverProfileView(career, 'ana')).toBeNull();
-
+  it('is null for a driver not in the world, even with stats', () => {
     vi.mocked(careerStats).mockReturnValue(fakeCareerStats({ drivers: [fakeDriverStats('zed')] }));
 
     expect(driverProfileView(career, 'zed')).toBeNull();
+  });
+
+  describe('off the grid', () => {
+    /* Dan sits this season out: he is entered in neither its ratings nor the stats. */
+    const offGrid = fakeCareer({
+      season: { ...currentSeason, ratings: { ...currentSeason.ratings, race: {}, qualifying: {} } },
+    });
+
+    it("gives a driver who has not raced the engine's empty stats", () => {
+      vi.mocked(isProspect).mockReturnValue(true);
+      const profile = driverProfileView(offGrid, 'dan');
+
+      expect(noDriverStats).toHaveBeenCalledWith('dan');
+      expect(isProspect).toHaveBeenCalledWith(expect.objectContaining({ id: 'dan' }));
+      expect(profile).toMatchObject({ prospect: true, seasons: [] });
+      expect(Object.fromEntries(profile?.totals ?? [])).toMatchObject({ Seasons: '0' });
+    });
+
+    it("shows a free agent's current pace from the world", () => {
+      expect(driverProfileView(offGrid, 'dan')).toMatchObject({
+        racePace: 80,
+        qualifyingPace: 82,
+      });
+    });
+
+    it('shows no pace for a retired driver', () => {
+      vi.mocked(isActive).mockReturnValue(false);
+
+      expect(driverProfileView(offGrid, 'dan')).toMatchObject({
+        racePace: null,
+        qualifyingPace: null,
+      });
+    });
   });
 });
 

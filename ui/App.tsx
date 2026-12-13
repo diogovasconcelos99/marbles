@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { careerSeason, careerSeasons, loadSeedWorld, SEED_YEAR } from '../engine';
 import { calendarView } from './calendarView';
+import { freeAgentsView } from './freeAgentsView';
 import { SaveWarning } from './components/SaveWarning';
 import { teamOptions } from './driverOptions';
 import type { GameStore } from './gameStore';
@@ -17,6 +18,7 @@ import { openProfile, type Profile } from './profileStack';
 import { DriverProfile } from './screens/DriverProfile';
 import { TeamProfile } from './screens/TeamProfile';
 import { History } from './screens/History';
+import { FreeAgents } from './screens/FreeAgents';
 import { Records } from './screens/Records';
 import { Standings } from './screens/Standings';
 import { standingsView } from './standingsView';
@@ -31,7 +33,8 @@ type ScreenName =
   | 'race-result'
   | 'standings'
   | 'history'
-  | 'records';
+  | 'records'
+  | 'free-agents';
 
 /** How many seasons the debug button on the calendar completes. */
 const DEBUG_SIM_SEASONS = 10;
@@ -179,6 +182,7 @@ export function App({ store }: AppProps) {
             onStandings={show('standings')}
             onHistory={show('history')}
             onRecords={show('records')}
+            onFreeAgents={show('free-agents')}
             onSimSeasons={simSeasons}
             onMenu={show('menu')}
             onRace={openRace}
@@ -233,6 +237,16 @@ export function App({ store }: AppProps) {
         return (
           <Records
             tables={recordsView(career)}
+            onDriver={openDriver}
+            onTeam={openTeam}
+            onBack={show('calendar')}
+          />
+        );
+      case 'free-agents':
+        if (!career) return null;
+        return (
+          <FreeAgents
+            view={freeAgentsView(career)}
             onDriver={openDriver}
             onTeam={openTeam}
             onBack={show('calendar')}

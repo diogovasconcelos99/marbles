@@ -40,8 +40,10 @@ export function DriverProfile({ profile, onBack, onTeam, onClose }: DriverProfil
           </>
         ) : profile.retiredAfter !== null ? (
           `Retired after ${profile.retiredAfter}.`
+        ) : profile.prospect ? (
+          'Prospect, yet to race: a free agent.'
         ) : (
-          'Not on the grid this season.'
+          'Not on the grid this season: a free agent.'
         )}{' '}
         {profile.rookie ? 'Rookie season. ' : ''}
         {profile.titleYears.length > 0

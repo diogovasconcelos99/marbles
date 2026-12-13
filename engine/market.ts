@@ -75,6 +75,22 @@ export function candidateScore(
   return rated + offset + (stayingAtLastTeam ? market.loyaltyBonus : 0);
 }
 
+/**
+ * How many winters in a row a driver without a seat may still go unsigned, counting the one before
+ * the season raced in `year`. If no team signs them in the last of these, they retire, or leave
+ * the world as a prospect who never raced. `lastRaced` is the driver's last season raced, if any.
+ */
+export function seatlessWintersLeft(
+  market: Pick<Balance['market'], 'seatlessOffSeasonsToRetire'>,
+  driver: Pick<Driver, 'prospectSince'>,
+  lastRaced: number | undefined,
+  year: number,
+): number {
+  /* A driver who never raced has been seatless since the season before they joined the pool. */
+  const seatlessSince = lastRaced ?? (driver.prospectSince ?? year) - 1;
+  return market.seatlessOffSeasonsToRetire - (year - 1 - seatlessSince);
+}
+
 export interface Market {
   /** The world with the new grid, the prospects and the retirements. */
   readonly world: World;
@@ -270,8 +286,7 @@ export function runMarket(
   const removedProspectIds: string[] = [];
   for (const { driver } of pool) {
     const lastRaced = lastSeasonRaced.get(driver.id);
-    const seatlessSince = lastRaced ?? (driver.prospectSince ?? year) - 1;
-    if (year - seatlessSince < market.seatlessOffSeasonsToRetire) continue;
+    if (seatlessWintersLeft(market, driver, lastRaced, year) > 1) continue;
     if (lastRaced === undefined) {
       drivers.delete(driver.id);
       removedProspectIds.push(driver.id);
