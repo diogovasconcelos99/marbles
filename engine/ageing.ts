@@ -106,11 +106,12 @@ export interface SeasonPaces {
 }
 
 /**
- * The paces a driver had in `year`, raced or not. Paces change only through ageing, which has no
- * randomness, so any season's paces follow from a season whose paces are known: aged forward
- * from the closest earlier one, or, with none before (a prospect yet to debut), unaged back from
- * the closest later one. Known paces are those of the seasons raced, and an active driver's
- * current ones, for the last of `seasons`.
+ * The paces a driver had in `year`, raced or not. A season that recorded them, raced or as a free
+ * agent, gives them directly. Older seasons recorded only the drivers on the grid; for those,
+ * since paces change only through ageing, which has no randomness, they follow from a season
+ * whose paces are known: aged forward from the closest earlier one, or, with none before (a
+ * prospect yet to debut), unaged back from the closest later one. Known paces are the recorded
+ * ones, and an active driver's current ones for the last of `seasons`.
  */
 export function pacesIn(
   ageing: Balance['ageing'],
@@ -121,9 +122,11 @@ export function pacesIn(
   const known: { year: number; paces: SeasonPaces }[] = seasons.flatMap((season) => {
     const race = season.ratings.race[driver.id];
     const qualifying = season.ratings.qualifying[driver.id];
-    return race === undefined || qualifying === undefined
-      ? []
-      : [{ year: season.year, paces: { race, qualifying } }];
+    if (race !== undefined && qualifying !== undefined) {
+      return [{ year: season.year, paces: { race, qualifying } }];
+    }
+    const asFreeAgent = season.ratings.freeAgents?.[driver.id];
+    return asFreeAgent ? [{ year: season.year, paces: asFreeAgent }] : [];
   });
   const lastSeason = seasons.at(-1);
   if (lastSeason && isActive(driver) && !known.some((k) => k.year === lastSeason.year)) {

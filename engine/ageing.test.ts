@@ -241,6 +241,28 @@ describe('pacesIn', () => {
     expect(pacesIn(ageing, driver, seasons, 2028)).toEqual({ race: 84, qualifying: 83 });
   });
 
+  it('gives the paces a season recorded for a free agent, over any worked out', () => {
+    /* Retired, so the last season's paces aren't the current ones. */
+    const driver = { ...driverAged(30, 85, 'free'), retiredAfter: 2030 };
+    /* Paces no ageing would give, so they can only come from the record. */
+    const recorded = {
+      ...seasonWith(2029, {}),
+      ratings: {
+        cars: {},
+        race: {},
+        qualifying: {},
+        freeAgents: { free: { race: 1, qualifying: 2 } },
+      },
+    } as unknown as Season;
+    const seasons = [seasonWith(2028, { free: [84, 83] }), recorded, seasonWith(2030, {})];
+
+    expect(pacesIn(ageing, driver, seasons, 2029)).toEqual({ race: 1, qualifying: 2 });
+    expect(pacesIn(ageing, driver, seasons, 2030)).toEqual({
+      race: aged(1, driver, 2029, 2030),
+      qualifying: aged(2, driver, 2029, 2030),
+    });
+  });
+
   it('ages a driver who lost their seat forward from the last season raced', () => {
     const driver = { ...driverAged(23, 70, 'kid'), retiredAfter: 2031 };
     const seasons = [2028, 2029, 2030, 2031].map((year) =>

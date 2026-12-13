@@ -385,7 +385,7 @@ describe('simulateSeasons', () => {
 });
 
 describe('paces in past seasons', () => {
-  it("works out every active driver's paces in every season, raced or not", () => {
+  it("gives every active driver's paces in every season, raced or not, recorded or not", () => {
     /* Each season's paces as the world held them, to compare against. */
     let state = advanceToSeasonEnd(start(11));
     const actual = new Map<string, { race: number; qualifying: number }>();
@@ -412,7 +412,16 @@ describe('paces in past seasons', () => {
       const [id, yearText] = key.split('@') as [string, string];
       const driver = career.world.drivers.find((d) => d.id === id);
       if (!driver) continue; /* a prospect removed unsigned */
-      const paces = pacesIn(career.world.balance.ageing, driver, seasons, Number(yearText));
+      const year = Number(yearText);
+      const paces = pacesIn(career.world.balance.ageing, driver, seasons, year);
+      /* The same again as an older save would hold it, with only the drivers on the grid. */
+      const unrecorded = seasons.map((season) => ({
+        ...season,
+        ratings: { ...season.ratings, freeAgents: undefined },
+      }));
+      const worked = pacesIn(career.world.balance.ageing, driver, unrecorded, year);
+      expect(worked.race).toBeCloseTo(pace.race, 9);
+      expect(worked.qualifying).toBeCloseTo(pace.qualifying, 9);
       expect(paces.race).toBeCloseTo(pace.race, 9);
       expect(paces.qualifying).toBeCloseTo(pace.qualifying, 9);
       checked++;

@@ -1,4 +1,4 @@
-import type { Season } from './domain';
+import { isActive, type Season } from './domain';
 import { simulateQualifying, simulateRace } from './race';
 import { nextGaussian, type Rng } from './rng';
 import type { World } from './world';
@@ -40,6 +40,11 @@ export function createSeason(world: World, year: number, rng: Rng): SeasonStep {
       ),
       qualifying: Object.fromEntries(
         world.drivers.filter((d) => entered.has(d.id)).map((d) => [d.id, d.qualifyingPace]),
+      ),
+      freeAgents: Object.fromEntries(
+        world.drivers
+          .filter((d) => isActive(d) && !entered.has(d.id))
+          .map((d) => [d.id, { race: d.racePace, qualifying: d.qualifyingPace }]),
       ),
     },
     results: [],
