@@ -17,6 +17,8 @@ const profile: DriverProfileView = {
   retiredAfter: null,
   retirementReason: null,
   prospect: false,
+  debutYear: 2020,
+  prospectSince: null,
   rookie: false,
   titleYears: [],
   age: 25,
@@ -81,7 +83,7 @@ describe('DriverProfile', () => {
 
     expect(screen.getByRole('heading', { name: 'Ana' })).toBeTruthy();
     expect(screen.getByText(/Drives for/).textContent).toMatch(
-      /^You\. Spain\. Drives for Alpha\. Age 25 \(born 2002\)\./,
+      /^You\. Spain\. Drives for Alpha\. Debut in 2020\. Age 25 \(born 2002\)\./,
     );
     expect(screen.getByText('Debug: race pace 90.3, qualifying pace 92.6')).toBeTruthy();
   });
@@ -145,6 +147,19 @@ describe('DriverProfile', () => {
     );
 
     expect(screen.getByText(/Not on the grid this season: a free agent\./)).toBeTruthy();
+  });
+
+  it('says when a generated driver joined the pool and debuted', () => {
+    render(
+      <DriverProfile
+        profile={{ ...profile, prospectSince: 2027, debutYear: 2028 }}
+        onBack={vi.fn()}
+        onTeam={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText(/Generated in 2027, debut in 2028\./)).toBeTruthy();
   });
 
   it('says when the driver is a prospect who has never raced', () => {

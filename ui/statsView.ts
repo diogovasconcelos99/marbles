@@ -63,6 +63,10 @@ export interface DriverProfileView {
   readonly retirementReason: RetirementReason | null;
   /** True for a driver who has never raced: they wait in the free-agent pool. */
   readonly prospect: boolean;
+  /** The first season raced. Null for a prospect. */
+  readonly debutYear: number | null;
+  /** For a generated driver, the season they joined the pool for. Null for seed drivers. */
+  readonly prospectSince: number | null;
   /** True in the driver's first season, when it is the current one. */
   readonly rookie: boolean;
   /** Years the driver won the title, oldest first. */
@@ -110,6 +114,8 @@ export function driverProfileView(career: Career, driverId: string): DriverProfi
     retiredAfter: driver.retiredAfter ?? null,
     retirementReason: driver.retirementReason ?? null,
     prospect: isProspect(driver),
+    debutYear: driver.debutYear ?? null,
+    prospectSince: driver.prospectSince ?? null,
     rookie: isRookieIn(driver, career.season.year),
     titleYears: allStats.champions.filter((c) => c.driverId === driverId).map((c) => c.year),
     age: ageIn(driver, career.season.year),

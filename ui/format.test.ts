@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   championMark,
   championTitle,
+  debutLine,
   decimal,
   NO_VALUE,
   percent,
@@ -57,5 +58,12 @@ describe('format', () => {
     expect(position(3)).toBe('P3');
     expect(position(3, false)).toBe('P3 (running)');
     expect(position(null)).toBe(NO_VALUE);
+  });
+
+  it('says when a driver was generated and debuted', () => {
+    expect(debutLine(2027, 2028)).toBe('Generated in 2027, debut in 2028.');
+    expect(debutLine(2027, null)).toBe('Generated in 2027.');
+    expect(debutLine(null, 2019)).toBe('Debut in 2019.');
+    expect(debutLine(null, null)).toBe('');
   });
 });

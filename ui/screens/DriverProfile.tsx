@@ -2,7 +2,7 @@ import { FactsTable } from '../components/FactsTable';
 import { Screen } from '../components/Screen';
 import { TeamLink } from '../components/TeamLink';
 import table from '../components/Table.module.css';
-import { championTitle, NO_VALUE, position, rating } from '../format';
+import { championTitle, debutLine, NO_VALUE, position, rating } from '../format';
 import type { DriverProfileView } from '../statsView';
 
 interface DriverProfileProps {
@@ -46,6 +46,7 @@ export function DriverProfile({ profile, onBack, onTeam, onClose }: DriverProfil
           'Not on the grid this season: a free agent.'
         )}{' '}
         {profile.rookie ? 'Rookie season. ' : ''}
+        {debutLine(profile.prospectSince, profile.debutYear)}{' '}
         {profile.titleYears.length > 0
           ? `${championTitle(profile.titleYears.length)} (${profile.titleYears.join(', ')}). `
           : ''}

@@ -48,6 +48,19 @@ export const RETIREMENT_REASON_LABELS: Readonly<Record<RetirementReason, string>
   seatless: 'No seat',
 };
 
+/**
+ * When a driver entered the game and first raced: "Generated in 2027, debut in 2028." for a
+ * generated driver, "Generated in 2027." while they still wait, "Debut in 2019." for a seed driver.
+ */
+export function debutLine(prospectSince: number | null, debutYear: number | null): string {
+  if (prospectSince !== null) {
+    return debutYear === null
+      ? `Generated in ${prospectSince}.`
+      : `Generated in ${prospectSince}, debut in ${debutYear}.`;
+  }
+  return debutYear === null ? '' : `Debut in ${debutYear}.`;
+}
+
 /** Marks a driver in their first season. */
 export const ROOKIE_MARK = 'R';
 

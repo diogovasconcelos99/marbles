@@ -139,6 +139,8 @@ describe('driverProfileView', () => {
       retiredAfter: null,
       retirementReason: null,
       prospect: false,
+      debutYear: 2020,
+      prospectSince: null,
       rookie: false,
       titleYears: [],
       age: 27,
