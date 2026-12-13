@@ -1,7 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
-  careerSeasons,
-  careerStats,
   constructorStandings,
   driverStandings,
   expectedPositions,
@@ -10,12 +8,20 @@ import {
   teamOfDriver,
 } from '../engine';
 import { namesOf } from './names';
+import { statsOf } from './statsCache';
 import { standingsView } from './standingsView';
-import { currentSeason, fakeCareer, fakeNames, pastSeason } from './testing/fakeCareer';
-import { fakeCareerStats, fakeDriverStats, fakeTeamStats } from './testing/fakeStats';
+import { fakeCareer, fakeNames, pastSeason } from './testing/fakeCareer';
+import {
+  fakeCareerStats,
+  fakeDriverSeason,
+  fakeDriverStats,
+  fakeTeamSeason,
+  fakeTeamStats,
+} from './testing/fakeStats';
 
 vi.mock('../engine');
 vi.mock('./names');
+vi.mock('./statsCache');
 
 const career = fakeCareer();
 const teams: Record<string, string> = { ana: 'alpha', bea: 'alpha', carl: 'beta', dan: 'beta' };
@@ -24,7 +30,6 @@ beforeEach(() => {
   vi.mocked(namesOf).mockReturnValue(fakeNames);
   vi.mocked(teamOfDriver).mockImplementation((_season, driverId) => teams[driverId]);
   vi.mocked(isSeasonComplete).mockReturnValue(false);
-  vi.mocked(careerSeasons).mockReturnValue([pastSeason, currentSeason]);
   vi.mocked(isRookieIn).mockReturnValue(false);
   vi.mocked(driverStandings).mockReturnValue([
     { id: 'carl', position: 1, points: 16, finishes: [1, 0] },
@@ -34,15 +39,33 @@ beforeEach(() => {
     { id: 'beta', position: 1, points: 16, finishes: [1] },
     { id: 'alpha', position: 2, points: 12, finishes: [1, 1] },
   ]);
-  vi.mocked(careerStats).mockReturnValue(
+  /*
+   * Career totals that differ from the lines of 2027, the season shown by default, so the tests
+   * show the view reads the season's own line.
+   */
+  const driverStats = (id: string, line: { poles: number; podiums: number; dnfs: number }) =>
+    fakeDriverStats(id, {
+      poles: 9,
+      podiums: 9,
+      dnfs: 9,
+      bySeason: [fakeDriverSeason({ year: 2026 }), fakeDriverSeason({ year: 2027, ...line })],
+    });
+  const teamStats = (id: string, line: { poles: number; podiums: number; dnfs: number }) =>
+    fakeTeamStats(id, {
+      poles: 9,
+      podiums: 9,
+      dnfs: 9,
+      bySeason: [fakeTeamSeason({ year: 2026 }), fakeTeamSeason({ year: 2027, ...line })],
+    });
+  vi.mocked(statsOf).mockReturnValue(
     fakeCareerStats({
       drivers: [
-        fakeDriverStats('carl', { poles: 1, podiums: 2, dnfs: 0 }),
-        fakeDriverStats('bea', { poles: 1, podiums: 1, dnfs: 1 }),
+        driverStats('carl', { poles: 1, podiums: 2, dnfs: 0 }),
+        driverStats('bea', { poles: 1, podiums: 1, dnfs: 1 }),
       ],
       teams: [
-        fakeTeamStats('beta', { poles: 1, podiums: 3, dnfs: 1 }),
-        fakeTeamStats('alpha', { poles: 1, podiums: 4, dnfs: 1 }),
+        teamStats('beta', { poles: 1, podiums: 3, dnfs: 1 }),
+        teamStats('alpha', { poles: 1, podiums: 4, dnfs: 1 }),
       ],
     }),
   );
@@ -129,9 +152,7 @@ describe('standingsView', () => {
     expect(view.year).toBe(2026);
     expect(driverStandings).toHaveBeenCalledWith(pastSeason, career.world.points);
     expect(constructorStandings).toHaveBeenCalledWith(pastSeason, career.world.points);
-    expect(careerStats).toHaveBeenCalledWith([pastSeason], career.world.points);
-    /* Champion marks count only the titles won before the season shown. */
-    expect(careerStats).toHaveBeenCalledWith([], career.world.points);
+    expect(statsOf).toHaveBeenCalledWith(career);
     expect(expectedPositions).toHaveBeenCalledWith(career.world, pastSeason);
     expect(namesOf).toHaveBeenCalledWith({ world: career.world, season: pastSeason });
   });
@@ -142,7 +163,7 @@ describe('standingsView', () => {
       ...career.world,
       drivers: career.world.drivers.map((d) => (d.id === 'bea' ? { ...d, debutYear: 2027 } : d)),
     };
-    vi.mocked(careerStats).mockReturnValue(
+    vi.mocked(statsOf).mockReturnValue(
       fakeCareerStats({
         champions: [
           { year: 2024, driverId: 'carl', driverTeamId: 'beta', constructorId: 'beta' },
@@ -157,8 +178,22 @@ describe('standingsView', () => {
         ['bea', { rookie: true, titles: 0 }],
       ],
     );
-    expect(careerStats).toHaveBeenCalledWith([pastSeason], world.points);
-    expect(careerStats).toHaveBeenCalledWith([currentSeason], world.points);
+  });
+
+  it("counts only the titles won before the season shown, not that season's own", () => {
+    vi.mocked(statsOf).mockReturnValue(
+      fakeCareerStats({
+        champions: [
+          { year: 2024, driverId: 'carl', driverTeamId: 'beta', constructorId: 'beta' },
+          { year: 2026, driverId: 'carl', driverTeamId: 'beta', constructorId: 'beta' },
+        ],
+      }),
+    );
+
+    expect(standingsView(career, pastSeason).drivers[0]?.markers).toEqual({
+      rookie: false,
+      titles: 1,
+    });
   });
 
   it('is complete once the engine says the season is', () => {
@@ -170,7 +205,7 @@ describe('standingsView', () => {
   });
 
   it('shows zeros for a driver or team missing from the stats', () => {
-    vi.mocked(careerStats).mockReturnValue(fakeCareerStats({}));
+    vi.mocked(statsOf).mockReturnValue(fakeCareerStats({}));
     const [carl] = standingsView(career).drivers;
 
     expect(carl).toMatchObject({ poles: 0, podiums: 0, dnfs: 0 });

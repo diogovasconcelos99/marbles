@@ -1,7 +1,6 @@
 import {
   ageIn,
   careerSeasons,
-  careerStats,
   driversOfTeam,
   expectedPositions,
   isProspect,
@@ -16,14 +15,10 @@ import {
 } from '../engine';
 import { decimal, NO_VALUE, percent, position, rating, versus } from './format';
 import { namesOf } from './names';
+import { statsOf } from './statsCache';
 
 /** A label and its value, as shown in a profile's facts tables. */
 export type Fact = readonly [label: string, value: string];
-
-/** Stats over the whole career so far: every past season plus the current one. */
-export function statsOf(career: Career) {
-  return careerStats(careerSeasons(career), career.world.points);
-}
 
 export interface ProfileSeasonRow {
   readonly kind: 'raced';

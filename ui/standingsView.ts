@@ -1,6 +1,4 @@
 import {
-  careerSeasons,
-  careerStats,
   constructorStandings,
   driverStandings,
   expectedPositions,
@@ -11,6 +9,7 @@ import {
   type Season,
 } from '../engine';
 import { namesOf } from './names';
+import { statsOf } from './statsCache';
 
 export interface StandingRow {
   readonly id: string;
@@ -67,15 +66,20 @@ export function standingsView(career: Career, season: Season = career.season): S
   const { playerDriverId, world } = career;
   const names = namesOf({ world, season });
   const playerTeamId = teamOfDriver(season, playerDriverId);
-  const stats = careerStats([season], world.points);
   const expected = expectedPositions(world, season);
-  const earlierSeasons = careerSeasons(career).filter((past) => past.year < season.year);
-  const { champions } = careerStats(earlierSeasons, world.points);
+  /* The career's stats, shared with every other view, narrowed to the season shown. */
+  const stats = statsOf(career);
+  const driverLine = (id: string) =>
+    stats.drivers.get(id)?.bySeason.find((line) => line.year === season.year);
+  const teamLine = (id: string) =>
+    stats.teams.get(id)?.bySeason.find((line) => line.year === season.year);
   const markersOf = (driverId: string): DriverMarkers => {
     const driver = world.drivers.find((d) => d.id === driverId);
     return {
       rookie: driver !== undefined && isRookieIn(driver, season.year),
-      titles: champions.filter((champion) => champion.driverId === driverId).length,
+      titles: stats.champions.filter(
+        (champion) => champion.driverId === driverId && champion.year < season.year,
+      ).length,
     };
   };
 
@@ -89,9 +93,9 @@ export function standingsView(career: Career, season: Season = career.season): S
       teamName: names.teamOfDriver(row.id),
       points: row.points,
       wins: row.finishes[0] ?? 0,
-      poles: stats.drivers.get(row.id)?.poles ?? 0,
-      podiums: stats.drivers.get(row.id)?.podiums ?? 0,
-      dnfs: stats.drivers.get(row.id)?.dnfs ?? 0,
+      poles: driverLine(row.id)?.poles ?? 0,
+      podiums: driverLine(row.id)?.podiums ?? 0,
+      dnfs: driverLine(row.id)?.dnfs ?? 0,
       debug: {
         race: season.ratings.race[row.id] ?? 0,
         qualifying: season.ratings.qualifying[row.id] ?? 0,
@@ -107,9 +111,9 @@ export function standingsView(career: Career, season: Season = career.season): S
       name: names.team(row.id),
       points: row.points,
       wins: row.finishes[0] ?? 0,
-      poles: stats.teams.get(row.id)?.poles ?? 0,
-      podiums: stats.teams.get(row.id)?.podiums ?? 0,
-      dnfs: stats.teams.get(row.id)?.dnfs ?? 0,
+      poles: teamLine(row.id)?.poles ?? 0,
+      podiums: teamLine(row.id)?.podiums ?? 0,
+      dnfs: teamLine(row.id)?.dnfs ?? 0,
       debug: {
         race: season.ratings.cars[row.id]?.carRating ?? 0,
         reliability: season.ratings.cars[row.id]?.reliability ?? 0,

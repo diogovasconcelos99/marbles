@@ -8,7 +8,7 @@ import {
   type Driver,
 } from '../engine';
 import { namesOf } from './names';
-import { statsOf } from './statsView';
+import { statsOf } from './statsCache';
 
 export interface RookieRow {
   readonly driverId: string;

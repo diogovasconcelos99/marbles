@@ -2,13 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ageIn, careerSeasons, isActive, isProspect, noDriverStats, type Driver } from '../engine';
 import { namesOf } from './names';
 import { rookiesView } from './rookiesView';
-import { statsOf } from './statsView';
+import { statsOf } from './statsCache';
 import { currentSeason, fakeCareer, fakeNames, fakeWorld, pastSeason } from './testing/fakeCareer';
 import { fakeCareerStats, fakeDriverSeason, fakeDriverStats } from './testing/fakeStats';
 
 vi.mock('../engine');
 vi.mock('./names');
-vi.mock('./statsView');
+vi.mock('./statsCache');
 
 const driver = (id: string, overrides: Partial<Driver>): Driver => ({
   id,

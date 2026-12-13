@@ -1,6 +1,6 @@
 import { ageIn, noDriverStats, type Career, type RetirementReason } from '../engine';
 import { namesOf } from './names';
-import { statsOf } from './statsView';
+import { statsOf } from './statsCache';
 
 export interface RetiredDriverRow {
   readonly driverId: string;
