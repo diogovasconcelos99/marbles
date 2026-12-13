@@ -494,10 +494,10 @@ describe('runMarket', () => {
     ]);
     const result = run(world, lastSeasonRaced);
 
-    it('retire in the seatlessOffSeasonsToRetire-th winter in a row, keeping their last season', () => {
+    it('retire in the seatlessOffSeasonsToRetire-th winter in a row, after the season just sat out', () => {
       expect(result.retiredDriverIds).toEqual(['three-out']);
       expect(result.world.drivers.find((d) => d.id === 'three-out')).toMatchObject({
-        retiredAfter: YEAR - 3,
+        retiredAfter: YEAR - 1,
         retirementReason: 'seatless',
       });
     });

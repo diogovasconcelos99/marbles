@@ -46,8 +46,8 @@ export interface Retirements {
  * player draws once, whatever their chance, so one driver's chance never shifts the draws of the
  * others: first the entered drivers in entry order, with the ages and paces the season was raced
  * with, then the free agents in world order, with their ages that season and current paces.
- * A free agent who retires keeps the last season they raced as `retiredAfter`; a prospect who has
- * never raced cannot retire this way and only draws so the stream stays aligned.
+ * Everyone who retires gets `season` as `retiredAfter`, free agents who sat it out included. A
+ * prospect who has never raced cannot retire this way and only draws so the stream stays aligned.
  */
 export function retireDrivers(
   world: World,
@@ -67,32 +67,28 @@ export function retireDrivers(
   const entered = new Set(season.entries.map(({ driverId }) => driverId));
   const freeAgents = world.drivers.filter((d) => isActive(d) && !entered.has(d.id));
 
-  const retiredAfterById = new Map<string, number>();
-  const roll = (driver: Driver, pace: number, retiredAfter: number | undefined) => {
+  const retiredIds = new Set<string>();
+  const roll = (driver: Driver, pace: number, hasRaced: boolean) => {
     const chance = retirementChance(retirement, ageIn(driver, season.year), pace, gridAveragePace);
     const draw = nextFloat(rng);
     rng = draw.rng;
-    if (draw.value < chance && retiredAfter !== undefined) {
-      retiredAfterById.set(driver.id, retiredAfter);
-    }
+    if (draw.value < chance && hasRaced) retiredIds.add(driver.id);
   };
 
   for (const { driverId } of season.entries) {
     if (driverId === playerDriverId) continue;
     const driver = world.drivers.find((d) => d.id === driverId);
     if (!driver || !isActive(driver)) continue;
-    roll(driver, racedPaceOf(driverId), season.year);
+    roll(driver, racedPaceOf(driverId), true);
   }
   for (const driver of freeAgents) {
     if (driver.id === playerDriverId) continue;
-    roll(driver, overallPace(driver), lastSeasonRaced.get(driver.id));
+    roll(driver, overallPace(driver), lastSeasonRaced.has(driver.id));
   }
 
   const drivers = world.drivers.map((driver) => {
-    const retiredAfter = retiredAfterById.get(driver.id);
-    return retiredAfter === undefined
-      ? driver
-      : { ...driver, retiredAfter, retirementReason: 'age' as const };
+    if (!retiredIds.has(driver.id)) return driver;
+    return { ...driver, retiredAfter: season.year, retirementReason: 'age' as const };
   });
-  return { world: { ...world, drivers }, retiredDriverIds: [...retiredAfterById.keys()], rng };
+  return { world: { ...world, drivers }, retiredDriverIds: [...retiredIds], rng };
 }

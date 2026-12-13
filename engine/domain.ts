@@ -53,7 +53,8 @@ export const driverSchema = z
      */
     prospectSince: z.number().int().optional(),
     /**
-     * The last season the driver raced before retiring. Missing while they are still active.
+     * The last season before the driver retired, raced or not: a driver who sat seasons out
+     * without a seat before retiring keeps the last of those. Missing while they are still active.
      * Retired drivers stay in the world so history keeps their names, but never race, age or
      * get a seat again.
      */

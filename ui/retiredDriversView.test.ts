@@ -76,6 +76,7 @@ describe('retiredDriversView', () => {
       retiredAfter: 2026,
       reason: 'age',
       age: 26,
+      lastSeason: 2026,
       lastTeamId: 'beta',
       lastTeamName: 'Team beta',
       racePace: 81,
@@ -98,6 +99,7 @@ describe('retiredDriversView', () => {
       reason: 'seatless',
       seasons: 0,
       starts: 0,
+      lastSeason: null,
       lastTeamId: '',
       lastTeamName: '',
     });

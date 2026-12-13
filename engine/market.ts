@@ -291,7 +291,8 @@ export function runMarket(
       drivers.delete(driver.id);
       removedProspectIds.push(driver.id);
     } else {
-      drivers.set(driver.id, { ...driver, retiredAfter: lastRaced, retirementReason: 'seatless' });
+      /* They sat out every season since they last raced, up to the one just finished. */
+      drivers.set(driver.id, { ...driver, retiredAfter: year - 1, retirementReason: 'seatless' });
       retiredDriverIds.push(driver.id);
     }
   }

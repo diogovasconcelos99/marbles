@@ -6,13 +6,17 @@ export interface RetiredDriverRow {
   readonly driverId: string;
   readonly name: string;
   readonly nationality: string;
-  /** The last season the driver raced. */
+  /** The last season before the driver retired, raced or sat out without a seat. */
   readonly retiredAfter: number;
   /** Why they retired: the age roll after a season, or too many winters without a seat. */
   readonly reason: RetirementReason;
   /** The driver's age in that last season. */
   readonly age: number;
-  /** The team of their last season in the career. Empty if they never raced in it. */
+  /**
+   * The last season they raced in the career and its team, earlier than `retiredAfter` after
+   * seasons without a seat. Null and empty if they never raced in the career.
+   */
+  readonly lastSeason: number | null;
   readonly lastTeamId: string;
   readonly lastTeamName: string;
   /** Debug: the race and qualifying pace they last raced with. */
@@ -39,7 +43,8 @@ export function retiredDriversView(career: Career): RetiredDriverRow[] {
         return [];
       }
       const totals = stats.drivers.get(driver.id) ?? noDriverStats(driver.id);
-      const lastTeamId = totals.bySeason.at(-1)?.teamId ?? '';
+      const lastRaced = totals.bySeason.at(-1);
+      const lastTeamId = lastRaced?.teamId ?? '';
       return [
         {
           driverId: driver.id,
@@ -48,6 +53,7 @@ export function retiredDriversView(career: Career): RetiredDriverRow[] {
           retiredAfter,
           reason: retirementReason,
           age: ageIn(driver, retiredAfter),
+          lastSeason: lastRaced?.year ?? null,
           lastTeamId,
           lastTeamName: lastTeamId ? names.team(lastTeamId) : '',
           racePace: driver.racePace,

@@ -165,7 +165,7 @@ describe('retireDrivers', () => {
     ]);
     const lastSeasonRaced = new Map([['out', YEAR - 2]]);
 
-    it('roll after the entered drivers, in world order, keeping the last season they raced', () => {
+    it('roll after the entered drivers, in world order, retiring after the season they sat out', () => {
       for (let seed = 0; seed < 20; seed++) {
         const rng = createRng(seed);
         const entered = nextFloat(rng);
@@ -174,7 +174,7 @@ describe('retireDrivers', () => {
 
         expect(result.retiredDriverIds).toEqual(out.value < 0.5 ? ['out'] : []);
         const outAfter = result.world.drivers.find((d) => d.id === 'out');
-        expect(outAfter?.retiredAfter).toBe(out.value < 0.5 ? YEAR - 2 : undefined);
+        expect(outAfter?.retiredAfter).toBe(out.value < 0.5 ? YEAR : undefined);
         expect(outAfter?.retirementReason).toBe(out.value < 0.5 ? 'age' : undefined);
         /* a, out and the prospect draw; the player does not. */
         expect(result.rng).toEqual(floats(rng, 3));

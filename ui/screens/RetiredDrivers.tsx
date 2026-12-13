@@ -27,7 +27,10 @@ export function RetiredDrivers({ rows, onDriver, onTeam, onBack }: RetiredDriver
         <caption>Retired</caption>
         <thead>
           <tr>
-            <th scope="col" title="The last season raced">
+            <th
+              scope="col"
+              title="The last season before retiring, raced or sat out without a seat"
+            >
               After
             </th>
             <th scope="col">Driver</th>
@@ -37,10 +40,10 @@ export function RetiredDrivers({ rows, onDriver, onTeam, onBack }: RetiredDriver
             >
               Reason
             </th>
-            <th scope="col" className={table.number} title="Age in the last season raced">
+            <th scope="col" className={table.number} title="Age in the last season before retiring">
               Age
             </th>
-            <th scope="col">Last team</th>
+            <th scope="col">Last raced</th>
             <th scope="col" className={table.debug} title="Debug: race pace when they retired">
               Race
             </th>
@@ -87,8 +90,11 @@ export function RetiredDrivers({ rows, onDriver, onTeam, onBack }: RetiredDriver
                 <td>{RETIREMENT_REASON_LABELS[row.reason]}</td>
                 <td className={table.number}>{row.age}</td>
                 <td>
-                  {row.lastTeamId && (
-                    <TeamLink teamId={row.lastTeamId} name={row.lastTeamName} onTeam={onTeam} />
+                  {row.lastSeason !== null && row.lastTeamId && (
+                    <>
+                      {row.lastSeason},{' '}
+                      <TeamLink teamId={row.lastTeamId} name={row.lastTeamName} onTeam={onTeam} />
+                    </>
                   )}
                 </td>
                 <td className={table.debug}>{rating(row.racePace)}</td>
