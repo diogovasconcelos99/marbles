@@ -1,9 +1,9 @@
 /**
- * Retirement between seasons. After each season every active AI driver may retire, on the grid or
+ * Retirement between seasons. After each season every active driver may retire, on the grid or
  * off it, with a chance that grows with their age that season and shrinks the better they are
  * than that season's grid, judged by overall pace (race and qualifying pace averaged). Drivers
- * without a seat for too long also retire, but the market decides that.
- * The player's driver never retires at random. Retired drivers stay in the world, marked with the
+ * without a seat for too long also retire, but the market decides that. The player's driver follows
+ * the same rules. Retired drivers stay in the world, marked with the
  * last season they raced, so history keeps their names. The chances live under `retirement` in
  * the balance data.
  */
@@ -43,8 +43,8 @@ export interface Retirements {
 
 /**
  * Decides who retires after `season`, which must be complete and the latest in `lastSeasonRaced`.
- * Every active driver except the player draws once, whatever their chance, so one driver's chance never shifts the draws of the
- * others: first the entered drivers in entry order, with the ages and paces the season was raced
+ * Every active driver draws once, whatever their chance, so one driver's chance never shifts the
+ * draws of the others: first the entered drivers in entry order, with the ages and paces the season was raced
  * with, then the free agents in world order, with their ages that season and current paces.
  * Everyone who retires gets `season` as `retiredAfter`, free agents who sat it out included. A
  * prospect who has never raced cannot retire this way and only draws so the stream stays aligned.
@@ -52,7 +52,6 @@ export interface Retirements {
 export function retireDrivers(
   world: World,
   season: Season,
-  playerDriverId: string,
   rng: Rng,
   /** Every driver's last season raced, as `lastSeasonsRaced` gives it. */
   lastSeasonRaced: ReadonlyMap<string, number>,
@@ -78,13 +77,11 @@ export function retireDrivers(
   };
 
   for (const { driverId } of season.entries) {
-    if (driverId === playerDriverId) continue;
     const driver = driversById.get(driverId);
     if (!driver || !isActive(driver)) continue;
     roll(driver, racedPaceOf(driverId), true);
   }
   for (const driver of freeAgents) {
-    if (driver.id === playerDriverId) continue;
     roll(driver, overallPace(driver), lastSeasonRaced.has(driver.id));
   }
 

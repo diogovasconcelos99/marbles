@@ -125,9 +125,9 @@ describe('career', () => {
 
   it.each([
     [
-      'a player outside the season',
+      'a player outside the world',
       corrupt(() => ({ playerDriverId: 'nobody' })),
-      'The player is not entered in the season',
+      'The player is not a driver of the world',
     ],
     [
       'an entrant missing from the world',
@@ -244,14 +244,15 @@ describe('season rollover', () => {
     }
   });
 
-  describe('when every AI driver retires', () => {
+  describe('when every driver retires', () => {
     const before = finishSeason(startIn(withRetirement(EVERYONE_RETIRES), 5));
     const after = startNextSeason(before).career;
     if (!after) throw new Error('Expected a career');
-    const retirees = world.drivers.filter((d) => d.id !== 'max-verstappen');
+    const retirees = world.drivers;
 
-    it('keeps the player and marks everyone else retired after the season, unaged', () => {
-      expect(after.season.entries.some((e) => e.driverId === 'max-verstappen')).toBe(true);
+    it('marks everyone retired after the season, unaged, the player included', () => {
+      expect(after.playerDriverId).toBe('max-verstappen');
+      expect(after.season.entries.some((e) => e.driverId === 'max-verstappen')).toBe(false);
       for (const retiree of retirees) {
         expect(after.world.drivers.find((d) => d.id === retiree.id)).toEqual({
           ...retiree,
@@ -263,9 +264,7 @@ describe('season rollover', () => {
 
     it('gives each seat to a rookie debuting at the same team', () => {
       expect(after.season.entries.map((e) => e.teamId)).toEqual(world.entries.map((e) => e.teamId));
-      const rookieIds = after.season.entries
-        .map((e) => e.driverId)
-        .filter((id) => id !== 'max-verstappen');
+      const rookieIds = after.season.entries.map((e) => e.driverId);
       expect(rookieIds).toHaveLength(retirees.length);
       for (const id of rookieIds) {
         expect(after.world.drivers.find((d) => d.id === id)?.debutYear).toBe(2027);
@@ -276,6 +275,11 @@ describe('season rollover', () => {
       const entered = after.season.entries.map((e) => e.driverId).sort();
       expect(Object.keys(after.season.ratings.race).sort()).toEqual(entered);
       expect(Object.keys(after.season.form.drivers).sort()).toEqual(entered);
+    });
+
+    it('plays on without the player on the grid', () => {
+      const played = advanceToSeasonEnd(startNextSeason(before)).career;
+      expect(played && isSeasonComplete(played.season)).toBe(true);
     });
 
     it('survives a save round trip', () => {

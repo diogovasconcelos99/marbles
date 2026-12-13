@@ -22,6 +22,8 @@ export interface FreeAgentRow {
   readonly prospectSince: number | null;
   /** Winters in a row they may still go unsigned, the coming one included, before leaving. */
   readonly seatlessWintersLeft: number;
+  /** The driver the player plays as. */
+  readonly isPlayer: boolean;
 }
 
 export interface FreeAgentsView {
@@ -54,6 +56,7 @@ export function freeAgentsView(career: Career): FreeAgentsView {
         lastTeamName: agent.lastTeamId === undefined ? '' : names.team(agent.lastTeamId),
         prospectSince: driver.prospectSince ?? null,
         seatlessWintersLeft: agent.seatlessWintersLeft,
+        isPlayer: driver.id === career.playerDriverId,
       };
     }),
   };

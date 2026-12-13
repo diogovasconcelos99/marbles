@@ -79,7 +79,7 @@ export function FreeAgents({ view, onDriver, onTeam, onBack }: FreeAgentsProps) 
             </tr>
           ) : (
             view.rows.map((row, index) => (
-              <tr key={row.driverId}>
+              <tr key={row.driverId} className={row.isPlayer ? table.highlight : undefined}>
                 <td>{index + 1}</td>
                 <td>
                   <DriverLink driverId={row.driverId} name={row.name} onDriver={onDriver} />

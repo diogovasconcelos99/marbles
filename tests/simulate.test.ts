@@ -233,7 +233,7 @@ describe('career summary', () => {
     expect(summary.seasons[0]?.rookies).toBe(0);
   });
 
-  it('lists every AI signing of every winter by kind, with its length', () => {
+  it('lists every signing of every winter by kind, with its length', () => {
     const offSeasonYears = years.slice(1);
     expect([...new Set(summary.signings.map((x) => x.year))]).toEqual(
       expect.arrayContaining(offSeasonYears),
@@ -241,7 +241,6 @@ describe('career summary', () => {
     for (const signing of summary.signings) {
       const season = seasons.find((x) => x.year === signing.year);
       const before = seasons.find((x) => x.year === signing.year - 1);
-      expect(signing.driverId).not.toBe(playerDriverId);
       expect(season && teamOfDriver(season, signing.driverId)).toBe(signing.teamId);
       expect(signing.years).toBeGreaterThanOrEqual(1);
       const lastTeam = before && teamOfDriver(before, signing.driverId);

@@ -173,8 +173,8 @@ describe('runMarket', () => {
     },
   });
   const NEVER = new Map<string, number>();
-  const run = (world: World, lastSeasonRaced = NEVER, rng = createRng(1), player = 'player') =>
-    runMarket(world, YEAR, player, lastSeasonRaced, rng);
+  const run = (world: World, lastSeasonRaced = NEVER, rng = createRng(1)) =>
+    runMarket(world, YEAR, lastSeasonRaced, rng);
   const driverIds = (world: World) => world.entries.map((entry) => entry.driverId);
 
   it('keeps every seat whose contract runs on, and signs nobody when none is open', () => {
@@ -409,16 +409,16 @@ describe('runMarket', () => {
     ]);
   });
 
-  it('renews the player at the same team when their contract ends, never putting them on the market', () => {
+  it('puts every driver whose contract ended on the market, where they may lose their seat', () => {
     const world = worldOf(
-      [driver('player', 60), driver('star', 95)],
-      [seat('player', 'fast', YEAR - 1), seat('gone', 'fast', YEAR - 1)],
+      [driver('weak', 60), driver('star', 95)],
+      [seat('weak', 'fast', YEAR - 1)],
     );
     const result = run(world);
 
-    expect(driverIds(result.world)).toEqual(['player', 'star']);
-    expect(result.signings.map((s) => s.driverId)).toEqual(['player', 'star']);
-    expect(result.world.entries[0]?.contractUntil).toBeGreaterThanOrEqual(YEAR);
+    expect(driverIds(result.world)).toEqual(['star']);
+    expect(result.signings.map((s) => s.driverId)).toEqual(['star']);
+    expect(result.freeAgentIds).toEqual(['weak']);
   });
 
   describe('prospects', () => {

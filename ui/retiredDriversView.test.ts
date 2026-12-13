@@ -86,8 +86,19 @@ describe('retiredDriversView', () => {
       podiums: 4,
       poles: 2,
       titles: 1,
+      isPlayer: false,
     });
     expect(ageIn).toHaveBeenCalledWith(expect.objectContaining({ id: 'zoe' }), 2026);
+  });
+
+  it('marks the player, once their driver has retired', () => {
+    const asZoe = { ...career, playerDriverId: 'zoe' };
+
+    expect(retiredDriversView(asZoe).map((row) => [row.driverId, row.isPlayer])).toEqual([
+      ['yan', false],
+      ['zoe', true],
+      ['xia', false],
+    ]);
   });
 
   it("uses the engine's empty stats for a driver who never raced in the career", () => {

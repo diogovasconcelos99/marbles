@@ -25,6 +25,7 @@ const row = (overrides: Partial<RetiredDriverRow>): RetiredDriverRow => ({
   podiums: 0,
   poles: 0,
   titles: 0,
+  isPlayer: false,
   ...overrides,
 });
 
@@ -101,6 +102,14 @@ describe('RetiredDrivers', () => {
     expect(screen.getAllByTitle(/champion/i).map((marker) => marker.title)).toEqual([
       '2-time champion',
     ]);
+  });
+
+  it("highlights the player's row, and only theirs", () => {
+    renderRows([rows[0] ?? row({}), row({ driverId: 'you', name: 'You', isPlayer: true })]);
+    const [zoe, you] = screen.getAllByRole('row').slice(1);
+
+    expect(zoe?.className).toBe('');
+    expect(you?.className).not.toBe('');
   });
 
   it('shows a placeholder when nobody has retired', () => {

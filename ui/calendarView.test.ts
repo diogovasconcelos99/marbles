@@ -53,6 +53,15 @@ describe('calendarView', () => {
     ]);
   });
 
+  it('gives no grid or finish for races the player was not entered in', () => {
+    const benched = fakeCareer({ playerDriverId: 'nobody' });
+
+    for (const round of calendarView(benched)) {
+      expect(round.playerGrid).toBeNull();
+      expect(round.playerFinish).toBeNull();
+    }
+  });
+
   it('marks only the first round next before any race, the rest upcoming', () => {
     const fresh = fakeCareer({ season: { ...career.season, results: [] } });
 

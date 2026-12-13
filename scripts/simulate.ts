@@ -405,7 +405,7 @@ function printCareers(seedWorld: World, runs: number) {
   printTable('Rookies by arrival age', histogram(summary.rookiesByAge));
 
   const allContracts = total(summary.contractsByYears);
-  printTable('Contract lengths, the player left out', {
+  printTable('Contract lengths', {
     columns: [
       { header: 'Seasons' },
       { header: 'Contracts', align: 'right' },
@@ -416,7 +416,7 @@ function printCareers(seedWorld: World, runs: number) {
     })),
   });
   const allSeats = total(summary.seatsByContractYears);
-  printTable('AI seats by the length of the contract they race on, each season', {
+  printTable('Seats by the length of the contract they race on, each season', {
     columns: [
       { header: 'Seasons' },
       { header: 'Seats', align: 'right' },

@@ -82,7 +82,7 @@ export function RetiredDrivers({ rows, onDriver, onTeam, onBack }: RetiredDriver
             </tr>
           ) : (
             rows.map((row) => (
-              <tr key={row.driverId}>
+              <tr key={row.driverId} className={row.isPlayer ? table.highlight : undefined}>
                 <td>{row.retiredAfter}</td>
                 <td>
                   <DriverLink driverId={row.driverId} name={row.name} onDriver={onDriver} />

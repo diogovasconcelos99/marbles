@@ -19,7 +19,10 @@ const base = { seed: uint32, rng: z.strictObject({ state: uint32 }) };
 
 const careerSchema = z
   .strictObject({
-    /** The driver the player races as. */
+    /**
+     * The driver the player plays as. They follow the same market and retirement rules as every
+     * other driver, so they may sit a season out as a free agent or retire, and the career goes on.
+     */
     playerDriverId: z.string(),
     /**
      * Copy of the data taken when the career started, so later changes to ratings or tuning do not
@@ -39,8 +42,8 @@ const careerSchema = z
     const teams = ids(world.teams);
     const circuits = ids(world.circuits);
 
-    if (!season.entries.some((e) => e.driverId === playerDriverId)) {
-      report('The player is not entered in the season', ['playerDriverId']);
+    if (!drivers.has(playerDriverId)) {
+      report('The player is not a driver of the world', ['playerDriverId']);
     }
     if (!season.entries.every((e) => drivers.has(e.driverId) && teams.has(e.teamId))) {
       report('The season enters a driver or team missing from its world', ['season', 'entries']);
@@ -131,7 +134,7 @@ export function advanceToSeasonEnd(state: GameState): GameState {
 export interface OffSeason {
   /** The season the winter leads into. */
   readonly year: number;
-  /** AI drivers who retired after the finished season, on the grid or off it, in roll order. */
+  /** Drivers who retired after the finished season, on the grid or off it, in roll order. */
   readonly retiredDriverIds: readonly string[];
   /** Drivers who retired after going too many winters without a seat. */
   readonly seatlessRetiredDriverIds: readonly string[];
@@ -146,7 +149,7 @@ export interface OffSeason {
 }
 
 /**
- * Files the finished season under history and runs the winter: every car develops, AI drivers on
+ * Files the finished season under history and runs the winter: every car develops, drivers on
  * the grid or off it may retire, the others age, the driver market fills the grid for the new
  * season, and the new season starts with a fresh form roll. Also reports what the winter did.
  */
@@ -158,21 +161,9 @@ export function runOffSeason(state: GameState): { state: GameState; offSeason: O
   const year = career.season.year + 1;
   const lastSeasonRaced = lastSeasonsRaced(careerSeasons(career));
   const developed = developCars(career.world, year, state.rng);
-  const retirements = retireDrivers(
-    developed.world,
-    career.season,
-    career.playerDriverId,
-    developed.rng,
-    lastSeasonRaced,
-  );
+  const retirements = retireDrivers(developed.world, career.season, developed.rng, lastSeasonRaced);
   const agedWorld = ageDrivers(retirements.world, year);
-  const market = runMarket(
-    agedWorld,
-    year,
-    career.playerDriverId,
-    lastSeasonRaced,
-    retirements.rng,
-  );
+  const market = runMarket(agedWorld, year, lastSeasonRaced, retirements.rng);
   const { season, rng } = createSeason(market.world, year, market.rng);
   return {
     state: {

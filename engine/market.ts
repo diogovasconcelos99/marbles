@@ -5,8 +5,8 @@
  * left without a seat for too many winters in a row retire. The tuning lives under `market` and
  * `contracts` in the balance data.
  *
- * Until the player gets offers, the player's driver always stays: a contract of theirs that runs
- * out is renewed at the same team.
+ * The player's driver is treated like any other: when their contract runs out, they join the pool
+ * and may be re-signed, move team, or be left without a seat.
  */
 import { ageIn, projectedOverallPace } from './ageing';
 import { isActive, isProspect, overallPace, type Driver, type Seat } from './domain';
@@ -159,7 +159,6 @@ function debutingIn(prospect: Driver, year: number): Driver {
 export function runMarket(
   world: World,
   year: number,
-  playerDriverId: string,
   lastSeasonRaced: ReadonlyMap<string, number>,
   rng: Rng,
 ): Market {
@@ -168,18 +167,15 @@ export function runMarket(
   const drivers = new Map(world.drivers.map((driver) => [driver.id, driver]));
   const takenIds = new Set(drivers.keys());
 
-  /* 1. Open the seats. The player's seat is never open, only renewed. */
+  /* 1. Open the seats. */
   const lastTeamOf = new Map<string, string>();
   const seats: (Seat | undefined)[] = world.entries.map((seat) => {
     const driver = drivers.get(seat.driverId);
     if (!driver || !isActive(driver)) return undefined;
     if (seat.contractUntil >= year) return seat;
-    if (seat.driverId !== playerDriverId) lastTeamOf.set(seat.driverId, seat.teamId);
+    lastTeamOf.set(seat.driverId, seat.teamId);
     return undefined;
   });
-  const renewingPlayer = world.entries.findIndex(
-    (seat) => seat.driverId === playerDriverId && seat.contractUntil < year,
-  );
 
   /* 2. New prospects. */
   const addProspect = () => {
@@ -195,7 +191,7 @@ export function runMarket(
   const seated = new Set(seats.flatMap((seat) => (seat ? [seat.driverId] : [])));
   const unranked: Candidate[] = [];
   for (const driver of drivers.values()) {
-    if (!isActive(driver) || seated.has(driver.id) || driver.id === playerDriverId) continue;
+    if (!isActive(driver) || seated.has(driver.id)) continue;
     const draw = nextGaussian(rng);
     rng = draw.rng;
     unranked.push({
@@ -212,9 +208,7 @@ export function runMarket(
    * best candidates for the seats it has open.
    */
   const openSeatsOf = (teamId: string) =>
-    world.entries.filter(
-      (seat, index) => seat.teamId === teamId && !seats[index] && index !== renewingPlayer,
-    ).length;
+    world.entries.filter((seat, index) => seat.teamId === teamId && !seats[index]).length;
   const kept = new Map<string, string>();
   for (const teamId of new Set(lastTeamOf.values())) {
     const wanted = rankedFor(market, unranked, teamId).slice(0, openSeatsOf(teamId));
@@ -258,16 +252,9 @@ export function runMarket(
     world.entries.forEach((original, index) => {
       if (original.teamId !== teamId || seats[index]) return;
 
-      let driver: Driver;
-      if (index === renewingPlayer) {
-        const player = drivers.get(playerDriverId);
-        if (!player) throw new RangeError(`Unknown player driver: ${playerDriverId}`);
-        driver = player;
-      } else {
-        const best = rankedFor(market, pool, teamId).find((c) => mayJoin(c, teamId));
-        if (best) pool.splice(pool.indexOf(best), 1);
-        driver = best?.driver ?? addProspect();
-      }
+      const best = rankedFor(market, pool, teamId).find((c) => mayJoin(c, teamId));
+      if (best) pool.splice(pool.indexOf(best), 1);
+      let driver = best?.driver ?? addProspect();
 
       if (isProspect(driver)) {
         driver = debutingIn(driver, year);

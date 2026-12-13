@@ -65,6 +65,15 @@ describe('freeAgentsView', () => {
     expect(view.rows.map((row) => row.driverId)).toEqual(['vic', 'pia']);
   });
 
+  it('marks the player when their driver is in the pool', () => {
+    const asPia = { ...career, playerDriverId: 'pia' };
+
+    expect(freeAgentsView(asPia).rows.map((row) => [row.driverId, row.isPlayer])).toEqual([
+      ['vic', false],
+      ['pia', true],
+    ]);
+  });
+
   it('describes a driver who sat the season out', () => {
     expect(freeAgentsView(career).rows[0]).toEqual({
       driverId: 'vic',
@@ -80,6 +89,7 @@ describe('freeAgentsView', () => {
       lastTeamName: 'Team beta',
       prospectSince: null,
       seatlessWintersLeft: 2,
+      isPlayer: false,
     });
     expect(ageIn).toHaveBeenCalledWith(veteran, 2027);
   });
