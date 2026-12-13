@@ -42,8 +42,8 @@ export interface ProfileSeasonRow {
   readonly podiums: number;
   readonly dnfs: number;
   readonly poles: number;
-  /** The teammate(s) that season, joined with commas. */
-  readonly teammateNames: string;
+  /** The teammate(s) that season, in entry order. */
+  readonly teammates: readonly DriverRef[];
   /** Against teammates in races where both finished, as "ahead - behind", such as "13 - 10". */
   readonly raceHeadToHead: string;
   /** Against teammates on the starting grid, as "ahead - behind". */
@@ -114,8 +114,7 @@ export function driverProfileView(career: Career, driverId: string): DriverProfi
     const season = seasonsByYear.get(year);
     return (season ? driversOfTeam(season, teamId) : [])
       .filter((id) => id !== driverId)
-      .map(names.driver)
-      .join(', ');
+      .map((id): DriverRef => ({ driverId: id, name: names.driver(id) }));
   };
 
   const raced = (line: DriverSeason): ProfileSeasonRow => ({
@@ -132,7 +131,7 @@ export function driverProfileView(career: Career, driverId: string): DriverProfi
     podiums: line.podiums,
     dnfs: line.dnfs,
     poles: line.poles,
-    teammateNames: teammatesIn(line.year, line.teamId),
+    teammates: teammatesIn(line.year, line.teamId),
     raceHeadToHead: versus(line.headToHead.racesAhead, line.headToHead.racesBehind),
     qualifyingHeadToHead: versus(line.headToHead.qualifyingAhead, line.headToHead.qualifyingBehind),
     complete: line.complete,

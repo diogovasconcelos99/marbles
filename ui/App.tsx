@@ -113,7 +113,15 @@ export function App({ store }: AppProps) {
     if (career && top?.kind === 'driver') {
       const profile = driverProfileView(career, top.id);
       if (profile)
-        return <DriverProfile profile={profile} onTeam={openTeam} onBack={back} onClose={close} />;
+        return (
+          <DriverProfile
+            profile={profile}
+            onTeam={openTeam}
+            onDriver={openDriver}
+            onBack={back}
+            onClose={close}
+          />
+        );
     }
     if (career && top?.kind === 'team') {
       const profile = teamProfileView(career, top.id);

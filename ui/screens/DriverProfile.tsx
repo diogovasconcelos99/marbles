@@ -1,3 +1,4 @@
+import { DriverLinks } from '../components/DriverLinks';
 import { FactsTable } from '../components/FactsTable';
 import { Screen } from '../components/Screen';
 import { TeamLink } from '../components/TeamLink';
@@ -13,9 +14,11 @@ interface DriverProfileProps {
   readonly onClose: () => void;
   /** Opens a team's profile. */
   readonly onTeam: (teamId: string) => void;
+  /** Opens another driver's profile, such as a teammate's. */
+  readonly onDriver: (driverId: string) => void;
 }
 
-export function DriverProfile({ profile, onBack, onTeam, onClose }: DriverProfileProps) {
+export function DriverProfile({ profile, onBack, onTeam, onDriver, onClose }: DriverProfileProps) {
   const { headToHead: h2h } = profile;
   return (
     <Screen
@@ -155,7 +158,9 @@ export function DriverProfile({ profile, onBack, onTeam, onClose }: DriverProfil
                 <td>
                   <TeamLink teamId={s.teamId} name={s.teamName} onTeam={onTeam} />
                 </td>
-                <td>{s.teammateNames}</td>
+                <td>
+                  <DriverLinks drivers={s.teammates} onDriver={onDriver} />
+                </td>
                 <td className={table.number}>{s.qualifyingHeadToHead}</td>
                 <td className={table.number}>{s.raceHeadToHead}</td>
                 <td className={table.number}>{position(s.position, s.complete)}</td>

@@ -52,7 +52,7 @@ const profile: DriverProfileView = {
       podiums: 8,
       dnfs: 1,
       poles: 5,
-      teammateNames: 'Bea',
+      teammates: [{ driverId: 'bea', name: 'Bea' }],
       raceHeadToHead: '13 - 10',
       qualifyingHeadToHead: '15 - 8',
       complete: true,
@@ -71,7 +71,7 @@ const profile: DriverProfileView = {
       podiums: 1,
       dnfs: 0,
       poles: 0,
-      teammateNames: 'Bea',
+      teammates: [{ driverId: 'bea', name: 'Bea' }],
       raceHeadToHead: '2 - 1',
       qualifyingHeadToHead: '1 - 2',
       complete: false,
@@ -81,7 +81,15 @@ const profile: DriverProfileView = {
 
 describe('DriverProfile', () => {
   it('shows the name, team, age and debug paces', () => {
-    render(<DriverProfile profile={profile} onBack={vi.fn()} onTeam={vi.fn()} onClose={vi.fn()} />);
+    render(
+      <DriverProfile
+        profile={profile}
+        onBack={vi.fn()}
+        onTeam={vi.fn()}
+        onDriver={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
 
     expect(screen.getByRole('heading', { name: 'Ana' })).toBeTruthy();
     expect(screen.getByText(/Drives for/).textContent).toMatch(
@@ -91,7 +99,15 @@ describe('DriverProfile', () => {
   });
 
   it('shows totals, head-to-head and every season, marking the running one', () => {
-    render(<DriverProfile profile={profile} onBack={vi.fn()} onTeam={vi.fn()} onClose={vi.fn()} />);
+    render(
+      <DriverProfile
+        profile={profile}
+        onBack={vi.fn()}
+        onTeam={vi.fn()}
+        onDriver={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
 
     expect(tableRows('Career')).toEqual([
       ['Wins', '3'],
@@ -144,6 +160,7 @@ describe('DriverProfile', () => {
         profile={{ ...profile, teamId: '', teamName: '' }}
         onBack={vi.fn()}
         onTeam={vi.fn()}
+        onDriver={vi.fn()}
         onClose={vi.fn()}
       />,
     );
@@ -157,6 +174,7 @@ describe('DriverProfile', () => {
         profile={{ ...profile, prospectSince: 2027, debutYear: 2028 }}
         onBack={vi.fn()}
         onTeam={vi.fn()}
+        onDriver={vi.fn()}
         onClose={vi.fn()}
       />,
     );
@@ -173,6 +191,7 @@ describe('DriverProfile', () => {
         }}
         onBack={vi.fn()}
         onTeam={vi.fn()}
+        onDriver={vi.fn()}
         onClose={vi.fn()}
       />,
     );
@@ -188,6 +207,7 @@ describe('DriverProfile', () => {
         profile={{ ...profile, teamId: '', teamName: '', prospect: true }}
         onBack={vi.fn()}
         onTeam={vi.fn()}
+        onDriver={vi.fn()}
         onClose={vi.fn()}
       />,
     );
@@ -197,7 +217,15 @@ describe('DriverProfile', () => {
   });
 
   it('shows the nationality', () => {
-    render(<DriverProfile profile={profile} onBack={vi.fn()} onTeam={vi.fn()} onClose={vi.fn()} />);
+    render(
+      <DriverProfile
+        profile={profile}
+        onBack={vi.fn()}
+        onTeam={vi.fn()}
+        onDriver={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
 
     expect(screen.getByText(/Spain\./)).toBeTruthy();
     expect(screen.queryByText(/Rookie season/)).toBeNull();
@@ -216,6 +244,7 @@ describe('DriverProfile', () => {
         }}
         onBack={vi.fn()}
         onTeam={vi.fn()}
+        onDriver={vi.fn()}
         onClose={vi.fn()}
       />,
     );
@@ -236,6 +265,7 @@ describe('DriverProfile', () => {
         }}
         onBack={vi.fn()}
         onTeam={vi.fn()}
+        onDriver={vi.fn()}
         onClose={vi.fn()}
       />,
     );
@@ -251,6 +281,7 @@ describe('DriverProfile', () => {
         profile={{ ...profile, rookie: true, titleYears: [2028, 2031] }}
         onBack={vi.fn()}
         onTeam={vi.fn()}
+        onDriver={vi.fn()}
         onClose={vi.fn()}
       />,
     );
@@ -261,7 +292,15 @@ describe('DriverProfile', () => {
 
   it('Back calls onBack', () => {
     const onBack = vi.fn();
-    render(<DriverProfile profile={profile} onBack={onBack} onTeam={vi.fn()} onClose={vi.fn()} />);
+    render(
+      <DriverProfile
+        profile={profile}
+        onBack={onBack}
+        onTeam={vi.fn()}
+        onDriver={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
 
     fireEvent.click(screen.getByRole('button', { name: 'Back' }));
 
@@ -270,7 +309,15 @@ describe('DriverProfile', () => {
 
   it("opens the team's profile from the current team and from each season", () => {
     const onTeam = vi.fn();
-    render(<DriverProfile profile={profile} onBack={vi.fn()} onTeam={onTeam} onClose={vi.fn()} />);
+    render(
+      <DriverProfile
+        profile={profile}
+        onBack={vi.fn()}
+        onTeam={onTeam}
+        onDriver={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
 
     for (const button of screen.getAllByRole('button', { name: 'Alpha' })) fireEvent.click(button);
 
@@ -278,9 +325,35 @@ describe('DriverProfile', () => {
     expect(onTeam).toHaveBeenCalledWith('alpha');
   });
 
+  it("opens a teammate's profile from each season's teammate column", () => {
+    const onDriver = vi.fn();
+    render(
+      <DriverProfile
+        profile={profile}
+        onBack={vi.fn()}
+        onTeam={vi.fn()}
+        onDriver={onDriver}
+        onClose={vi.fn()}
+      />,
+    );
+
+    for (const button of screen.getAllByRole('button', { name: 'Bea' })) fireEvent.click(button);
+
+    expect(onDriver).toHaveBeenCalledTimes(2);
+    expect(onDriver).toHaveBeenCalledWith('bea');
+  });
+
   it('Close calls onClose', () => {
     const onClose = vi.fn();
-    render(<DriverProfile profile={profile} onBack={vi.fn()} onTeam={vi.fn()} onClose={onClose} />);
+    render(
+      <DriverProfile
+        profile={profile}
+        onBack={vi.fn()}
+        onTeam={vi.fn()}
+        onDriver={vi.fn()}
+        onClose={onClose}
+      />,
+    );
 
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
 
