@@ -323,8 +323,22 @@ describe('driverProfileView', () => {
 
     it('lists every career season without a seat, from the first to the current one', () => {
       expect(driverProfileView(offGrid, 'dan')?.seasons).toEqual([
-        { kind: 'seatless', year: 2026, age: 26 },
-        { kind: 'seatless', year: 2027, age: 27 },
+        { kind: 'seatless', year: 2026, age: 26, racePace: null, qualifyingPace: null },
+        { kind: 'seatless', year: 2027, age: 27, racePace: null, qualifyingPace: null },
+      ]);
+    });
+
+    it('gives each season without a seat the paces that season recorded, if it has any', () => {
+      const recorded = {
+        ...pastSeason,
+        ratings: { ...pastSeason.ratings, freeAgents: { dan: { race: 79.4, qualifying: 81.2 } } },
+      };
+      /* The current season stands for an old save's season, started before paces were recorded. */
+      vi.mocked(careerSeasons).mockReturnValue([recorded, currentSeason]);
+
+      expect(driverProfileView(offGrid, 'dan')?.seasons).toEqual([
+        { kind: 'seatless', year: 2026, age: 26, racePace: 79.4, qualifyingPace: 81.2 },
+        { kind: 'seatless', year: 2027, age: 27, racePace: null, qualifyingPace: null },
       ]);
     });
 
@@ -340,7 +354,7 @@ describe('driverProfileView', () => {
       });
 
       expect(driverProfileView(generated, 'dan')?.seasons).toEqual([
-        { kind: 'seatless', year: 2027, age: 27 },
+        { kind: 'seatless', year: 2027, age: 27, racePace: null, qualifyingPace: null },
       ]);
     });
 

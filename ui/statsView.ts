@@ -62,6 +62,9 @@ export interface ProfileSeatlessRow {
   readonly year: number;
   /** The driver's age that season. */
   readonly age: number;
+  /** Debug: the driver's race and qualifying pace that season. Null if the season has no record. */
+  readonly racePace: number | null;
+  readonly qualifyingPace: number | null;
 }
 
 export interface DriverProfileView {
@@ -127,6 +130,17 @@ export function driverProfileView(career: Career, driverId: string): DriverProfi
     /* Tied cars share a rank, as in "joint second". */
     const faster = Object.values(cars).filter((car) => car.carRating > carRating).length;
     return { carRating, carRank: faster + 1 };
+  };
+
+  const seatless = (year: number): ProfileSeatlessRow => {
+    const pace = seasonsByYear.get(year)?.ratings.freeAgents?.[driverId];
+    return {
+      kind: 'seatless',
+      year,
+      age: ageIn(driver, year),
+      racePace: pace?.race ?? null,
+      qualifyingPace: pace?.qualifying ?? null,
+    };
   };
 
   const raced = (line: DriverSeason): ProfileSeasonRow => ({
@@ -195,9 +209,7 @@ export function driverProfileView(career: Career, driverId: string): DriverProfi
     ],
     headToHead: stats.headToHead,
     seasons: seasonsInWorld(career, driver, stats.bySeason).map((line) =>
-      line.kind === 'seatless'
-        ? { kind: 'seatless' as const, year: line.year, age: ageIn(driver, line.year) }
-        : raced(line.season),
+      line.kind === 'seatless' ? seatless(line.year) : raced(line.season),
     ),
   };
 }

@@ -41,6 +41,21 @@ describe('season loop', () => {
     expect(rng).toEqual(plain.rng);
   });
 
+  it('records the paces of active drivers without a seat, and of nobody else', () => {
+    const [first] = world.drivers;
+    if (!first) throw new Error('Seed world is empty');
+    const freeAgent = { ...first, id: 'free-agent', racePace: 81.5, qualifyingPace: 82.5 };
+    const retired = { ...first, id: 'retired-driver', retiredAfter: 2025 };
+    const withOffGrid = { ...world, drivers: [...world.drivers, freeAgent, retired] };
+
+    const { season } = createSeason(withOffGrid, 2026, createRng(1));
+
+    expect(season.ratings.freeAgents).toEqual({
+      'free-agent': { race: 81.5, qualifying: 82.5 },
+    });
+    expect(season.ratings.race).not.toHaveProperty('free-agent');
+  });
+
   it('runs every race in calendar order and yields a valid season', () => {
     const { season } = simulateSeason(world, 2026, createRng(1));
 
