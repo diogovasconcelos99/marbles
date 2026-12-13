@@ -192,12 +192,15 @@ describe('DriverProfile', () => {
     expect(screen.getByText(/Generated in 2027, debut in 2028\./)).toBeTruthy();
   });
 
-  it('shows a season without a seat as a single "No team" cell after the year and age', () => {
+  it('shows a season without a seat as "No team", with its debug paces', () => {
     render(
       <DriverProfile
         profile={{
           ...profile,
-          seasons: [{ kind: 'seatless', year: 2028, age: 26 }, ...profile.seasons],
+          seasons: [
+            { kind: 'seatless', year: 2028, age: 26, racePace: 79.44, qualifyingPace: 81.2 },
+            ...profile.seasons,
+          ],
         }}
         onBack={vi.fn()}
         onTeam={vi.fn()}
@@ -208,7 +211,7 @@ describe('DriverProfile', () => {
     );
 
     const rows = tableRows('Season by season').slice(1);
-    expect(rows[0]).toEqual(['2028', '26', 'No team']);
+    expect(rows[0]).toEqual(['2028', '26', 'No team', '79.4', '81.2', '']);
     expect(rows).toHaveLength(3);
   });
 
@@ -368,7 +371,10 @@ describe('DriverProfile', () => {
       <DriverProfile
         profile={{
           ...profile,
-          seasons: [{ kind: 'seatless', year: 2028, age: 26 }, ...profile.seasons],
+          seasons: [
+            { kind: 'seatless', year: 2028, age: 26, racePace: 79, qualifyingPace: 80 },
+            ...profile.seasons,
+          ],
         }}
         onBack={vi.fn()}
         onTeam={vi.fn()}

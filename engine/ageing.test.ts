@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { ageDrivers, ageIn, agedSkill, projectedOverallPace, skillChangeForAge } from './ageing';
-import { MAX_RATING, overallPace, type Driver } from './domain';
+import {
+  ageDrivers,
+  ageIn,
+  agedSkill,
+  pacesIn,
+  projectedOverallPace,
+  skillChangeForAge,
+  unagedSkill,
+} from './ageing';
+import { MAX_RATING, overallPace, type Driver, type Season } from './domain';
 import { loadSeedWorld } from './seed';
 import { balanceSchema, type World } from './world';
 
@@ -194,6 +202,73 @@ describe('projectedOverallPace', () => {
     expect(ahead(19)).toBeGreaterThan(85);
     expect(ahead(29)).toBe(85);
     expect(ahead(40)).toBeLessThan(85);
+  });
+});
+
+describe('unagedSkill', () => {
+  it('undoes agedSkill while growing, in the prime and while declining', () => {
+    for (const age of [18, 21, 25, 30, 34, 38, 42]) {
+      for (const skill of [60, 75.5, 88.25]) {
+        expect(unagedSkill(ageing, agedSkill(ageing, skill, age), age)).toBeCloseTo(skill, 9);
+      }
+    }
+  });
+});
+
+describe('pacesIn', () => {
+  /** A season that records only these paces. Nothing else of it is read. */
+  const seasonWith = (year: number, paces: Record<string, [number, number]>): Season =>
+    ({
+      year,
+      ratings: {
+        cars: {},
+        race: Object.fromEntries(Object.entries(paces).map(([id, [race]]) => [id, race])),
+        qualifying: Object.fromEntries(Object.entries(paces).map(([id, [, q]]) => [id, q])),
+      },
+    }) as unknown as Season;
+  const aged = (skill: number, driver: Driver, fromYear: number, toYear: number) => {
+    let value = skill;
+    for (let year = fromYear + 1; year <= toYear; year++) {
+      value = agedSkill(ageing, value, ageIn(driver, year));
+    }
+    return value;
+  };
+
+  it('gives the recorded paces of a season raced', () => {
+    const driver = driverAged(30, 85, 'ace');
+    const seasons = [seasonWith(2028, { ace: [84, 83] }), seasonWith(2029, {})];
+
+    expect(pacesIn(ageing, driver, seasons, 2028)).toEqual({ race: 84, qualifying: 83 });
+  });
+
+  it('ages a driver who lost their seat forward from the last season raced', () => {
+    const driver = { ...driverAged(23, 70, 'kid'), retiredAfter: 2031 };
+    const seasons = [2028, 2029, 2030, 2031].map((year) =>
+      seasonWith(year, year === 2028 ? { kid: [70, 72] } : {}),
+    );
+
+    expect(pacesIn(ageing, driver, seasons, 2030)).toEqual({
+      race: aged(70, driver, 2028, 2030),
+      qualifying: aged(72, driver, 2028, 2030),
+    });
+  });
+
+  it("unages a prospect back from their current paces, before they've raced", () => {
+    const driver = driverAged(20, 74, 'prospect', 71);
+    const seasons = [2028, 2029, 2030].map((year) => seasonWith(year, {}));
+    const earlier = pacesIn(ageing, driver, seasons, 2028);
+
+    expect(aged(earlier.race, driver, 2028, 2030)).toBeCloseTo(74, 9);
+    expect(aged(earlier.qualifying, driver, 2028, 2030)).toBeCloseTo(71, 9);
+    expect(earlier.race).toBeLessThan(74);
+  });
+
+  it('unages from the debut season, the closest later one known', () => {
+    const driver = driverAged(20, 90, 'rookie');
+    const seasons = [seasonWith(2028, {}), seasonWith(2029, { rookie: [76, 75] })];
+    const before = pacesIn(ageing, driver, seasons, 2028);
+
+    expect(agedSkill(ageing, before.race, ageIn(driver, 2029))).toBeCloseTo(76, 9);
   });
 });
 

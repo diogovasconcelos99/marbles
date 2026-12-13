@@ -168,9 +168,12 @@ export function DriverProfile({
               <tr key={s.year}>
                 <td>{yearLink(s.year)}</td>
                 <td className={table.number}>{s.age}</td>
-                <td colSpan={13} className={table.empty}>
+                <td colSpan={10} className={table.empty}>
                   No team
                 </td>
+                <td className={table.debug}>{rating(s.racePace)}</td>
+                <td className={table.debug}>{rating(s.qualifyingPace)}</td>
+                <td />
               </tr>
             ) : (
               <tr key={s.year}>

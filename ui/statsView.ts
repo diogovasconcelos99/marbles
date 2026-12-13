@@ -8,6 +8,7 @@ import {
   isProspect,
   isRookieIn,
   noDriverStats,
+  pacesIn,
   teamOfDriver,
   type Career,
   type Driver,
@@ -62,6 +63,9 @@ export interface ProfileSeatlessRow {
   readonly year: number;
   /** The driver's age that season. */
   readonly age: number;
+  /** Debug: the driver's race and qualifying pace that season, worked out from their ageing. */
+  readonly racePace: number;
+  readonly qualifyingPace: number;
 }
 
 export interface DriverProfileView {
@@ -113,7 +117,8 @@ export function driverProfileView(career: Career, driverId: string): DriverProfi
   const stats = allStats.drivers.get(driverId) ?? noDriverStats(driverId);
   const freeAgentPace = (pace: number) => (isActive(driver) ? pace : null);
   const names = namesOf(career);
-  const seasonsByYear = new Map(careerSeasons(career).map((season) => [season.year, season]));
+  const seasons = careerSeasons(career);
+  const seasonsByYear = new Map(seasons.map((season) => [season.year, season]));
   const teammatesIn = (year: number, teamId: string) => {
     const season = seasonsByYear.get(year);
     return (season ? driversOfTeam(season, teamId) : [])
@@ -127,6 +132,17 @@ export function driverProfileView(career: Career, driverId: string): DriverProfi
     /* Tied cars share a rank, as in "joint second". */
     const faster = Object.values(cars).filter((car) => car.carRating > carRating).length;
     return { carRating, carRank: faster + 1 };
+  };
+
+  const seatless = (year: number): ProfileSeatlessRow => {
+    const paces = pacesIn(career.world.balance.ageing, driver, seasons, year);
+    return {
+      kind: 'seatless',
+      year,
+      age: ageIn(driver, year),
+      racePace: paces.race,
+      qualifyingPace: paces.qualifying,
+    };
   };
 
   const raced = (line: DriverSeason): ProfileSeasonRow => ({
@@ -195,9 +211,7 @@ export function driverProfileView(career: Career, driverId: string): DriverProfi
     ],
     headToHead: stats.headToHead,
     seasons: seasonsInWorld(career, driver, stats.bySeason).map((line) =>
-      line.kind === 'seatless'
-        ? { kind: 'seatless' as const, year: line.year, age: ageIn(driver, line.year) }
-        : raced(line.season),
+      line.kind === 'seatless' ? seatless(line.year) : raced(line.season),
     ),
   };
 }

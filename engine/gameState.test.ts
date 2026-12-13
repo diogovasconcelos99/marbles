@@ -14,7 +14,8 @@ import {
   startNextSeason,
   type GameState,
 } from './gameState';
-import type { Driver, Seat } from './domain';
+import { pacesIn } from './ageing';
+import { isActive, type Driver, type Seat } from './domain';
 import { nextFloat } from './rng';
 import { isSeasonComplete } from './season';
 import { loadSeedWorld } from './seed';
@@ -380,5 +381,42 @@ describe('simulateSeasons', () => {
   it('refuses a bad count or no career', () => {
     expect(() => simulateSeasons(start(2), 0)).toThrow(RangeError);
     expect(() => simulateSeasons(createGameState(1), 1)).toThrow(RangeError);
+  });
+});
+
+describe('paces in past seasons', () => {
+  it("works out every active driver's paces in every season, raced or not", () => {
+    /* Each season's paces as the world held them, to compare against. */
+    let state = advanceToSeasonEnd(start(11));
+    const actual = new Map<string, { race: number; qualifying: number }>();
+    const careerOf = (current: GameState) => {
+      if (!current.career) throw new Error('No career');
+      return current.career;
+    };
+    const snapshot = (current: GameState) => {
+      const { world, season } = careerOf(current);
+      for (const d of world.drivers.filter(isActive)) {
+        actual.set(`${d.id}@${season.year}`, { race: d.racePace, qualifying: d.qualifyingPace });
+      }
+    };
+    snapshot(state);
+    for (let i = 0; i < 15; i++) {
+      state = advanceToSeasonEnd(startNextSeason(state));
+      snapshot(state);
+    }
+
+    const career = careerOf(state);
+    const seasons = careerSeasons(career);
+    let checked = 0;
+    for (const [key, pace] of actual) {
+      const [id, yearText] = key.split('@') as [string, string];
+      const driver = career.world.drivers.find((d) => d.id === id);
+      if (!driver) continue; /* a prospect removed unsigned */
+      const paces = pacesIn(career.world.balance.ageing, driver, seasons, Number(yearText));
+      expect(paces.race).toBeCloseTo(pace.race, 9);
+      expect(paces.qualifying).toBeCloseTo(pace.qualifying, 9);
+      checked++;
+    }
+    expect(checked).toBeGreaterThan(300);
   });
 });
