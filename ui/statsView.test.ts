@@ -443,7 +443,7 @@ describe('recordsView', () => {
       ['Wins from pole', 'driver'],
       ['Podiums', 'driver'],
       ['Points', 'driver'],
-      ['Longest win streak', 'driver'],
+      ['Consecutive wins', 'driver'],
       ['Consecutive titles', 'driver'],
       ["Constructors' titles", 'team'],
       ['Team wins', 'team'],

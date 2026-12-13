@@ -314,7 +314,7 @@ export function recordsView(career: Career): RecordTable[] {
     table('Wins from pole', 'driver', all, (d) => d.winsFromPole),
     table('Podiums', 'driver', all, (d) => d.podiums),
     table('Points', 'driver', all, (d) => d.points),
-    table('Longest win streak', 'driver', all, (d) => d.longestWinStreak),
+    table('Consecutive wins', 'driver', all, (d) => d.longestWinStreak),
     table('Consecutive titles', 'driver', all, (d) => d.mostConsecutiveTitles),
     table("Constructors' titles", 'team', teams, (t) => t.titles),
     table('Team wins', 'team', teams, (t) => t.wins),
