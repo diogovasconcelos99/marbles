@@ -90,7 +90,9 @@ export function retireDrivers(
 
   const drivers = world.drivers.map((driver) => {
     const retiredAfter = retiredAfterById.get(driver.id);
-    return retiredAfter === undefined ? driver : { ...driver, retiredAfter };
+    return retiredAfter === undefined
+      ? driver
+      : { ...driver, retiredAfter, retirementReason: 'age' as const };
   });
   return { world: { ...world, drivers }, retiredDriverIds: [...retiredAfterById.keys()], rng };
 }

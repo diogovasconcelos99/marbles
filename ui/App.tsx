@@ -7,6 +7,7 @@ import { teamOptions } from './driverOptions';
 import type { GameStore } from './gameStore';
 import { playerSeat } from './playerSeat';
 import { raceResultView } from './raceResultView';
+import { retiredDriversView } from './retiredDriversView';
 import { BrokenSave } from './screens/BrokenSave';
 import { Calendar } from './screens/Calendar';
 import { ChooseDriver } from './screens/ChooseDriver';
@@ -20,6 +21,7 @@ import { TeamProfile } from './screens/TeamProfile';
 import { History } from './screens/History';
 import { FreeAgents } from './screens/FreeAgents';
 import { Records } from './screens/Records';
+import { RetiredDrivers } from './screens/RetiredDrivers';
 import { Standings } from './screens/Standings';
 import { standingsView } from './standingsView';
 import { driverProfileView, historyView, recordsView, teamProfileView } from './statsView';
@@ -34,7 +36,8 @@ type ScreenName =
   | 'standings'
   | 'history'
   | 'records'
-  | 'free-agents';
+  | 'free-agents'
+  | 'retired-drivers';
 
 /** How many seasons the debug button on the calendar completes. */
 const DEBUG_SIM_SEASONS = 10;
@@ -183,6 +186,7 @@ export function App({ store }: AppProps) {
             onHistory={show('history')}
             onRecords={show('records')}
             onFreeAgents={show('free-agents')}
+            onRetiredDrivers={show('retired-drivers')}
             onSimSeasons={simSeasons}
             onMenu={show('menu')}
             onRace={openRace}
@@ -247,6 +251,16 @@ export function App({ store }: AppProps) {
         return (
           <FreeAgents
             view={freeAgentsView(career)}
+            onDriver={openDriver}
+            onTeam={openTeam}
+            onBack={show('calendar')}
+          />
+        );
+      case 'retired-drivers':
+        if (!career) return null;
+        return (
+          <RetiredDrivers
+            rows={retiredDriversView(career)}
             onDriver={openDriver}
             onTeam={openTeam}
             onBack={show('calendar')}

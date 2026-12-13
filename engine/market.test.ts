@@ -196,7 +196,7 @@ describe('runMarket', () => {
     const world = worldOf(
       [
         driver('player', 85),
-        { ...driver('retired', 90), retiredAfter: YEAR - 1 },
+        { ...driver('retired', 90), retiredAfter: YEAR - 1, retirementReason: 'age' },
         driver('ended', 70),
         driver('kept', 60),
         driver('free', 88),
@@ -496,7 +496,10 @@ describe('runMarket', () => {
 
     it('retire in the seatlessOffSeasonsToRetire-th winter in a row, keeping their last season', () => {
       expect(result.retiredDriverIds).toEqual(['three-out']);
-      expect(result.world.drivers.find((d) => d.id === 'three-out')?.retiredAfter).toBe(YEAR - 3);
+      expect(result.world.drivers.find((d) => d.id === 'three-out')).toMatchObject({
+        retiredAfter: YEAR - 3,
+        retirementReason: 'seatless',
+      });
     });
 
     it('are removed after as many winters unsigned when they have never raced', () => {

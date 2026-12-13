@@ -291,7 +291,7 @@ export function runMarket(
       drivers.delete(driver.id);
       removedProspectIds.push(driver.id);
     } else {
-      drivers.set(driver.id, { ...driver, retiredAfter: lastRaced });
+      drivers.set(driver.id, { ...driver, retiredAfter: lastRaced, retirementReason: 'seatless' });
       retiredDriverIds.push(driver.id);
     }
   }

@@ -130,8 +130,22 @@ describe('domain schemas', () => {
   it('accepts an active driver and one retired after their debut, never before it', () => {
     const driver = { ...ALICE, racePace: 80, qualifyingPace: 80 };
     expect(driverSchema.safeParse(driver).success).toBe(true);
-    expect(driverSchema.safeParse({ ...driver, retiredAfter: 2018 }).success).toBe(true);
-    expect(driverSchema.safeParse({ ...driver, retiredAfter: 2017 }).success).toBe(false);
+    const retired = { ...driver, retirementReason: 'age' };
+    expect(driverSchema.safeParse({ ...retired, retiredAfter: 2018 }).success).toBe(true);
+    expect(driverSchema.safeParse({ ...retired, retiredAfter: 2017 }).success).toBe(false);
+  });
+
+  it('has a retirement reason exactly when retired', () => {
+    const driver = { ...ALICE, racePace: 80, qualifyingPace: 80 };
+    expect(
+      driverSchema.safeParse({ ...driver, retiredAfter: 2018, retirementReason: 'seatless' })
+        .success,
+    ).toBe(true);
+    expect(driverSchema.safeParse({ ...driver, retiredAfter: 2018 }).success).toBe(false);
+    expect(driverSchema.safeParse({ ...driver, retirementReason: 'age' }).success).toBe(false);
+    expect(
+      driverSchema.safeParse({ ...driver, retiredAfter: 2018, retirementReason: 'bored' }).success,
+    ).toBe(false);
   });
 
   it('needs a nationality', () => {
@@ -151,7 +165,12 @@ describe('domain schemas', () => {
   it('never retires a prospect, who has no debut to retire after', () => {
     const prospect = without({ ...ALICE, racePace: 80, qualifyingPace: 80 }, 'debutYear');
     expect(
-      driverSchema.safeParse({ ...prospect, prospectSince: 2018, retiredAfter: 2020 }).success,
+      driverSchema.safeParse({
+        ...prospect,
+        prospectSince: 2018,
+        retiredAfter: 2020,
+        retirementReason: 'age',
+      }).success,
     ).toBe(false);
   });
 

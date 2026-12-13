@@ -11,6 +11,7 @@ import {
   teamOfDriver,
   type Career,
   type HeadToHead,
+  type RetirementReason,
 } from '../engine';
 import { decimal, NO_VALUE, percent, position, rating, versus } from './format';
 import { namesOf } from './names';
@@ -58,6 +59,8 @@ export interface DriverProfileView {
   readonly nationality: string;
   /** The last season raced, once retired. */
   readonly retiredAfter: number | null;
+  /** Why the driver retired, once retired. */
+  readonly retirementReason: RetirementReason | null;
   /** True for a driver who has never raced: they wait in the free-agent pool. */
   readonly prospect: boolean;
   /** True in the driver's first season, when it is the current one. */
@@ -105,6 +108,7 @@ export function driverProfileView(career: Career, driverId: string): DriverProfi
     isPlayer: driverId === career.playerDriverId,
     nationality: driver.nationality,
     retiredAfter: driver.retiredAfter ?? null,
+    retirementReason: driver.retirementReason ?? null,
     prospect: isProspect(driver),
     rookie: isRookieIn(driver, career.season.year),
     titleYears: allStats.champions.filter((c) => c.driverId === driverId).map((c) => c.year),

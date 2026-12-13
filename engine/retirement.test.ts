@@ -92,7 +92,7 @@ describe('retireDrivers', () => {
 
     expect(result.retiredDriverIds).toEqual(['old']);
     expect(result.world.drivers).toEqual([
-      { ...driver('old', 55), retiredAfter: YEAR },
+      { ...driver('old', 55), retiredAfter: YEAR, retirementReason: 'age' },
       driver('young', 22),
       driver('player', 22),
     ]);
@@ -173,9 +173,9 @@ describe('retireDrivers', () => {
         const result = retireDrivers(world, seasonOf(world), 'player', rng, lastSeasonRaced);
 
         expect(result.retiredDriverIds).toEqual(out.value < 0.5 ? ['out'] : []);
-        expect(result.world.drivers.find((d) => d.id === 'out')?.retiredAfter).toBe(
-          out.value < 0.5 ? YEAR - 2 : undefined,
-        );
+        const outAfter = result.world.drivers.find((d) => d.id === 'out');
+        expect(outAfter?.retiredAfter).toBe(out.value < 0.5 ? YEAR - 2 : undefined);
+        expect(outAfter?.retirementReason).toBe(out.value < 0.5 ? 'age' : undefined);
         /* a, out and the prospect draw; the player does not. */
         expect(result.rng).toEqual(floats(rng, 3));
       }
