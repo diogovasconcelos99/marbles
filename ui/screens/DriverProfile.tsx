@@ -16,10 +16,24 @@ interface DriverProfileProps {
   readonly onTeam: (teamId: string) => void;
   /** Opens another driver's profile, such as a teammate's. */
   readonly onDriver: (driverId: string) => void;
+  /** Opens a season's standings. */
+  readonly onYear: (year: number) => void;
 }
 
-export function DriverProfile({ profile, onBack, onTeam, onDriver, onClose }: DriverProfileProps) {
+export function DriverProfile({
+  profile,
+  onBack,
+  onTeam,
+  onDriver,
+  onYear,
+  onClose,
+}: DriverProfileProps) {
   const { headToHead: h2h } = profile;
+  const yearLink = (year: number) => (
+    <button type="button" className={table.link} onClick={() => onYear(year)}>
+      {year}
+    </button>
+  );
   return (
     <Screen
       title={profile.name}
@@ -152,7 +166,7 @@ export function DriverProfile({ profile, onBack, onTeam, onDriver, onClose }: Dr
           {profile.seasons.map((s) =>
             s.kind === 'seatless' ? (
               <tr key={s.year}>
-                <td>{s.year}</td>
+                <td>{yearLink(s.year)}</td>
                 <td className={table.number}>{s.age}</td>
                 <td colSpan={13} className={table.empty}>
                   No team
@@ -160,7 +174,7 @@ export function DriverProfile({ profile, onBack, onTeam, onDriver, onClose }: Dr
               </tr>
             ) : (
               <tr key={s.year}>
-                <td>{s.year}</td>
+                <td>{yearLink(s.year)}</td>
                 <td className={table.number}>{s.age}</td>
                 <td className={table.nowrap}>
                   <TeamLink teamId={s.teamId} name={s.teamName} onTeam={onTeam} />
