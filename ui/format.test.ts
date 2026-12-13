@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  carPerformance,
   championMark,
   championTitle,
   debutLine,
@@ -14,6 +15,10 @@ import {
 } from './format';
 
 describe('format', () => {
+  it('writes a car rating with its rank', () => {
+    expect(carPerformance(91.14, 2)).toBe('91.1 (#2)');
+  });
+
   it('writes shares as percentages', () => {
     expect(percent(0.885)).toBe('89%');
     expect(percent(0.885, 1)).toBe('88.5%');

@@ -17,6 +17,11 @@ export function rating(value: number): string {
   return value.toFixed(1);
 }
 
+/** A car rating with where it ranked that season: "91.1 (#2)". */
+export function carPerformance(carRating: number, rank: number): string {
+  return `${rating(carRating)} (#${rank})`;
+}
+
 /** One decimal, or NO_VALUE for null: "5.3". */
 export function decimal(value: number | null): string {
   return value === null ? NO_VALUE : value.toFixed(1);

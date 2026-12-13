@@ -33,6 +33,10 @@ export interface ProfileSeasonRow {
   readonly age: number;
   readonly teamId: string;
   readonly teamName: string;
+  /** The car's rating that season. */
+  readonly carRating: number;
+  /** Where the car ranked on rating among that season's cars: 1 for the fastest. */
+  readonly carRank: number;
   /** Debug: the driver's race and qualifying pace that season. */
   readonly racePace: number;
   readonly qualifyingPace: number;
@@ -117,12 +121,21 @@ export function driverProfileView(career: Career, driverId: string): DriverProfi
       .map((id): DriverRef => ({ driverId: id, name: names.driver(id) }));
   };
 
+  const carIn = (year: number, teamId: string) => {
+    const cars = seasonsByYear.get(year)?.ratings.cars ?? {};
+    const carRating = cars[teamId]?.carRating ?? 0;
+    /* Tied cars share a rank, as in "joint second". */
+    const faster = Object.values(cars).filter((car) => car.carRating > carRating).length;
+    return { carRating, carRank: faster + 1 };
+  };
+
   const raced = (line: DriverSeason): ProfileSeasonRow => ({
     kind: 'raced',
     year: line.year,
     age: ageIn(driver, line.year),
     teamId: line.teamId,
     teamName: names.team(line.teamId),
+    ...carIn(line.year, line.teamId),
     racePace: line.racePace,
     qualifyingPace: line.qualifyingPace,
     position: line.position,

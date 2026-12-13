@@ -3,7 +3,7 @@ import { FactsTable } from '../components/FactsTable';
 import { Screen } from '../components/Screen';
 import { TeamLink } from '../components/TeamLink';
 import table from '../components/Table.module.css';
-import { championTitle, debutLine, NO_VALUE, position, rating } from '../format';
+import { carPerformance, championTitle, debutLine, NO_VALUE, position, rating } from '../format';
 import type { DriverProfileView } from '../statsView';
 
 interface DriverProfileProps {
@@ -102,6 +102,13 @@ export function DriverProfile({ profile, onBack, onTeam, onDriver, onClose }: Dr
               Age
             </th>
             <th scope="col">Team</th>
+            <th
+              scope="col"
+              className={table.number}
+              title="Car rating that season, and its rank among that season's cars"
+            >
+              Car
+            </th>
             <th scope="col">Teammate</th>
             <th
               scope="col"
@@ -147,7 +154,7 @@ export function DriverProfile({ profile, onBack, onTeam, onDriver, onClose }: Dr
               <tr key={s.year}>
                 <td>{s.year}</td>
                 <td className={table.number}>{s.age}</td>
-                <td colSpan={12} className={table.empty}>
+                <td colSpan={13} className={table.empty}>
                   No team
                 </td>
               </tr>
@@ -158,6 +165,7 @@ export function DriverProfile({ profile, onBack, onTeam, onDriver, onClose }: Dr
                 <td>
                   <TeamLink teamId={s.teamId} name={s.teamName} onTeam={onTeam} />
                 </td>
+                <td className={table.number}>{carPerformance(s.carRating, s.carRank)}</td>
                 <td>
                   <DriverListLink drivers={s.teammates} onDriver={onDriver} />
                 </td>
