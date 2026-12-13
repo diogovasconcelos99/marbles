@@ -24,6 +24,13 @@
   text-align: right;
 }
 
+/* A wide table with many columns: tighter cells, so it fits without breaking its values. */
+.table.dense th,
+.table.dense td {
+  padding-left: 0.4rem;
+  padding-right: 0.4rem;
+}
+
 /*
  * A placeholder cell spanning the rest of its row, such as "None yet" in an empty table or "No
  * team" for a season without a seat. It can be a row's last cell, so it would otherwise be
@@ -80,6 +87,11 @@
 
 .table .number {
   font-variant-numeric: tabular-nums;
+}
+
+/* Text that must stay on one line, such as a driver's name in a list of names. */
+.nowrap {
+  white-space: nowrap;
 }
 
 /* A value with its rank after it, such as a car rating: one line, the values aligned. */

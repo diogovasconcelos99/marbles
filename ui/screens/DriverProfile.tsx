@@ -93,7 +93,7 @@ export function DriverProfile({ profile, onBack, onTeam, onDriver, onClose }: Dr
         </tbody>
       </table>
 
-      <table className={table.table}>
+      <table className={`${table.table} ${table.dense}`}>
         <caption>Season by season</caption>
         <thead>
           <tr>
@@ -162,7 +162,7 @@ export function DriverProfile({ profile, onBack, onTeam, onDriver, onClose }: Dr
               <tr key={s.year}>
                 <td>{s.year}</td>
                 <td className={table.number}>{s.age}</td>
-                <td>
+                <td className={table.nowrap}>
                   <TeamLink teamId={s.teamId} name={s.teamName} onTeam={onTeam} />
                 </td>
                 <td className={`${table.debug} ${table.ranked}`}>
@@ -171,8 +171,8 @@ export function DriverProfile({ profile, onBack, onTeam, onDriver, onClose }: Dr
                 <td>
                   <DriverListLink drivers={s.teammates} onDriver={onDriver} />
                 </td>
-                <td className={table.number}>{s.qualifyingHeadToHead}</td>
-                <td className={table.number}>{s.raceHeadToHead}</td>
+                <td className={`${table.number} ${table.nowrap}`}>{s.qualifyingHeadToHead}</td>
+                <td className={`${table.number} ${table.nowrap}`}>{s.raceHeadToHead}</td>
                 <td className={table.number}>{position(s.position, s.complete)}</td>
                 <td className={table.number}>{s.poles}</td>
                 <td className={table.number}>{s.wins}</td>
