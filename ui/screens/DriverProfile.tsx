@@ -104,8 +104,8 @@ export function DriverProfile({ profile, onBack, onTeam, onDriver, onClose }: Dr
             <th scope="col">Team</th>
             <th
               scope="col"
-              className={table.number}
-              title="Car rating that season, and its rank among that season's cars"
+              className={table.debug}
+              title="Debug: car rating that season, and its rank among that season's cars"
             >
               Car
             </th>
@@ -128,6 +128,9 @@ export function DriverProfile({ profile, onBack, onTeam, onDriver, onClose }: Dr
               Pos
             </th>
             <th scope="col" className={table.number}>
+              Poles
+            </th>
+            <th scope="col" className={table.number}>
               Wins
             </th>
             <th scope="col" className={table.number}>
@@ -135,9 +138,6 @@ export function DriverProfile({ profile, onBack, onTeam, onDriver, onClose }: Dr
             </th>
             <th scope="col" className={table.number}>
               DNF
-            </th>
-            <th scope="col" className={table.number}>
-              Poles
             </th>
             <th scope="col" className={table.debug} title="Debug: race pace that season">
               Race
@@ -165,17 +165,17 @@ export function DriverProfile({ profile, onBack, onTeam, onDriver, onClose }: Dr
                 <td>
                   <TeamLink teamId={s.teamId} name={s.teamName} onTeam={onTeam} />
                 </td>
-                <td className={table.number}>{carPerformance(s.carRating, s.carRank)}</td>
+                <td className={table.debug}>{carPerformance(s.carRating, s.carRank)}</td>
                 <td>
                   <DriverListLink drivers={s.teammates} onDriver={onDriver} />
                 </td>
                 <td className={table.number}>{s.qualifyingHeadToHead}</td>
                 <td className={table.number}>{s.raceHeadToHead}</td>
                 <td className={table.number}>{position(s.position, s.complete)}</td>
+                <td className={table.number}>{s.poles}</td>
                 <td className={table.number}>{s.wins}</td>
                 <td className={table.number}>{s.podiums}</td>
                 <td className={table.number}>{s.dnfs}</td>
-                <td className={table.number}>{s.poles}</td>
                 <td className={table.debug}>{rating(s.racePace)}</td>
                 <td className={table.debug}>{rating(s.qualifyingPace)}</td>
                 <td>{s.points}</td>

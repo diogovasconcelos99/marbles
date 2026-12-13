@@ -6,6 +6,7 @@ import {
   debutLine,
   decimal,
   NO_VALUE,
+  ordinal,
   percent,
   placesChange,
   position,
@@ -16,7 +17,24 @@ import {
 
 describe('format', () => {
   it('writes a car rating with its rank', () => {
-    expect(carPerformance(91.14, 2)).toBe('91.1 (#2)');
+    expect(carPerformance(91.14, 2)).toBe('91.1 (2nd)');
+  });
+
+  it('writes ranks as ordinals, with the teens ending in "th"', () => {
+    expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 101, 111].map(ordinal)).toEqual([
+      '1st',
+      '2nd',
+      '3rd',
+      '4th',
+      '11th',
+      '12th',
+      '13th',
+      '21st',
+      '22nd',
+      '23rd',
+      '101st',
+      '111th',
+    ]);
   });
 
   it('writes shares as percentages', () => {
