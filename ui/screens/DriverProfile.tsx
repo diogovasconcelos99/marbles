@@ -171,8 +171,12 @@ export function DriverProfile({
                 <td colSpan={10} className={table.empty}>
                   No team
                 </td>
-                <td className={table.debug}>{rating(s.racePace)}</td>
-                <td className={table.debug}>{rating(s.qualifyingPace)}</td>
+                <td className={table.debug}>
+                  {s.racePace === null ? NO_VALUE : rating(s.racePace)}
+                </td>
+                <td className={table.debug}>
+                  {s.qualifyingPace === null ? NO_VALUE : rating(s.qualifyingPace)}
+                </td>
                 <td />
               </tr>
             ) : (

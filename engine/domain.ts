@@ -162,7 +162,7 @@ export const seasonSchema = z
         /**
          * The paces of the active drivers without a seat that season, prospects included: free
          * agents race nothing, so this is only a record of their level. Missing in seasons
-         * started before it was recorded, where `pacesIn` works them out from ageing.
+         * started before it was recorded.
          */
         freeAgents: z
           .record(id, z.strictObject({ race: rating, qualifying: rating }).readonly())

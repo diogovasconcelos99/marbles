@@ -8,7 +8,6 @@ import {
   isProspect,
   isRookieIn,
   noDriverStats,
-  pacesIn,
   teamOfDriver,
   type Career,
   type Driver,
@@ -63,9 +62,9 @@ export interface ProfileSeatlessRow {
   readonly year: number;
   /** The driver's age that season. */
   readonly age: number;
-  /** Debug: the driver's race and qualifying pace that season, worked out from their ageing. */
-  readonly racePace: number;
-  readonly qualifyingPace: number;
+  /** Debug: the driver's race and qualifying pace that season. Null if the season has no record. */
+  readonly racePace: number | null;
+  readonly qualifyingPace: number | null;
 }
 
 export interface DriverProfileView {
@@ -117,8 +116,7 @@ export function driverProfileView(career: Career, driverId: string): DriverProfi
   const stats = allStats.drivers.get(driverId) ?? noDriverStats(driverId);
   const freeAgentPace = (pace: number) => (isActive(driver) ? pace : null);
   const names = namesOf(career);
-  const seasons = careerSeasons(career);
-  const seasonsByYear = new Map(seasons.map((season) => [season.year, season]));
+  const seasonsByYear = new Map(careerSeasons(career).map((season) => [season.year, season]));
   const teammatesIn = (year: number, teamId: string) => {
     const season = seasonsByYear.get(year);
     return (season ? driversOfTeam(season, teamId) : [])
@@ -135,13 +133,13 @@ export function driverProfileView(career: Career, driverId: string): DriverProfi
   };
 
   const seatless = (year: number): ProfileSeatlessRow => {
-    const paces = pacesIn(career.world.balance.ageing, driver, seasons, year);
+    const pace = seasonsByYear.get(year)?.ratings.freeAgents?.[driverId];
     return {
       kind: 'seatless',
       year,
       age: ageIn(driver, year),
-      racePace: paces.race,
-      qualifyingPace: paces.qualifying,
+      racePace: pace?.race ?? null,
+      qualifyingPace: pace?.qualifying ?? null,
     };
   };
 

@@ -5,7 +5,7 @@
  * changes of a fraction of a point add up. The shape of the curve lives under `ageing` in the
  * balance data.
  */
-import { clampRating, isActive, MAX_RATING, overallPace, type Driver, type Season } from './domain';
+import { clampRating, isActive, MAX_RATING, overallPace, type Driver } from './domain';
 import { closeGap, squaredRamp } from './math';
 import type { Balance, World } from './world';
 
@@ -86,74 +86,4 @@ export function projectedOverallPace(
     qualifyingPace = agedSkill(ageing, qualifyingPace, age);
   }
   return overallPace({ racePace, qualifyingPace });
-}
-
-/**
- * The skill a driver had before the winter that ages them for a season raced at `age`: the
- * inverse of `agedSkill`. Exact while the skill stayed inside the rating range, as it does in play.
- */
-export function unagedSkill(ageing: Balance['ageing'], skill: number, age: number): number {
-  const change = skillChangeForAge(ageing, age);
-  if (change <= 0) return clampRating(skill - change);
-  const share = change / ageing.growthReferenceGap;
-  return clampRating((skill - share * MAX_RATING) / (1 - share));
-}
-
-/** A driver's race and qualifying pace for one season. */
-export interface SeasonPaces {
-  readonly race: number;
-  readonly qualifying: number;
-}
-
-/**
- * The paces a driver had in `year`, raced or not. A season that recorded them, raced or as a free
- * agent, gives them directly. Older seasons recorded only the drivers on the grid; for those,
- * since paces change only through ageing, which has no randomness, they follow from a season
- * whose paces are known: aged forward from the closest earlier one, or, with none before (a
- * prospect yet to debut), unaged back from the closest later one. Known paces are the recorded
- * ones, and an active driver's current ones for the last of `seasons`.
- */
-export function pacesIn(
-  ageing: Balance['ageing'],
-  driver: Pick<Driver, 'id' | 'birthYear' | 'racePace' | 'qualifyingPace' | 'retiredAfter'>,
-  seasons: readonly Season[],
-  year: number,
-): SeasonPaces {
-  const known: { year: number; paces: SeasonPaces }[] = seasons.flatMap((season) => {
-    const race = season.ratings.race[driver.id];
-    const qualifying = season.ratings.qualifying[driver.id];
-    if (race !== undefined && qualifying !== undefined) {
-      return [{ year: season.year, paces: { race, qualifying } }];
-    }
-    const asFreeAgent = season.ratings.freeAgents?.[driver.id];
-    return asFreeAgent ? [{ year: season.year, paces: asFreeAgent }] : [];
-  });
-  const lastSeason = seasons.at(-1);
-  if (lastSeason && isActive(driver) && !known.some((k) => k.year === lastSeason.year)) {
-    known.push({
-      year: lastSeason.year,
-      paces: { race: driver.racePace, qualifying: driver.qualifyingPace },
-    });
-  }
-
-  const earlier = known.filter((k) => k.year <= year).at(-1);
-  if (earlier) {
-    let { race, qualifying } = earlier.paces;
-    for (let next = earlier.year + 1; next <= year; next++) {
-      const age = ageIn(driver, next);
-      race = agedSkill(ageing, race, age);
-      qualifying = agedSkill(ageing, qualifying, age);
-    }
-    return { race, qualifying };
-  }
-
-  const later = known.find((k) => k.year > year);
-  if (!later) return { race: driver.racePace, qualifying: driver.qualifyingPace };
-  let { race, qualifying } = later.paces;
-  for (let season = later.year; season > year; season--) {
-    const age = ageIn(driver, season);
-    race = unagedSkill(ageing, race, age);
-    qualifying = unagedSkill(ageing, qualifying, age);
-  }
-  return { race, qualifying };
 }

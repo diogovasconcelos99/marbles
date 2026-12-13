@@ -9,7 +9,6 @@ import {
   isProspect,
   isRookieIn,
   noDriverStats,
-  pacesIn,
   teamOfDriver,
 } from '../engine';
 import { namesOf } from './names';
@@ -48,11 +47,6 @@ beforeEach(() => {
   vi.mocked(isActive).mockReturnValue(true);
   vi.mocked(isProspect).mockReturnValue(false);
   vi.mocked(noDriverStats).mockImplementation((id) => fakeDriverStats(id));
-  /* Obviously fake paces, so tests show the view takes them from the engine. */
-  vi.mocked(pacesIn).mockImplementation((_ageing, _driver, _seasons, year) => ({
-    race: year - 1950,
-    qualifying: year - 1940,
-  }));
 });
 
 describe('statsOf', () => {
@@ -329,20 +323,23 @@ describe('driverProfileView', () => {
 
     it('lists every career season without a seat, from the first to the current one', () => {
       expect(driverProfileView(offGrid, 'dan')?.seasons).toEqual([
-        { kind: 'seatless', year: 2026, age: 26, racePace: 76, qualifyingPace: 86 },
-        { kind: 'seatless', year: 2027, age: 27, racePace: 77, qualifyingPace: 87 },
+        { kind: 'seatless', year: 2026, age: 26, racePace: null, qualifyingPace: null },
+        { kind: 'seatless', year: 2027, age: 27, racePace: null, qualifyingPace: null },
       ]);
     });
 
-    it('asks the engine for the paces of each season without a seat', () => {
-      driverProfileView(offGrid, 'dan');
+    it('gives each season without a seat the paces that season recorded, if it has any', () => {
+      const recorded = {
+        ...pastSeason,
+        ratings: { ...pastSeason.ratings, freeAgents: { dan: { race: 79.4, qualifying: 81.2 } } },
+      };
+      /* The current season stands for an old save's season, started before paces were recorded. */
+      vi.mocked(careerSeasons).mockReturnValue([recorded, currentSeason]);
 
-      expect(pacesIn).toHaveBeenCalledWith(
-        offGrid.world.balance.ageing,
-        expect.objectContaining({ id: 'dan' }),
-        [pastSeason, currentSeason],
-        2026,
-      );
+      expect(driverProfileView(offGrid, 'dan')?.seasons).toEqual([
+        { kind: 'seatless', year: 2026, age: 26, racePace: 79.4, qualifyingPace: 81.2 },
+        { kind: 'seatless', year: 2027, age: 27, racePace: null, qualifyingPace: null },
+      ]);
     });
 
     it('starts a generated driver at the season they joined the pool for', () => {
@@ -357,7 +354,7 @@ describe('driverProfileView', () => {
       });
 
       expect(driverProfileView(generated, 'dan')?.seasons).toEqual([
-        { kind: 'seatless', year: 2027, age: 27, racePace: 77, qualifyingPace: 87 },
+        { kind: 'seatless', year: 2027, age: 27, racePace: null, qualifyingPace: null },
       ]);
     });
 

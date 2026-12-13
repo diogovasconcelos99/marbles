@@ -14,7 +14,6 @@ import {
   startNextSeason,
   type GameState,
 } from './gameState';
-import { pacesIn } from './ageing';
 import { isActive, type Driver, type Seat } from './domain';
 import { nextFloat } from './rng';
 import { isSeasonComplete } from './season';
@@ -384,48 +383,24 @@ describe('simulateSeasons', () => {
   });
 });
 
-describe('paces in past seasons', () => {
-  it("gives every active driver's paces in every season, raced or not, recorded or not", () => {
-    /* Each season's paces as the world held them, to compare against. */
+describe('free agent paces', () => {
+  it('records, every season, the paces each active driver without a seat had that season', () => {
     let state = advanceToSeasonEnd(start(11));
-    const actual = new Map<string, { race: number; qualifying: number }>();
-    const careerOf = (current: GameState) => {
-      if (!current.career) throw new Error('No career');
-      return current.career;
-    };
-    const snapshot = (current: GameState) => {
-      const { world, season } = careerOf(current);
-      for (const d of world.drivers.filter(isActive)) {
-        actual.set(`${d.id}@${season.year}`, { race: d.racePace, qualifying: d.qualifyingPace });
-      }
-    };
-    snapshot(state);
+    let checked = 0;
     for (let i = 0; i < 15; i++) {
       state = advanceToSeasonEnd(startNextSeason(state));
-      snapshot(state);
-    }
+      if (!state.career) throw new Error('No career');
+      const { world, season } = state.career;
+      const seated = new Set(season.entries.map((entry) => entry.driverId));
 
-    const career = careerOf(state);
-    const seasons = careerSeasons(career);
-    let checked = 0;
-    for (const [key, pace] of actual) {
-      const [id, yearText] = key.split('@') as [string, string];
-      const driver = career.world.drivers.find((d) => d.id === id);
-      if (!driver) continue; /* a prospect removed unsigned */
-      const year = Number(yearText);
-      const paces = pacesIn(career.world.balance.ageing, driver, seasons, year);
-      /* The same again as an older save would hold it, with only the drivers on the grid. */
-      const unrecorded = seasons.map((season) => ({
-        ...season,
-        ratings: { ...season.ratings, freeAgents: undefined },
-      }));
-      const worked = pacesIn(career.world.balance.ageing, driver, unrecorded, year);
-      expect(worked.race).toBeCloseTo(pace.race, 9);
-      expect(worked.qualifying).toBeCloseTo(pace.qualifying, 9);
-      expect(paces.race).toBeCloseTo(pace.race, 9);
-      expect(paces.qualifying).toBeCloseTo(pace.qualifying, 9);
-      checked++;
+      for (const driver of world.drivers.filter((d) => isActive(d) && !seated.has(d.id))) {
+        expect(season.ratings.freeAgents?.[driver.id]).toEqual({
+          race: driver.racePace,
+          qualifying: driver.qualifyingPace,
+        });
+        checked++;
+      }
     }
-    expect(checked).toBeGreaterThan(300);
+    expect(checked).toBeGreaterThan(20);
   });
 });

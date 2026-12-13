@@ -192,13 +192,14 @@ describe('DriverProfile', () => {
     expect(screen.getByText(/Generated in 2027, debut in 2028\./)).toBeTruthy();
   });
 
-  it('shows a season without a seat as "No team", with its debug paces', () => {
+  it('shows a season without a seat as "No team", with the debug paces when recorded', () => {
     render(
       <DriverProfile
         profile={{
           ...profile,
           seasons: [
-            { kind: 'seatless', year: 2028, age: 26, racePace: 79.44, qualifyingPace: 81.2 },
+            { kind: 'seatless', year: 2029, age: 27, racePace: null, qualifyingPace: null },
+            { kind: 'seatless', year: 2028, age: 26, racePace: 79.4, qualifyingPace: 81.2 },
             ...profile.seasons,
           ],
         }}
@@ -211,8 +212,9 @@ describe('DriverProfile', () => {
     );
 
     const rows = tableRows('Season by season').slice(1);
-    expect(rows[0]).toEqual(['2028', '26', 'No team', '79.4', '81.2', '']);
-    expect(rows).toHaveLength(3);
+    expect(rows[0]).toEqual(['2029', '27', 'No team', '-', '-', '']);
+    expect(rows[1]).toEqual(['2028', '26', 'No team', '79.4', '81.2', '']);
+    expect(rows).toHaveLength(4);
   });
 
   it('says when the driver is a prospect who has never raced', () => {
@@ -372,7 +374,7 @@ describe('DriverProfile', () => {
         profile={{
           ...profile,
           seasons: [
-            { kind: 'seatless', year: 2028, age: 26, racePace: 79, qualifyingPace: 80 },
+            { kind: 'seatless', year: 2028, age: 26, racePace: null, qualifyingPace: null },
             ...profile.seasons,
           ],
         }}
