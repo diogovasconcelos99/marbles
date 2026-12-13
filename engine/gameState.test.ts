@@ -14,7 +14,7 @@ import {
   startNextSeason,
   type GameState,
 } from './gameState';
-import type { Driver, Seat } from './domain';
+import { isActive, type Driver, type Seat } from './domain';
 import { nextFloat } from './rng';
 import { isSeasonComplete } from './season';
 import { loadSeedWorld } from './seed';
@@ -380,5 +380,27 @@ describe('simulateSeasons', () => {
   it('refuses a bad count or no career', () => {
     expect(() => simulateSeasons(start(2), 0)).toThrow(RangeError);
     expect(() => simulateSeasons(createGameState(1), 1)).toThrow(RangeError);
+  });
+});
+
+describe('free agent paces', () => {
+  it('records, every season, the paces each active driver without a seat had that season', () => {
+    let state = advanceToSeasonEnd(start(11));
+    let checked = 0;
+    for (let i = 0; i < 15; i++) {
+      state = advanceToSeasonEnd(startNextSeason(state));
+      if (!state.career) throw new Error('No career');
+      const { world, season } = state.career;
+      const seated = new Set(season.entries.map((entry) => entry.driverId));
+
+      for (const driver of world.drivers.filter((d) => isActive(d) && !seated.has(d.id))) {
+        expect(season.ratings.freeAgents?.[driver.id]).toEqual({
+          race: driver.racePace,
+          qualifying: driver.qualifyingPace,
+        });
+        checked++;
+      }
+    }
+    expect(checked).toBeGreaterThan(20);
   });
 });
