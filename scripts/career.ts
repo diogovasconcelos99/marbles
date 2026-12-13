@@ -4,6 +4,7 @@
  * pace come first; car ratings and champions are there for context.
  */
 import {
+  advanceToSeasonEnd,
   ageIn,
   average,
   careerSeasons,
@@ -12,10 +13,12 @@ import {
   createGameState,
   isRegulationYear,
   overallPace,
+  runOffSeason,
   SEED_YEAR,
-  simulateSeasons,
   standardDeviation,
   startCareer,
+  teamOfDriver,
+  type OffSeason,
   type World,
 } from '../engine';
 
@@ -61,16 +64,32 @@ export interface CareerSeasonSummary {
   /** The team the drivers' champion drove for. */
   readonly driverChampionTeamId: string;
   readonly constructorChampionId: string;
-  /** Drivers who retired after this season. */
+  /** Drivers who retired in the winter after this season by choice (the age roll). */
   readonly retirements: number;
+  /** Drivers who retired in the winter after this season after too many winters without a seat. */
+  readonly seatlessRetirements: number;
   /** Drivers who made their debut this season. None in the first season. */
   readonly rookies: number;
+  /** Drivers racing for a different team than in the last season they raced, returns included. */
+  readonly teamChanges: number;
+  /** Drivers back on the grid after sitting at least one season out. */
+  readonly returns: number;
+  /** Drivers who raced the season before and are still active but have no seat this season. */
+  readonly dropped: number;
+  /** Active drivers without a seat this season, prospects included. */
+  readonly freeAgents: number;
 }
 
 /** A driver who retired during the career, as they raced their last season. */
 export interface CareerRetirement {
   readonly driverId: string;
   readonly lastSeason: number;
+  /** The season the winter they retired in leads into. */
+  readonly offSeasonBefore: number;
+  /** True when they retired for going too many winters without a seat, not by choice. */
+  readonly withoutSeat: boolean;
+  /** Seasons sat out between their last season and the retirement. */
+  readonly seasonsOut: number;
   readonly age: number;
   readonly racePace: number;
   /** Their overall pace (race and qualifying averaged) minus the grid's average that season. */
@@ -89,6 +108,38 @@ export interface CareerRookie {
   /** The best race pace they raced with during the career, and their age then. */
   readonly peakRacePace: number;
   readonly peakAge: number;
+}
+
+/** One contract signed during the career, renewals included. The player's renewals are left out. */
+export interface CareerSigning {
+  /** The first season of the contract. */
+  readonly year: number;
+  readonly driverId: string;
+  readonly teamId: string;
+  readonly years: number;
+  /** Age in the first season of the contract. */
+  readonly age: number;
+  /** Overall pace on signing, after the winter's ageing. */
+  readonly overallPace: number;
+  /**
+   * renewal: stays at the team they raced for the season before. move: from another team.
+   * return: back after sitting at least one season out. rookie: debuts.
+   */
+  readonly kind: 'renewal' | 'move' | 'return' | 'rookie';
+  /** The team they last raced for, if any. */
+  readonly fromTeamId: string | undefined;
+  /**
+   * For a move: the new team's car rating minus the old team's, both as raced in the first
+   * season of the contract. Undefined for other kinds.
+   */
+  readonly carRatingGain: number | undefined;
+}
+
+/** Drivers who raced the season before a winter and are still active, but have no seat after it. */
+export interface CareerSeatLoss {
+  readonly year: number;
+  readonly driverId: string;
+  readonly fromTeamId: string;
 }
 
 export interface TitleCount {
@@ -113,6 +164,15 @@ export interface CareerSummary {
   readonly retirements: readonly CareerRetirement[];
   /** Oldest first, then in entry order. */
   readonly rookies: readonly CareerRookie[];
+  /** Oldest first, then in signing order. */
+  readonly signings: readonly CareerSigning[];
+  /** Oldest first, then in entry order of the season before. */
+  readonly seatLosses: readonly CareerSeatLoss[];
+  /**
+   * The length of the contract every AI seat was raced on, one value per seat per season. Seats
+   * still on a contract from the seed data are left out.
+   */
+  readonly seatContractYears: readonly number[];
 }
 
 /** Most first, then by id so the order never depends on the input order. */
@@ -132,8 +192,17 @@ export function summariseCareer(world: World, seasonCount: number, seed: number)
   const playerDriverId = world.entries[0]?.driverId;
   if (playerDriverId === undefined) throw new RangeError('The world has no entries');
 
-  const started = startCareer(world, createGameState(seed), playerDriverId, SEED_YEAR);
-  const { career } = simulateSeasons(started, seasonCount);
+  /* The same calls as simulateSeasons, keeping every winter's report. */
+  let state = advanceToSeasonEnd(
+    startCareer(world, createGameState(seed), playerDriverId, SEED_YEAR),
+  );
+  const offSeasons = new Map<number, OffSeason>();
+  for (let played = 1; played < seasonCount; played++) {
+    const next = runOffSeason(state);
+    offSeasons.set(next.offSeason.year, next.offSeason);
+    state = advanceToSeasonEnd(next.state);
+  }
+  const { career } = state;
   if (!career) throw new RangeError('The career was lost while simulating');
 
   const seasons = careerSeasons(career);
@@ -154,10 +223,18 @@ export function summariseCareer(world: World, seasonCount: number, seed: number)
     histories.set(id, history);
   };
 
-  const firstYear = seasons[0]?.year ?? SEED_YEAR;
   const driverOf = (driverId: string) => career.world.drivers.find((d) => d.id === driverId);
-  const retiredAfter = (driverId: string) => driverOf(driverId)?.retiredAfter;
-  const debutOf = (driverId: string) => driverOf(driverId)?.debutYear;
+  const seasonOf = (year: number) => seasons.find((season) => season.year === year);
+  /* The team each driver last raced for before `year`, and whether that was the season before. */
+  const lastTeamBefore = (driverId: string, year: number) => {
+    for (let index = seasons.length - 1; index >= 0; index--) {
+      const season = seasons[index];
+      if (!season || season.year >= year) continue;
+      const teamId = teamOfDriver(season, driverId);
+      if (teamId !== undefined) return { teamId, seasonBefore: season.year === year - 1 };
+    }
+    return undefined;
+  };
 
   const seasonSummaries = seasons.map((season): CareerSeasonSummary => {
     const champion = championByYear.get(season.year);
@@ -202,12 +279,21 @@ export function summariseCareer(world: World, seasonCount: number, seed: number)
       driverChampionId: champion.driverId,
       driverChampionTeamId: champion.driverTeamId,
       constructorChampionId: champion.constructorId,
-      retirements: season.entries.filter(({ driverId }) => retiredAfter(driverId) === season.year)
-        .length,
-      rookies:
-        season.year === firstYear
-          ? 0
-          : season.entries.filter(({ driverId }) => debutOf(driverId) === season.year).length,
+      retirements: offSeasons.get(season.year + 1)?.retiredDriverIds.length ?? 0,
+      seatlessRetirements: offSeasons.get(season.year + 1)?.seatlessRetiredDriverIds.length ?? 0,
+      rookies: offSeasons.get(season.year)?.rookieIds.length ?? 0,
+      teamChanges: season.entries.filter(({ driverId, teamId }) => {
+        const last = lastTeamBefore(driverId, season.year);
+        return last !== undefined && last.teamId !== teamId;
+      }).length,
+      returns: season.entries.filter(({ driverId }) => {
+        const last = lastTeamBefore(driverId, season.year);
+        return last !== undefined && !last.seasonBefore;
+      }).length,
+      dropped: (offSeasons.get(season.year)?.freeAgentIds ?? []).filter(
+        (driverId) => lastTeamBefore(driverId, season.year)?.seasonBefore,
+      ).length,
+      freeAgents: offSeasons.get(season.year)?.freeAgentIds.length ?? 0,
     };
   });
 
@@ -240,27 +326,82 @@ export function summariseCareer(world: World, seasonCount: number, seed: number)
   }
   const driverTitles = [...titlesById].map(([id, titles]) => ({ id, titles }));
 
-  const retirements = seasons.flatMap((season) => {
-    const overallOf = (driverId: string) =>
-      overallPace({
-        racePace: season.ratings.race[driverId] ?? 0,
-        qualifyingPace: season.ratings.qualifying[driverId] ?? 0,
-      });
-    const gridAverage = average(season.entries.map(({ driverId }) => overallOf(driverId)));
-    return season.entries.flatMap(({ driverId }): CareerRetirement[] => {
-      const driver = driverOf(driverId);
-      if (!driver || driver.retiredAfter !== season.year) return [];
-      const racePace = season.ratings.race[driverId] ?? 0;
+  const retirements = [...offSeasons.values()].flatMap((offSeason) => {
+    const retiree =
+      (withoutSeat: boolean) =>
+      (driverId: string): CareerRetirement[] => {
+        const driver = driverOf(driverId);
+        const lastSeason = driver?.retiredAfter;
+        const season = lastSeason === undefined ? undefined : seasonOf(lastSeason);
+        if (!driver || lastSeason === undefined || !season) return [];
+        const overallOf = (id: string) =>
+          overallPace({
+            racePace: season.ratings.race[id] ?? 0,
+            qualifyingPace: season.ratings.qualifying[id] ?? 0,
+          });
+        const gridAverage = average(season.entries.map((entry) => overallOf(entry.driverId)));
+        return [
+          {
+            driverId,
+            lastSeason,
+            offSeasonBefore: offSeason.year,
+            withoutSeat,
+            seasonsOut: offSeason.year - 1 - lastSeason,
+            age: ageIn(driver, lastSeason),
+            racePace: season.ratings.race[driverId] ?? 0,
+            overallPaceAboveAverage: overallOf(driverId) - gridAverage,
+          },
+        ];
+      };
+    return [
+      ...offSeason.retiredDriverIds.flatMap(retiree(false)),
+      ...offSeason.seatlessRetiredDriverIds.flatMap(retiree(true)),
+    ];
+  });
+
+  const signings = [...offSeasons.values()].flatMap((offSeason) => {
+    const season = seasonOf(offSeason.year);
+    const rookieIds = new Set(offSeason.rookieIds);
+    return offSeason.signings.flatMap((seat): CareerSigning[] => {
+      const driver = driverOf(seat.driverId);
+      if (!driver || seat.driverId === playerDriverId) return [];
+      const last = lastTeamBefore(seat.driverId, offSeason.year);
+      const kind = rookieIds.has(seat.driverId)
+        ? 'rookie'
+        : !last?.seasonBefore
+          ? 'return'
+          : last.teamId === seat.teamId
+            ? 'renewal'
+            : 'move';
       return [
         {
-          driverId,
-          lastSeason: season.year,
-          age: ageIn(driver, season.year),
-          racePace,
-          overallPaceAboveAverage: overallOf(driverId) - gridAverage,
+          year: offSeason.year,
+          driverId: seat.driverId,
+          teamId: seat.teamId,
+          years: seat.contractUntil - offSeason.year + 1,
+          age: ageIn(driver, offSeason.year),
+          overallPace: overallPace({
+            racePace: season?.ratings.race[seat.driverId] ?? 0,
+            qualifyingPace: season?.ratings.qualifying[seat.driverId] ?? 0,
+          }),
+          kind,
+          fromTeamId: last?.teamId,
+          carRatingGain:
+            kind === 'move' && last
+              ? (season?.ratings.cars[seat.teamId]?.carRating ?? 0) -
+                (season?.ratings.cars[last.teamId]?.carRating ?? 0)
+              : undefined,
         },
       ];
     });
+  });
+
+  const seatLosses = [...offSeasons.values()].flatMap((offSeason) => {
+    const before = seasonOf(offSeason.year - 1);
+    const freeAgents = new Set(offSeason.freeAgentIds);
+    return (before?.entries ?? []).flatMap(({ driverId, teamId }): CareerSeatLoss[] =>
+      freeAgents.has(driverId) ? [{ year: offSeason.year, driverId, fromTeamId: teamId }] : [],
+    );
   });
 
   const rookies = seasons.slice(1).flatMap((season) =>
@@ -286,10 +427,22 @@ export function summariseCareer(world: World, seasonCount: number, seed: number)
     }),
   );
 
+  const seatContractYears = seasons.flatMap((season) =>
+    season.entries.flatMap(({ driverId, teamId }) => {
+      const covering = signings.findLast(
+        (x) => x.driverId === driverId && x.teamId === teamId && x.year <= season.year,
+      );
+      return covering && covering.year + covering.years > season.year ? [covering.years] : [];
+    }),
+  );
+
   return {
     world: career.world,
     retirements,
     rookies,
+    signings,
+    seatLosses,
+    seatContractYears,
     driverRacePaces: paceHistories(racePacesByDriver),
     driverQualifyingPaces: paceHistories(qualifyingPacesByDriver),
     carRatings: [...ratingsByTeam].map(([teamId, ratingByYear]) => ({ teamId, ratingByYear })),
@@ -325,7 +478,31 @@ export interface GridYear {
   readonly averageAge: number;
   /** Over the careers. */
   readonly retirements: number;
+  readonly seatlessRetirements: number;
   readonly rookies: number;
+  readonly teamChanges: number;
+  readonly dropped: number;
+  readonly freeAgents: number;
+}
+
+/** Moves whose car rating gain is at least `lowest` and below `highest`. */
+export interface CarRatingGainRange {
+  /** Undefined for the first, open-ended range of moves to worse cars. */
+  readonly lowest: number | undefined;
+  /** Undefined for the last, open-ended range. */
+  readonly highest: number | undefined;
+  readonly moves: number;
+}
+
+/** Contracts signed by drivers of one age range, over every career. */
+export interface ContractAges {
+  readonly youngestAge: number;
+  /** Undefined for the last, open-ended range. */
+  readonly oldestAge: number | undefined;
+  readonly signings: number;
+  readonly averageYears: number;
+  /** Share of these signings at 1 season. */
+  readonly oneYearShare: number;
 }
 
 export interface CareersSummary {
@@ -333,7 +510,22 @@ export interface CareersSummary {
   readonly seasonCount: number;
   /** Retirements by the age of the last season, over every career. */
   readonly retirementsByAge: ReadonlyMap<number, number>;
+  /** The share of `retirementsByAge` who retired for going too long without a seat. */
+  readonly seatlessRetirementsByAge: ReadonlyMap<number, number>;
   readonly averageRetirementAge: number;
+  /** Over the retirements by choice only. */
+  readonly averageChosenRetirementAge: number;
+  /** Signings by contract length in seasons, over every career, the player's left out. */
+  readonly contractsByYears: ReadonlyMap<number, number>;
+  /**
+   * AI seats on the grid by the length of the contract they are raced on, over every season and
+   * career, like a snapshot of the grid's contracts each year. Contracts from the seed data, whose
+   * length is unknown, are left out.
+   */
+  readonly seatsByContractYears: ReadonlyMap<number, number>;
+  readonly contractsByAge: readonly ContractAges[];
+  /** Moves between teams by how much better the new car is, over every career. */
+  readonly movesByCarRatingGain: readonly CarRatingGainRange[];
   /** Rookies by arrival age, over every career. */
   readonly rookiesByAge: ReadonlyMap<number, number>;
   /**
@@ -344,6 +536,18 @@ export interface CareersSummary {
   /** Averages over the careers, for every season. */
   readonly grid: readonly GridYear[];
 }
+
+/** Car rating gains of moves: from the lower bound, included, to the next, excluded. */
+const CAR_RATING_GAIN_BOUNDS: readonly number[] = [0, 0.5, 1, 2, 4];
+
+/** Age ranges for contract lengths, both ends included; the last is open-ended. */
+const CONTRACT_AGE_RANGES: readonly (readonly [number, number | undefined])[] = [
+  [18, 22],
+  [23, 26],
+  [27, 30],
+  [31, 34],
+  [35, undefined],
+];
 
 /** Counts of each value, keyed by value, lowest first. */
 function countsOf(values: readonly number[]): ReadonlyMap<number, number> {
@@ -387,11 +591,45 @@ export function summariseCareers(
   }
 
   const retirements = careers.flatMap((c) => c.retirements);
+  const signings = careers.flatMap((c) => c.signings);
+  const contractsByAge = CONTRACT_AGE_RANGES.map(([youngestAge, oldestAge]): ContractAges => {
+    const inRange = signings.filter(
+      (signing) =>
+        signing.age >= youngestAge && (oldestAge === undefined || signing.age <= oldestAge),
+    );
+    return {
+      youngestAge,
+      oldestAge,
+      signings: inRange.length,
+      averageYears: average(inRange.map((signing) => signing.years)),
+      oneYearShare: inRange.filter((signing) => signing.years === 1).length / inRange.length,
+    };
+  });
   return {
     careerCount: careers.length,
     seasonCount,
     retirementsByAge: countsOf(retirements.map((r) => r.age)),
+    seatlessRetirementsByAge: countsOf(retirements.filter((r) => r.withoutSeat).map((r) => r.age)),
     averageRetirementAge: average(retirements.map((r) => r.age)),
+    averageChosenRetirementAge: average(
+      retirements.filter((r) => !r.withoutSeat).map((r) => r.age),
+    ),
+    contractsByYears: countsOf(signings.map((signing) => signing.years)),
+    seatsByContractYears: countsOf(careers.flatMap((c) => c.seatContractYears)),
+    contractsByAge,
+    movesByCarRatingGain: [undefined, ...CAR_RATING_GAIN_BOUNDS].map((lowest, index) => {
+      const highest = CAR_RATING_GAIN_BOUNDS[index];
+      return {
+        lowest,
+        highest,
+        moves: signings.filter(
+          ({ carRatingGain: gain }) =>
+            gain !== undefined &&
+            (lowest === undefined || gain >= lowest) &&
+            (highest === undefined || gain < highest),
+        ).length,
+      };
+    }),
     rookiesByAge: countsOf(careers.flatMap((c) => c.rookies.map((r) => r.age))),
     starYears,
     grid: (careers[0]?.seasons ?? []).map((first, index) => {
@@ -401,7 +639,11 @@ export function summariseCareers(
         averageRacePace: average(sameYear.map((s) => s.averageRacePace)),
         averageAge: average(sameYear.map((s) => s.averageAge)),
         retirements: average(sameYear.map((s) => s.retirements)),
+        seatlessRetirements: average(sameYear.map((s) => s.seatlessRetirements)),
         rookies: average(sameYear.map((s) => s.rookies)),
+        teamChanges: average(sameYear.map((s) => s.teamChanges)),
+        dropped: average(sameYear.map((s) => s.dropped)),
+        freeAgents: average(sameYear.map((s) => s.freeAgents)),
       };
     }),
   };

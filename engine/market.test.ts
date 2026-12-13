@@ -1,0 +1,500 @@
+import { describe, expect, it } from 'vitest';
+import { projectedOverallPace } from './ageing';
+import type { Driver, Seat } from './domain';
+import {
+  candidateScore,
+  contractYears,
+  expectedContractYears,
+  ratedPace,
+  runMarket,
+} from './market';
+import { createRng, nextGaussian, type Rng } from './rng';
+import { createProspect } from './rookies';
+import { loadSeedWorld } from './seed';
+import type { Balance, World } from './world';
+
+const seedWorld = loadSeedWorld();
+const YEAR = 2030;
+const contracts: Balance['contracts'] = {
+  maxYears: 5,
+  skillRange: 5,
+  peakAge: 28,
+  ageSpread: 5,
+  lengthNoise: 0,
+};
+
+describe('expectedContractYears', () => {
+  it('is the most seasons for the best driver at the peak age', () => {
+    expect(expectedContractYears(contracts, 90, 90, 28)).toBe(5);
+  });
+
+  it('is 1 season for a driver skillRange or more below the best, at any age', () => {
+    expect(expectedContractYears(contracts, 85, 90, 28)).toBe(1);
+    expect(expectedContractYears(contracts, 70, 90, 28)).toBe(1);
+  });
+
+  it('grows with the square of how close the driver is to the best', () => {
+    /* Halfway through the range: a quarter of the 4 extra seasons. */
+    expect(expectedContractYears(contracts, 87.5, 90, 28)).toBeCloseTo(2);
+  });
+
+  it('shrinks along a bell over age, on both sides of the peak', () => {
+    const oneSpreadAway = 1 + 4 * Math.exp(-0.5);
+    expect(expectedContractYears(contracts, 90, 90, 23)).toBeCloseTo(oneSpreadAway);
+    expect(expectedContractYears(contracts, 90, 90, 33)).toBeCloseTo(oneSpreadAway);
+  });
+});
+
+describe('contractYears', () => {
+  it('rounds the expected length', () => {
+    expect(contractYears(contracts, 2.4, 0)).toBe(2);
+    expect(contractYears(contracts, 2.6, 0)).toBe(3);
+  });
+
+  it('moves the length by the draw times lengthNoise', () => {
+    expect(contractYears({ ...contracts, lengthNoise: 0.5 }, 2, 2)).toBe(3);
+    expect(contractYears({ ...contracts, lengthNoise: 0.5 }, 2, -2)).toBe(1);
+  });
+
+  it('stays between 1 season and maxYears', () => {
+    expect(contractYears({ ...contracts, lengthNoise: 1 }, 1, -5)).toBe(1);
+    expect(contractYears({ ...contracts, lengthNoise: 1 }, 5, 5)).toBe(5);
+  });
+});
+
+describe('candidateScore', () => {
+  const market = { ...seedWorld.balance.market, loyaltyBonus: 1.5 };
+
+  it('adds the offset to the projected pace, and the loyalty bonus at the last team only', () => {
+    expect(candidateScore(market, 85, -0.5, false)).toBe(84.5);
+    expect(candidateScore(market, 85, -0.5, true)).toBe(86);
+  });
+});
+
+describe('ratedPace', () => {
+  const balance = {
+    ageing: seedWorld.balance.ageing,
+    market: { ...seedWorld.balance.market, projectionSeasons: 3 },
+  };
+  const aged = (age: number, pace: number): Driver => ({
+    id: 'x',
+    name: 'x',
+    nationality: 'Italy',
+    birthYear: YEAR - age,
+    debutYear: YEAR,
+    racePace: pace,
+    qualifyingPace: pace + 2,
+  });
+
+  it('is the projected overall pace for a driver who is still improving', () => {
+    const young = aged(19, 80);
+    expect(ratedPace(balance, young, YEAR)).toBe(
+      projectedOverallPace(balance.ageing, young, YEAR, 3),
+    );
+    expect(ratedPace(balance, young, YEAR)).toBeGreaterThan(81);
+  });
+
+  it("is the overall pace now for a driver in their prime or declining, whatever's ahead", () => {
+    expect(ratedPace(balance, aged(30, 85), YEAR)).toBe(86);
+    expect(ratedPace(balance, aged(40, 85), YEAR)).toBe(86);
+  });
+});
+
+describe('runMarket', () => {
+  /** A driver in their prime, so projections do not change their pace. */
+  const driver = (id: string, pace: number, age = 30): Driver => ({
+    id,
+    name: id,
+    nationality: 'Italy',
+    birthYear: YEAR - age,
+    debutYear: 2020,
+    racePace: pace,
+    qualifyingPace: pace,
+  });
+  const prospect = (id: string, pace: number, since: number): Driver => ({
+    id,
+    name: id,
+    nationality: 'Italy',
+    birthYear: YEAR - 19,
+    prospectSince: since,
+    racePace: pace,
+    qualifyingPace: pace,
+  });
+  const seat = (driverId: string, teamId: string, contractUntil = YEAR): Seat => ({
+    driverId,
+    teamId,
+    contractUntil,
+  });
+  /** Nothing random unless a test asks for it: no noise and no prospects. */
+  const QUIET: Balance['market'] = {
+    projectionSeasons: 0,
+    loyaltyBonus: 1,
+    switchMargin: 0,
+    candidateNoise: 0,
+    prospectsPerYear: 0,
+    seatlessOffSeasonsToRetire: 3,
+  };
+  const worldOf = (
+    drivers: readonly Driver[],
+    entries: readonly Seat[],
+    market: Partial<Balance['market']> = {},
+  ): World => ({
+    ...seedWorld,
+    teams: [
+      { id: 'slow', name: 'Slow', carRating: 80, reliability: 0.9 },
+      { id: 'fast', name: 'Fast', carRating: 90, reliability: 0.9 },
+    ],
+    drivers,
+    entries,
+    balance: {
+      ...seedWorld.balance,
+      market: { ...QUIET, ...market },
+      contracts,
+    },
+  });
+  const NEVER = new Map<string, number>();
+  const run = (world: World, lastSeasonRaced = NEVER, rng = createRng(1), player = 'player') =>
+    runMarket(world, YEAR, player, lastSeasonRaced, rng);
+  const driverIds = (world: World) => world.entries.map((entry) => entry.driverId);
+
+  it('keeps every seat whose contract runs on, and signs nobody when none is open', () => {
+    const world = worldOf(
+      [driver('player', 85), driver('a', 85), driver('free', 99)],
+      [seat('player', 'slow'), seat('a', 'slow')],
+    );
+    const rng = createRng(1);
+    const result = run(world, NEVER, rng);
+
+    expect(result.world.entries).toEqual(world.entries);
+    expect(result.signings).toEqual([]);
+    expect(result.freeAgentIds).toEqual(['free']);
+    /* The free agent still draws their offset for the winter. */
+    expect(result.rng).toEqual(nextGaussian(rng).rng);
+  });
+
+  it('opens the seats of retired drivers and of contracts that ended, and fills them', () => {
+    const world = worldOf(
+      [
+        driver('player', 85),
+        { ...driver('retired', 90), retiredAfter: YEAR - 1 },
+        driver('ended', 70),
+        driver('kept', 60),
+        driver('free', 88),
+        driver('spare', 80),
+      ],
+      [
+        seat('player', 'slow'),
+        seat('retired', 'slow'),
+        seat('ended', 'fast', YEAR - 1),
+        seat('kept', 'fast'),
+      ],
+    );
+    const result = run(world);
+
+    /* Fast picks first and takes free; slow takes spare over ended, who was loyal to fast. */
+    expect(driverIds(result.world)).toEqual(['player', 'spare', 'free', 'kept']);
+    expect(result.freeAgentIds).toEqual(['ended']);
+  });
+
+  it('lets the team with the best car pick first, filling its seats in entry order', () => {
+    const world = worldOf(
+      [driver('player', 70), driver('best', 92), driver('second', 88), driver('third', 84)],
+      [
+        seat('player', 'slow'),
+        seat('old-slow', 'slow', YEAR - 1),
+        seat('old-fast-1', 'fast', YEAR - 1),
+        seat('old-fast-2', 'fast', YEAR - 1),
+      ],
+    );
+    const result = run(world);
+
+    expect(driverIds(result.world)).toEqual(['player', 'third', 'best', 'second']);
+    expect(result.signings.map((s) => s.driverId)).toEqual(['best', 'second', 'third']);
+  });
+
+  it('gives the loyalty bonus at the team whose contract just ended, and only there', () => {
+    const world = worldOf(
+      [driver('player', 70), driver('loyal', 85), driver('rival', 85.5), driver('other', 60)],
+      [
+        seat('player', 'fast'),
+        seat('loyal', 'fast', YEAR - 1),
+        seat('other', 'slow', YEAR - 1),
+        seat('spare', 'slow'),
+      ],
+    );
+    const withSpare = { ...world, drivers: [...world.drivers, driver('spare', 80)] };
+
+    /* Fast re-signs loyal (86 against 85.5); slow, with its own seat open, gets rival. */
+    expect(driverIds(run(withSpare).world)).toEqual(['player', 'loyal', 'rival', 'spare']);
+    expect(
+      driverIds(run(worldOf(withSpare.drivers, withSpare.entries, { loyaltyBonus: 0 })).world),
+    ).toEqual(['player', 'rival', 'loyal', 'spare']);
+  });
+
+  it('scores candidates by rated pace, projected projectionSeasons ahead for the young', () => {
+    const youngster = { ...driver('youngster', 84, 19), qualifyingPace: 82 };
+    const veteran = driver('veteran', 85, 30);
+    const world = worldOf(
+      [driver('player', 70), youngster, veteran],
+      [seat('player', 'slow'), seat('gone', 'fast', YEAR - 1)],
+      { projectionSeasons: 3 },
+    );
+    const { ageing } = world.balance;
+    expect(projectedOverallPace(ageing, youngster, YEAR, 3)).toBeGreaterThan(85);
+
+    expect(driverIds(run(world).world)).toEqual(['player', 'youngster']);
+    expect(driverIds(run(worldOf(world.drivers, world.entries)).world)).toEqual([
+      'player',
+      'veteran',
+    ]);
+  });
+
+  it('does not mark a veteran down for the decline ahead', () => {
+    const veteran = driver('veteran', 85, 40);
+    const prime = driver('prime', 84.5, 30);
+    const world = worldOf(
+      [driver('player', 70), veteran, prime],
+      [seat('player', 'slow'), seat('gone', 'fast', YEAR - 1)],
+      { projectionSeasons: 3 },
+    );
+    expect(projectedOverallPace(world.balance.ageing, veteran, YEAR, 3)).toBeLessThan(84.5);
+
+    expect(driverIds(run(world).world)).toEqual(['player', 'veteran']);
+  });
+
+  describe('switch margin', () => {
+    /** Slow and fast cars this far apart, a 2-point switch margin. */
+    const closeCars = (gap: number, world: World): World => ({
+      ...world,
+      teams: [
+        { id: 'slow', name: 'Slow', carRating: 80, reliability: 0.9 },
+        { id: 'fast', name: 'Fast', carRating: 80 + gap, reliability: 0.9 },
+      ],
+      balance: { ...world.balance, market: { ...world.balance.market, switchMargin: 2 } },
+    });
+    const loyalWorld = worldOf(
+      [driver('player', 70), driver('loyal', 85), driver('other', 80)],
+      [
+        seat('player', 'slow'),
+        seat('loyal', 'slow', YEAR - 1),
+        seat('player-mate', 'fast'),
+        seat('gone', 'fast', YEAR - 1),
+      ],
+    );
+    const withMate = {
+      ...loyalWorld,
+      drivers: [...loyalWorld.drivers, driver('player-mate', 70)],
+    };
+
+    it('keeps a driver their team wants from a team whose car is at most switchMargin better', () => {
+      expect(driverIds(run(closeCars(2, withMate)).world)).toEqual([
+        'player',
+        'loyal',
+        'player-mate',
+        'other',
+      ]);
+    });
+
+    it('lets them go to a team whose car is more than switchMargin better', () => {
+      expect(driverIds(run(closeCars(2.5, withMate)).world)).toEqual([
+        'player',
+        'other',
+        'player-mate',
+        'loyal',
+      ]);
+    });
+
+    it('lets a driver their team does not want join a team only slightly better', () => {
+      const unwanted = worldOf(
+        [driver('player', 70), driver('loyal', 85), driver('star', 90), driver('filler', 60)],
+        [
+          seat('player', 'slow'),
+          seat('loyal', 'slow', YEAR - 1),
+          seat('gone-1', 'fast', YEAR - 1),
+          seat('gone-2', 'fast', YEAR - 1),
+        ],
+      );
+      /* Slow would rather have star than loyal, so it does not keep loyal. */
+      expect(driverIds(run(closeCars(1, unwanted)).world)).toEqual([
+        'player',
+        'filler',
+        'star',
+        'loyal',
+      ]);
+    });
+  });
+
+  it('breaks a tie in score by id', () => {
+    const world = worldOf(
+      [driver('player', 70), driver('zed', 85), driver('amy', 85)],
+      [seat('player', 'slow'), seat('gone', 'fast', YEAR - 1)],
+    );
+    expect(driverIds(run(world).world)).toEqual(['player', 'amy']);
+  });
+
+  it('draws one offset per candidate in world order, then one length per signing', () => {
+    const lengthNoise = 0.8;
+    const base = worldOf(
+      [driver('player', 70), driver('a', 85), driver('b', 85), driver('c', 85)],
+      [seat('player', 'slow'), seat('gone', 'fast', YEAR - 1)],
+      { candidateNoise: 2 },
+    );
+    const world = {
+      ...base,
+      balance: { ...base.balance, contracts: { ...contracts, lengthNoise } },
+    };
+
+    for (let seed = 0; seed < 20; seed++) {
+      let rng: Rng = createRng(seed);
+      const offsets = ['a', 'b', 'c'].map((id) => {
+        const draw = nextGaussian(rng);
+        rng = draw.rng;
+        return { id, offset: draw.value * 2 };
+      });
+      const best = offsets.reduce((a, b) => (b.offset > a.offset ? b : a));
+      const length = nextGaussian(rng);
+      const years = contractYears(
+        world.balance.contracts,
+        expectedContractYears(contracts, 85, 85, 30),
+        length.value,
+      );
+
+      const result = run(world, NEVER, createRng(seed));
+      expect(result.signings).toEqual([seat(best.id, 'fast', YEAR + years - 1)]);
+      expect(result.rng).toEqual(length.rng);
+    }
+  });
+
+  it('signs for as many seasons as the length rule gives, against the best pace on the market', () => {
+    const world = worldOf(
+      [
+        driver('player', 70),
+        driver('star', 90, 28),
+        driver('steady', 87.5, 28),
+        driver('free', 95, 45),
+      ],
+      [seat('player', 'slow'), seat('gone-1', 'fast', YEAR - 1), seat('gone-2', 'fast', YEAR - 1)],
+    );
+    /* The best overall pace is the unsigned 45-year-old's 95. */
+    const expected = (pace: number) =>
+      YEAR + contractYears(contracts, expectedContractYears(contracts, pace, 95, 28), 0) - 1;
+
+    expect(run(world).signings).toEqual([
+      seat(
+        'free',
+        'fast',
+        YEAR + contractYears(contracts, expectedContractYears(contracts, 95, 95, 45), 0) - 1,
+      ),
+      seat('star', 'fast', expected(90)),
+    ]);
+  });
+
+  it('renews the player at the same team when their contract ends, never putting them on the market', () => {
+    const world = worldOf(
+      [driver('player', 60), driver('star', 95)],
+      [seat('player', 'fast', YEAR - 1), seat('gone', 'fast', YEAR - 1)],
+    );
+    const result = run(world);
+
+    expect(driverIds(result.world)).toEqual(['player', 'star']);
+    expect(result.signings.map((s) => s.driverId)).toEqual(['player', 'star']);
+    expect(result.world.entries[0]?.contractUntil).toBeGreaterThanOrEqual(YEAR);
+  });
+
+  describe('prospects', () => {
+    it('adds prospectsPerYear new prospects to the pool, drawn first', () => {
+      const world = worldOf(
+        [driver('player', 70), driver('a', 70)],
+        [seat('player', 'slow'), seat('a', 'slow')],
+        { prospectsPerYear: 2 },
+      );
+      const first = createProspect(world, YEAR, new Set(['player', 'a']), createRng(1));
+      const second = createProspect(
+        world,
+        YEAR,
+        new Set(['player', 'a', first.driver.id]),
+        first.rng,
+      );
+      const result = run(world);
+
+      expect(result.world.drivers).toEqual([...world.drivers, first.driver, second.driver]);
+      expect(result.freeAgentIds).toEqual([first.driver.id, second.driver.id]);
+      expect(result.rookieIds).toEqual([]);
+    });
+
+    it('debut when signed, losing their prospect year', () => {
+      const world = worldOf(
+        [driver('player', 70), prospect('kid', 90, YEAR - 1)],
+        [seat('player', 'slow'), seat('gone', 'fast', YEAR - 1)],
+      );
+      const result = run(world);
+
+      expect(result.rookieIds).toEqual(['kid']);
+      expect(result.world.drivers.find((d) => d.id === 'kid')).toEqual({
+        id: 'kid',
+        name: 'kid',
+        nationality: 'Italy',
+        birthYear: YEAR - 19,
+        debutYear: YEAR,
+        racePace: 90,
+        qualifyingPace: 90,
+      });
+    });
+
+    it('are signed fresh when a team finds the pool empty', () => {
+      const world = worldOf(
+        [driver('player', 70)],
+        [seat('player', 'slow'), seat('gone', 'fast', YEAR - 1)],
+      );
+      const created = createProspect(world, YEAR, new Set(['player']), createRng(1));
+      const result = run(world);
+
+      expect(result.rookieIds).toEqual([created.driver.id]);
+      expect(driverIds(result.world)).toEqual(['player', created.driver.id]);
+      expect(result.world.drivers.at(-1)?.debutYear).toBe(YEAR);
+    });
+  });
+
+  describe('drivers without a seat', () => {
+    const world = worldOf(
+      [
+        driver('player', 99),
+        driver('seated', 99),
+        driver('three-out', 60),
+        driver('two-out', 60),
+        prospect('waited-three', 60, YEAR - 2),
+        prospect('waited-two', 60, YEAR - 1),
+      ],
+      [seat('player', 'slow'), seat('seated', 'slow')],
+    );
+    const lastSeasonRaced = new Map([
+      ['three-out', YEAR - 3],
+      ['two-out', YEAR - 2],
+      ['seated', YEAR - 1],
+    ]);
+    const result = run(world, lastSeasonRaced);
+
+    it('retire in the seatlessOffSeasonsToRetire-th winter in a row, keeping their last season', () => {
+      expect(result.retiredDriverIds).toEqual(['three-out']);
+      expect(result.world.drivers.find((d) => d.id === 'three-out')?.retiredAfter).toBe(YEAR - 3);
+    });
+
+    it('are removed after as many winters unsigned when they have never raced', () => {
+      expect(result.removedProspectIds).toEqual(['waited-three']);
+      expect(result.world.drivers.map((d) => d.id)).not.toContain('waited-three');
+    });
+
+    it('otherwise wait as free agents', () => {
+      expect(result.freeAgentIds).toEqual(['two-out', 'waited-two']);
+    });
+  });
+
+  it('is reproducible from the same PRNG state', () => {
+    const world = worldOf(
+      [driver('player', 70), driver('a', 85), driver('b', 84)],
+      [seat('player', 'slow'), seat('gone', 'fast', YEAR - 1)],
+      { candidateNoise: 1, prospectsPerYear: 2 },
+    );
+    expect(run(world, NEVER, createRng(9))).toEqual(run(world, NEVER, createRng(9)));
+  });
+});

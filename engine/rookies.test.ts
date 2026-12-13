@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { arrivalAgeOdds, createRookie, driverIdFor, signRookies } from './rookies';
+import { arrivalAgeOdds, createProspect, driverIdFor } from './rookies';
 import { createRng } from './rng';
 import { loadSeedWorld } from './seed';
 import type { Balance, Nationality, World } from './world';
@@ -60,18 +60,18 @@ describe('arrivalAgeOdds', () => {
   });
 });
 
-describe('createRookie', () => {
-  it('debuts this year at an arrival age, with the average race pace when nothing varies', () => {
+describe('createProspect', () => {
+  it('waits for this year as a prospect, at an arrival age, with the average race pace when nothing varies', () => {
     const world = worldWith({ ...EXACT, youngestAge: 19, oldestAge: 19 }, [ONE_NAME]);
 
-    const { driver } = createRookie(world, YEAR, new Set(), createRng(1));
+    const { driver } = createProspect(world, YEAR, new Set(), createRng(1));
 
     expect(driver).toEqual({
       id: 'nicolo-de-luca',
       name: 'Nicolò De Luca',
       nationality: 'Italy',
       birthYear: YEAR - 19,
-      debutYear: YEAR,
+      prospectSince: YEAR,
       racePace: world.balance.rookies.racePaceAverage,
       qualifyingPace: world.balance.rookies.racePaceAverage,
     });
@@ -83,7 +83,7 @@ describe('createRookie', () => {
 
     const arrivalAges = new Set<number>();
     for (let seed = 0; seed < 100; seed++) {
-      const { driver } = createRookie(world, YEAR, new Set(), createRng(seed));
+      const { driver } = createProspect(world, YEAR, new Set(), createRng(seed));
       arrivalAges.add(YEAR - driver.birthYear);
       expect(driver.racePace).toBe(racePaceAverage);
     }
@@ -96,7 +96,7 @@ describe('createRookie', () => {
     const world = worldWith({ qualifyingPaceOffset: 3 });
     const offsets: number[] = [];
     for (let seed = 0; seed < 200; seed++) {
-      const { driver } = createRookie(world, YEAR, new Set(), createRng(seed));
+      const { driver } = createProspect(world, YEAR, new Set(), createRng(seed));
       offsets.push(driver.qualifyingPace - driver.racePace);
     }
 
@@ -109,7 +109,7 @@ describe('createRookie', () => {
     const world = worldWith({ racePaceAverage, racePaceSpread: 20, qualifyingPaceOffset: 3 });
 
     for (let seed = 0; seed < 50; seed++) {
-      const { driver } = createRookie(world, YEAR, new Set(), createRng(seed));
+      const { driver } = createProspect(world, YEAR, new Set(), createRng(seed));
       for (const pace of [driver.racePace, driver.qualifyingPace]) {
         expect(pace).toBeGreaterThanOrEqual(0);
         expect(pace).toBeLessThanOrEqual(99);
@@ -119,7 +119,7 @@ describe('createRookie', () => {
 
   it('takes names only from the nationality it picked', () => {
     for (let seed = 0; seed < 50; seed++) {
-      const { driver } = createRookie(seedWorld, YEAR, new Set(), createRng(seed));
+      const { driver } = createProspect(seedWorld, YEAR, new Set(), createRng(seed));
       const nationality = seedWorld.nationalities.find((n) => n.nationality === driver.nationality);
       const [firstName = '', ...rest] = driver.name.split(' ');
       expect(nationality?.firstNames).toContain(firstName);
@@ -128,40 +128,8 @@ describe('createRookie', () => {
   });
 
   it('is reproducible from the same PRNG state', () => {
-    expect(createRookie(seedWorld, YEAR, new Set(), createRng(7))).toEqual(
-      createRookie(seedWorld, YEAR, new Set(), createRng(7)),
+    expect(createProspect(seedWorld, YEAR, new Set(), createRng(7))).toEqual(
+      createProspect(seedWorld, YEAR, new Set(), createRng(7)),
     );
-  });
-});
-
-describe('signRookies', () => {
-  const world = worldWith(EXACT, [ONE_NAME]);
-  const [first, second, third] = world.entries;
-  if (!first || !second || !third) throw new Error('Seed world is too small');
-
-  it('seats a rookie at the team of each leaving driver, in entry order, with unique ids', () => {
-    const result = signRookies(world, [third.driverId, first.driverId], YEAR, createRng(1));
-
-    expect(result.rookieIds).toEqual(['nicolo-de-luca', 'nicolo-de-luca-2']);
-    expect(result.world.entries[0]).toEqual({ ...first, driverId: 'nicolo-de-luca' });
-    expect(result.world.entries[1]).toBe(second);
-    expect(result.world.entries[2]).toEqual({ ...third, driverId: 'nicolo-de-luca-2' });
-    expect(result.world.entries.slice(3)).toEqual(world.entries.slice(3));
-  });
-
-  it('adds the rookies after the drivers already in the world', () => {
-    const result = signRookies(world, [first.driverId], YEAR, createRng(1));
-
-    expect(result.world.drivers.slice(0, -1)).toEqual(world.drivers);
-    expect(result.world.drivers.at(-1)?.id).toBe('nicolo-de-luca');
-  });
-
-  it('signs nobody and draws nothing when no seat is open', () => {
-    const rng = createRng(1);
-    const result = signRookies(world, [], YEAR, rng);
-
-    expect(result.world).toEqual(world);
-    expect(result.rookieIds).toEqual([]);
-    expect(result.rng).toBe(rng);
   });
 });

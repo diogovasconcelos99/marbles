@@ -1,10 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import {
+  careerSeasons,
   constructorStandings,
+  createGameState,
   createRng,
   loadSeedWorld,
   SEED_YEAR,
   simulateSeason,
+  simulateSeasons,
+  startCareer,
+  teamOfDriver,
 } from '../engine';
 import { STAR_RACE_PACE, summariseCareer, summariseCareers } from '../scripts/career';
 import { summarise } from '../scripts/stats';
@@ -89,17 +94,27 @@ describe('career summary', () => {
   const summary = summariseCareer(world, seasonCount, 1);
   const years = Array.from({ length: seasonCount }, (_, index) => SEED_YEAR + index);
 
-  /** The years a driver was entered: from their debut, or the first season, to their last. */
-  const yearsRacedBy = (driverId: string) => {
-    const driver = summary.world.drivers.find((d) => d.id === driverId);
-    const last = driver?.retiredAfter ?? years.at(-1) ?? SEED_YEAR;
-    return years.filter((year) => year >= (driver?.debutYear ?? SEED_YEAR) && year <= last);
-  };
+  /* The same career played the plain way, as the truth the summary is checked against. */
+  const playerDriverId = world.entries[0]?.driverId ?? '';
+  const played = simulateSeasons(
+    startCareer(world, createGameState(1), playerDriverId, SEED_YEAR),
+    seasonCount,
+  ).career;
+  if (!played) throw new Error('Expected a career');
+  const seasons = careerSeasons(played);
+  /** The years a driver was entered. */
+  const yearsRacedBy = (driverId: string) =>
+    seasons
+      .filter((season) => teamOfDriver(season, driverId) !== undefined)
+      .map((season) => season.year);
+  const racedIds = [...new Set(seasons.flatMap((s) => s.entries.map((e) => e.driverId)))];
+
+  it('plays the same career as simulateSeasons', () => {
+    expect(summary.world).toEqual(played.world);
+  });
 
   it('follows every driver who raced through every season they were on the grid', () => {
-    expect(summary.driverRacePaces.map((d) => d.driverId).sort()).toEqual(
-      summary.world.drivers.map((d) => d.id).sort(),
-    );
+    expect(summary.driverRacePaces.map((d) => d.driverId).sort()).toEqual(racedIds.sort());
     for (const driver of summary.driverRacePaces) {
       expect([...driver.paceByYear.keys()]).toEqual(yearsRacedBy(driver.driverId));
     }
@@ -190,24 +205,90 @@ describe('career summary', () => {
       expect(retirement.age).toBe(pace?.ageByYear.get(retirement.lastSeason));
     }
     for (const season of summary.seasons) {
-      expect(season.retirements).toBe(
-        summary.retirements.filter((r) => r.lastSeason === season.year).length,
+      const inOffSeasonAfter = summary.retirements.filter(
+        (r) => r.offSeasonBefore === season.year + 1,
       );
+      expect(season.retirements).toBe(inOffSeasonAfter.filter((r) => !r.withoutSeat).length);
+      expect(season.seatlessRetirements).toBe(inOffSeasonAfter.filter((r) => r.withoutSeat).length);
+    }
+    for (const r of summary.retirements) {
+      expect(r.seasonsOut).toBe(r.offSeasonBefore - 1 - r.lastSeason);
+      if (r.withoutSeat)
+        expect(r.seasonsOut).toBe(world.balance.market.seatlessOffSeasonsToRetire - 1);
     }
   });
 
-  it('lists every rookie with their arrival and peak, one for each retirement before them', () => {
+  it('lists every rookie with their debut and peak, and counts them by season', () => {
     expect(summary.rookies.length).toBeGreaterThan(0);
     for (const rookie of summary.rookies) {
       const pace = summary.driverRacePaces.find((d) => d.driverId === rookie.driverId);
       expect(rookie.racePace).toBe(pace?.paceByYear.get(rookie.debutYear));
       expect(rookie.peakRacePace).toBe(pace?.peakPace);
     }
-    for (const season of summary.seasons.slice(1)) {
-      const before = summary.seasons.find((s) => s.year === season.year - 1);
-      expect(season.rookies).toBe(before?.retirements);
+    for (const season of summary.seasons) {
+      expect(season.rookies).toBe(
+        summary.rookies.filter((r) => r.debutYear === season.year).length,
+      );
     }
     expect(summary.seasons[0]?.rookies).toBe(0);
+  });
+
+  it('lists every AI signing of every winter by kind, with its length', () => {
+    const offSeasonYears = years.slice(1);
+    expect([...new Set(summary.signings.map((x) => x.year))]).toEqual(
+      expect.arrayContaining(offSeasonYears),
+    );
+    for (const signing of summary.signings) {
+      const season = seasons.find((x) => x.year === signing.year);
+      const before = seasons.find((x) => x.year === signing.year - 1);
+      expect(signing.driverId).not.toBe(playerDriverId);
+      expect(season && teamOfDriver(season, signing.driverId)).toBe(signing.teamId);
+      expect(signing.years).toBeGreaterThanOrEqual(1);
+      const lastTeam = before && teamOfDriver(before, signing.driverId);
+      const debut = played.world.drivers.find((d) => d.id === signing.driverId)?.debutYear;
+      const expected =
+        debut === signing.year
+          ? 'rookie'
+          : lastTeam === undefined
+            ? 'return'
+            : lastTeam === signing.teamId
+              ? 'renewal'
+              : 'move';
+      expect(signing.kind).toBe(expected);
+    }
+  });
+
+  it('gives the contract length of every AI seat raced on a contract signed in the career', () => {
+    const covered = seasons.flatMap((season) =>
+      season.entries.flatMap(({ driverId, teamId }) => {
+        const signing = summary.signings.findLast(
+          (x) => x.driverId === driverId && x.teamId === teamId && x.year <= season.year,
+        );
+        return signing && signing.year + signing.years > season.year ? [signing.years] : [];
+      }),
+    );
+    expect(summary.seatContractYears).toEqual(covered);
+    expect(summary.seatContractYears.length).toBeGreaterThan(0);
+  });
+
+  it('counts team changes, drops and free agents of each season', () => {
+    for (const season of summary.seasons.slice(1)) {
+      const raced = seasons.find((x) => x.year === season.year);
+      const before = seasons.find((x) => x.year === season.year - 1);
+      if (!raced || !before) throw new Error('Expected both seasons');
+      const dropped = summary.seatLosses.filter((loss) => loss.year === season.year);
+      expect(season.dropped).toBe(dropped.length);
+      for (const loss of dropped) {
+        expect(teamOfDriver(before, loss.driverId)).toBe(loss.fromTeamId);
+        expect(teamOfDriver(raced, loss.driverId)).toBeUndefined();
+      }
+      const changes = summary.signings.filter(
+        (x) =>
+          x.year === season.year &&
+          (x.kind === 'move' || (x.kind === 'return' && x.fromTeamId !== x.teamId)),
+      );
+      expect(season.teamChanges).toBe(changes.length);
+    }
   });
 
   it('marks the first season under new regulations', () => {
@@ -239,6 +320,35 @@ describe('careers summary', () => {
       careers.reduce((sum, c) => sum + c.retirements.length, 0),
     );
     expect(total(summary.rookiesByAge)).toBe(careers.reduce((sum, c) => sum + c.rookies.length, 0));
+    expect(total(summary.seatlessRetirementsByAge)).toBe(
+      careers.reduce((sum, c) => sum + c.retirements.filter((r) => r.withoutSeat).length, 0),
+    );
+  });
+
+  it('counts every move by car rating gain, each once', () => {
+    const moves = careers.flatMap((c) => c.signings).filter((x) => x.kind === 'move');
+    const counted = summary.movesByCarRatingGain.reduce((sum, range) => sum + range.moves, 0);
+    expect(counted).toBe(moves.length);
+    const [worse] = summary.movesByCarRatingGain;
+    expect(worse?.moves).toBe(moves.filter((x) => (x.carRatingGain ?? 0) < 0).length);
+  });
+
+  it('counts every AI contract by length and by age on signing', () => {
+    const signings = careers.flatMap((c) => c.signings);
+    const total = (counts: ReadonlyMap<number, number>) =>
+      [...counts.values()].reduce((a, b) => a + b, 0);
+    expect(total(summary.contractsByYears)).toBe(signings.length);
+    expect(total(summary.seatsByContractYears)).toBe(
+      careers.reduce((sum, c) => sum + c.seatContractYears.length, 0),
+    );
+    expect(summary.contractsByAge.reduce((sum, range) => sum + range.signings, 0)).toBe(
+      signings.length,
+    );
+    const [youngest] = summary.contractsByAge;
+    const young = signings.filter((x) => x.age <= 22);
+    expect(youngest?.averageYears).toBeCloseTo(
+      young.reduce((sum, x) => sum + x.years, 0) / young.length,
+    );
   });
 
   it('only judges debut decades whose rookies all reach their peak age before the end', () => {

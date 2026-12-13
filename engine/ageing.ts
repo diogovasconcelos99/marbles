@@ -5,7 +5,7 @@
  * changes of a fraction of a point add up. The shape of the curve lives under `ageing` in the
  * balance data.
  */
-import { clampRating, isActive, MAX_RATING, type Driver } from './domain';
+import { clampRating, isActive, MAX_RATING, overallPace, type Driver } from './domain';
 import { closeGap, squaredRamp } from './math';
 import type { Balance, World } from './world';
 
@@ -67,4 +67,23 @@ export function ageDrivers(world: World, year: number): World {
     };
   });
   return { ...world, drivers };
+}
+
+/**
+ * The driver's overall pace (race and qualifying pace averaged) `seasonsAhead` seasons after the
+ * one raced in `year`, if they follow the ageing curve from the skills they have for `year`.
+ */
+export function projectedOverallPace(
+  ageing: Balance['ageing'],
+  driver: Pick<Driver, 'birthYear' | 'racePace' | 'qualifyingPace'>,
+  year: number,
+  seasonsAhead: number,
+): number {
+  let { racePace, qualifyingPace } = driver;
+  for (let ahead = 1; ahead <= seasonsAhead; ahead++) {
+    const age = ageIn(driver, year + ahead);
+    racePace = agedSkill(ageing, racePace, age);
+    qualifyingPace = agedSkill(ageing, qualifyingPace, age);
+  }
+  return overallPace({ racePace, qualifyingPace });
 }

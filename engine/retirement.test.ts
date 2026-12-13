@@ -63,18 +63,21 @@ describe('retireDrivers', () => {
   const worldOf = (
     drivers: readonly Driver[],
     rules: Balance['retirement'] = retirement,
+    freeAgents: readonly Driver[] = [],
   ): World => {
     const teamIds = seedWorld.teams.map((t) => t.id);
     return {
       ...seedWorld,
       balance: { ...seedWorld.balance, retirement: rules },
-      drivers,
+      drivers: [...drivers, ...freeAgents],
       entries: drivers.map((d, i) => ({
         driverId: d.id,
         teamId: teamIds[Math.floor(i / 2)] ?? '',
+        contractUntil: YEAR,
       })),
     };
   };
+  const NEVER_RACED = new Map<string, number>();
   const seasonOf = (world: World) => createSeason(world, YEAR, createRng(1)).season;
   const floats = (rng: Rng, count: number) => {
     let next = rng;
@@ -85,7 +88,7 @@ describe('retireDrivers', () => {
   it('retires drivers past alwaysFromAge and keeps young ones, marking the season', () => {
     const world = worldOf([driver('old', 55), driver('young', 22), driver('player', 22)]);
 
-    const result = retireDrivers(world, seasonOf(world), 'player', createRng(3));
+    const result = retireDrivers(world, seasonOf(world), 'player', createRng(3), NEVER_RACED);
 
     expect(result.retiredDriverIds).toEqual(['old']);
     expect(result.world.drivers).toEqual([
@@ -98,9 +101,9 @@ describe('retireDrivers', () => {
   it('never retires the player at random', () => {
     const world = worldOf([driver('player', 60), driver('rival', 22)]);
 
-    expect(retireDrivers(world, seasonOf(world), 'player', createRng(3)).retiredDriverIds).toEqual(
-      [],
-    );
+    expect(
+      retireDrivers(world, seasonOf(world), 'player', createRng(3), NEVER_RACED).retiredDriverIds,
+    ).toEqual([]);
   });
 
   it('draws once for every entered AI driver, in entry order, against their chance', () => {
@@ -114,7 +117,7 @@ describe('retireDrivers', () => {
       const second = nextFloat(first.rng);
       const expected = [first.value < 0.5 ? 'a' : null, second.value < 0.5 ? 'b' : null];
 
-      const result = retireDrivers(world, seasonOf(world), 'player', rng);
+      const result = retireDrivers(world, seasonOf(world), 'player', rng, NEVER_RACED);
       expect(result.retiredDriverIds).toEqual(expected.filter((id) => id !== null));
       expect(result.rng).toEqual(second.rng);
     }
@@ -138,9 +141,69 @@ describe('retireDrivers', () => {
     for (let seed = 0; seed < 40; seed++) {
       const rng = createRng(seed);
       const draw = nextFloat(rng);
-      const result = retireDrivers(world, raced, 'nobody', rng);
+      const result = retireDrivers(world, raced, 'nobody', rng, NEVER_RACED);
       expect(result.retiredDriverIds.includes('veteran')).toBe(draw.value < chance);
       expect(result.rng).toEqual(floats(rng, 2));
     }
+  });
+
+  describe('free agents', () => {
+    /* A 0.5 chance at 40 for a driver on the grid's average of 80. */
+    const halfAndHalf = { ...retirement, fromAge: 39, referenceAge: 40, chanceAtReferenceAge: 0.5 };
+    const prospect: Driver = {
+      id: 'prospect',
+      name: 'prospect',
+      nationality: 'Italy',
+      birthYear: YEAR - 40,
+      prospectSince: YEAR,
+      racePace: 80,
+      qualifyingPace: 80,
+    };
+    const world = worldOf([driver('a', 22), driver('player', 22)], halfAndHalf, [
+      driver('out', 40),
+      prospect,
+    ]);
+    const lastSeasonRaced = new Map([['out', YEAR - 2]]);
+
+    it('roll after the entered drivers, in world order, keeping the last season they raced', () => {
+      for (let seed = 0; seed < 20; seed++) {
+        const rng = createRng(seed);
+        const entered = nextFloat(rng);
+        const out = nextFloat(entered.rng);
+        const result = retireDrivers(world, seasonOf(world), 'player', rng, lastSeasonRaced);
+
+        expect(result.retiredDriverIds).toEqual(out.value < 0.5 ? ['out'] : []);
+        expect(result.world.drivers.find((d) => d.id === 'out')?.retiredAfter).toBe(
+          out.value < 0.5 ? YEAR - 2 : undefined,
+        );
+        /* a, out and the prospect draw; the player does not. */
+        expect(result.rng).toEqual(floats(rng, 3));
+      }
+    });
+
+    it('judge a free agent by their current overall pace against the grid', () => {
+      const fast = worldOf([driver('a', 22), driver('b', 22)], halfAndHalf, [
+        driver('out', 40, 89),
+      ]);
+      /* 9 points above the grid average of 80. */
+      const chance = 0.5 / 2 ** (9 / halfAndHalf.skillHalvingGap);
+
+      for (let seed = 0; seed < 40; seed++) {
+        const rng = createRng(seed);
+        const draw = nextFloat(floats(rng, 2));
+        const result = retireDrivers(fast, seasonOf(fast), 'nobody', rng, lastSeasonRaced);
+        expect(result.retiredDriverIds.includes('out')).toBe(draw.value < chance);
+      }
+    });
+
+    it('never retire a prospect who has never raced, though the prospect still draws', () => {
+      const always = { ...halfAndHalf, fromAge: 0, referenceAge: 1, alwaysFromAge: 2 };
+      const allOld = worldOf([driver('a', 40)], always, [prospect]);
+      const result = retireDrivers(allOld, seasonOf(allOld), 'nobody', createRng(1), NEVER_RACED);
+
+      expect(result.retiredDriverIds).toEqual(['a']);
+      expect(result.world.drivers.find((d) => d.id === 'prospect')).toEqual(prospect);
+      expect(result.rng).toEqual(floats(createRng(1), 2));
+    });
   });
 });

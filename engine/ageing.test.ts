@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { ageDrivers, ageIn, agedSkill, skillChangeForAge } from './ageing';
-import { MAX_RATING, type Driver } from './domain';
+import { ageDrivers, ageIn, agedSkill, projectedOverallPace, skillChangeForAge } from './ageing';
+import { MAX_RATING, overallPace, type Driver } from './domain';
 import { loadSeedWorld } from './seed';
 import { balanceSchema, type World } from './world';
 
@@ -171,6 +171,29 @@ describe('ageDrivers', () => {
     expect(aged.drivers.map(({ id, name, birthYear }) => ({ id, name, birthYear }))).toEqual(
       seedWorld.drivers.map(({ id, name, birthYear }) => ({ id, name, birthYear })),
     );
+  });
+});
+
+describe('projectedOverallPace', () => {
+  it('is the overall pace now when looking no seasons ahead', () => {
+    expect(projectedOverallPace(ageing, driverAged(20, 80, 'kid', 84), YEAR, 0)).toBe(82);
+  });
+
+  it('ages race and qualifying pace a season at a time, at the age of each season', () => {
+    const kid = driverAged(20, 80, 'kid', 84);
+    const race = agedSkill(ageing, agedSkill(ageing, 80, 21), 22);
+    const qualifying = agedSkill(ageing, agedSkill(ageing, 84, 21), 22);
+
+    expect(projectedOverallPace(ageing, kid, YEAR, 2)).toBe(
+      overallPace({ racePace: race, qualifyingPace: qualifying }),
+    );
+  });
+
+  it('rises for the young, holds in the prime and falls for veterans', () => {
+    const ahead = (age: number) => projectedOverallPace(ageing, driverAged(age, 85), YEAR, 3);
+    expect(ahead(19)).toBeGreaterThan(85);
+    expect(ahead(29)).toBe(85);
+    expect(ahead(40)).toBeLessThan(85);
   });
 });
 

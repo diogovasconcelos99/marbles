@@ -1,6 +1,6 @@
 /**
- * Rookies between seasons. For now every seat a retirement leaves open goes straight to a new
- * rookie at the same team; the driver market will take this over. A rookie gets a nationality,
+ * New drivers. Each winter prospects join the free-agent pool, and the market decides whether a
+ * team signs them; the season they first race is their debut. A prospect gets a nationality,
  * weighted by the data, a first name and surname from it, an age and a race pace on arrival, and
  * from then on ages like everyone else. The tuning lives under `rookies` in the balance data and
  * the names under `nationalities`.
@@ -49,10 +49,11 @@ function pick<T>(items: readonly T[], rng: Rng): { value: T; rng: Rng } {
 }
 
 /**
- * A new driver debuting in `year`, with an id not in `takenIds`. Draws, in order: nationality,
- * first name, surname, age, race pace and the qualifying offset.
+ * A new prospect who can first be signed for the season raced in `year`, with an id not in
+ * `takenIds`. Draws, in order: nationality, first name, surname, age, race pace and the
+ * qualifying offset.
  */
-export function createRookie(
+export function createProspect(
   world: World,
   year: number,
   takenIds: ReadonlySet<string>,
@@ -89,48 +90,10 @@ export function createRookie(
       name,
       nationality: nationality.nationality,
       birthYear: year - age,
-      debutYear: year,
+      prospectSince: year,
       racePace,
       qualifyingPace,
     },
     rng: offsetDraw.rng,
-  };
-}
-
-export interface Signings {
-  /** The world with the rookies added and seated. */
-  readonly world: World;
-  /** The new drivers, in entry order. */
-  readonly rookieIds: readonly string[];
-  readonly rng: Rng;
-}
-
-/**
- * Gives every seat held by one of `leavingDriverIds` to a new rookie at the same team, in entry
- * order, for the season raced in `year`.
- */
-export function signRookies(
-  world: World,
-  leavingDriverIds: readonly string[],
-  year: number,
-  rng: Rng,
-): Signings {
-  const leaving = new Set(leavingDriverIds);
-  const takenIds = new Set(world.drivers.map((driver) => driver.id));
-  const rookies: Driver[] = [];
-
-  const entries = world.entries.map((entry) => {
-    if (!leaving.has(entry.driverId)) return entry;
-    const signed = createRookie(world, year, takenIds, rng);
-    rng = signed.rng;
-    takenIds.add(signed.driver.id);
-    rookies.push(signed.driver);
-    return { ...entry, driverId: signed.driver.id };
-  });
-
-  return {
-    world: { ...world, drivers: [...world.drivers, ...rookies], entries },
-    rookieIds: rookies.map((driver) => driver.id),
-    rng,
   };
 }
