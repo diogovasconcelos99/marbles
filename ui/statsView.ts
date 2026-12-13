@@ -10,6 +10,8 @@ import {
   noDriverStats,
   teamOfDriver,
   type Career,
+  type Driver,
+  type DriverSeason,
   type HeadToHead,
   type RetirementReason,
 } from '../engine';
@@ -25,6 +27,7 @@ export function statsOf(career: Career) {
 }
 
 export interface ProfileSeasonRow {
+  readonly kind: 'raced';
   readonly year: number;
   /** The driver's age that season. */
   readonly age: number;
@@ -47,6 +50,14 @@ export interface ProfileSeasonRow {
   readonly qualifyingHeadToHead: string;
   /** False for the season still being raced, whose position is provisional. */
   readonly complete: boolean;
+}
+
+/** A season of the career the driver spent in the world without a seat: a prospect or free agent. */
+export interface ProfileSeatlessRow {
+  readonly kind: 'seatless';
+  readonly year: number;
+  /** The driver's age that season. */
+  readonly age: number;
 }
 
 export interface DriverProfileView {
@@ -83,8 +94,11 @@ export interface DriverProfileView {
   /** Label and value pairs, in display order. */
   readonly totals: readonly Fact[];
   readonly headToHead: HeadToHead;
-  /** Oldest first. */
-  readonly seasons: readonly ProfileSeasonRow[];
+  /**
+   * Every season of the career from the driver's first in the world to their last: the seasons
+   * raced and those spent without a seat. Oldest first.
+   */
+  readonly seasons: readonly (ProfileSeasonRow | ProfileSeatlessRow)[];
 }
 
 export function driverProfileView(career: Career, driverId: string): DriverProfileView | null {
@@ -103,6 +117,26 @@ export function driverProfileView(career: Career, driverId: string): DriverProfi
       .map(names.driver)
       .join(', ');
   };
+
+  const raced = (line: DriverSeason): ProfileSeasonRow => ({
+    kind: 'raced',
+    year: line.year,
+    age: ageIn(driver, line.year),
+    teamId: line.teamId,
+    teamName: names.team(line.teamId),
+    racePace: line.racePace,
+    qualifyingPace: line.qualifyingPace,
+    position: line.position,
+    points: line.points,
+    wins: line.wins,
+    podiums: line.podiums,
+    dnfs: line.dnfs,
+    poles: line.poles,
+    teammateNames: teammatesIn(line.year, line.teamId),
+    raceHeadToHead: versus(line.headToHead.racesAhead, line.headToHead.racesBehind),
+    qualifyingHeadToHead: versus(line.headToHead.qualifyingAhead, line.headToHead.qualifyingBehind),
+    complete: line.complete,
+  });
 
   return {
     driverId,
@@ -148,28 +182,37 @@ export function driverProfileView(career: Career, driverId: string): DriverProfi
       ['Teams', stats.teamIds.map(names.team).join(', ')],
     ],
     headToHead: stats.headToHead,
-    seasons: stats.bySeason.map((line) => ({
-      year: line.year,
-      age: ageIn(driver, line.year),
-      teamId: line.teamId,
-      teamName: names.team(line.teamId),
-      racePace: line.racePace,
-      qualifyingPace: line.qualifyingPace,
-      position: line.position,
-      points: line.points,
-      wins: line.wins,
-      podiums: line.podiums,
-      dnfs: line.dnfs,
-      poles: line.poles,
-      teammateNames: teammatesIn(line.year, line.teamId),
-      raceHeadToHead: versus(line.headToHead.racesAhead, line.headToHead.racesBehind),
-      qualifyingHeadToHead: versus(
-        line.headToHead.qualifyingAhead,
-        line.headToHead.qualifyingBehind,
-      ),
-      complete: line.complete,
-    })),
+    seasons: seasonsInWorld(career, driver, stats.bySeason).map((line) =>
+      line.kind === 'seatless'
+        ? { kind: 'seatless' as const, year: line.year, age: ageIn(driver, line.year) }
+        : raced(line.season),
+    ),
   };
+}
+
+/**
+ * The driver's seasons from their first in the career's world, the season they joined the pool
+ * for or the career's first, to their last: the current season, or the one they retired after.
+ * Seasons they raced carry their line; the others are seatless.
+ */
+function seasonsInWorld(
+  career: Career,
+  driver: Driver,
+  racedSeasons: readonly DriverSeason[],
+): ({ kind: 'raced'; year: number; season: DriverSeason } | { kind: 'seatless'; year: number })[] {
+  const racedByYear = new Map(racedSeasons.map((line) => [line.year, line]));
+  const careerStart = careerSeasons(career)[0]?.year ?? career.season.year;
+  const first = Math.max(careerStart, driver.prospectSince ?? driver.debutYear ?? careerStart);
+  const last = Math.min(driver.retiredAfter ?? career.season.year, career.season.year);
+  const years = new Set(racedByYear.keys());
+  for (let year = first; year <= last; year++) years.add(year);
+
+  return [...years]
+    .sort((a, b) => a - b)
+    .map((year) => {
+      const season = racedByYear.get(year);
+      return season ? { kind: 'raced', year, season } : { kind: 'seatless', year };
+    });
 }
 
 export interface HistoryRow {

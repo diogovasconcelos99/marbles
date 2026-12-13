@@ -25,8 +25,9 @@
 }
 
 /*
- * A placeholder row for an empty table, such as "None yet". Its one cell is both first and last,
- * so it would otherwise be right-aligned.
+ * A placeholder cell spanning the rest of its row, such as "None yet" in an empty table or "No
+ * team" for a season without a seat. It can be a row's last cell, so it would otherwise be
+ * right-aligned.
  */
 .table td.empty {
   text-align: left;

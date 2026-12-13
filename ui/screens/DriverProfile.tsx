@@ -139,26 +139,36 @@ export function DriverProfile({ profile, onBack, onTeam, onClose }: DriverProfil
           </tr>
         </thead>
         <tbody>
-          {profile.seasons.map((s) => (
-            <tr key={s.year}>
-              <td>{s.year}</td>
-              <td className={table.number}>{s.age}</td>
-              <td>
-                <TeamLink teamId={s.teamId} name={s.teamName} onTeam={onTeam} />
-              </td>
-              <td>{s.teammateNames}</td>
-              <td className={table.number}>{s.qualifyingHeadToHead}</td>
-              <td className={table.number}>{s.raceHeadToHead}</td>
-              <td className={table.number}>{position(s.position, s.complete)}</td>
-              <td className={table.number}>{s.wins}</td>
-              <td className={table.number}>{s.podiums}</td>
-              <td className={table.number}>{s.dnfs}</td>
-              <td className={table.number}>{s.poles}</td>
-              <td className={table.debug}>{rating(s.racePace)}</td>
-              <td className={table.debug}>{rating(s.qualifyingPace)}</td>
-              <td>{s.points}</td>
-            </tr>
-          ))}
+          {profile.seasons.map((s) =>
+            s.kind === 'seatless' ? (
+              <tr key={s.year}>
+                <td>{s.year}</td>
+                <td className={table.number}>{s.age}</td>
+                <td colSpan={12} className={table.empty}>
+                  No team
+                </td>
+              </tr>
+            ) : (
+              <tr key={s.year}>
+                <td>{s.year}</td>
+                <td className={table.number}>{s.age}</td>
+                <td>
+                  <TeamLink teamId={s.teamId} name={s.teamName} onTeam={onTeam} />
+                </td>
+                <td>{s.teammateNames}</td>
+                <td className={table.number}>{s.qualifyingHeadToHead}</td>
+                <td className={table.number}>{s.raceHeadToHead}</td>
+                <td className={table.number}>{position(s.position, s.complete)}</td>
+                <td className={table.number}>{s.wins}</td>
+                <td className={table.number}>{s.podiums}</td>
+                <td className={table.number}>{s.dnfs}</td>
+                <td className={table.number}>{s.poles}</td>
+                <td className={table.debug}>{rating(s.racePace)}</td>
+                <td className={table.debug}>{rating(s.qualifyingPace)}</td>
+                <td>{s.points}</td>
+              </tr>
+            ),
+          )}
         </tbody>
       </table>
     </Screen>
