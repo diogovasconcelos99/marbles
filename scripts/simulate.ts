@@ -11,6 +11,7 @@
 import { parseArgs, styleText } from 'node:util';
 import { loadSeedWorld, type World } from '../engine';
 import { decimal, NO_VALUE, percent, signed } from '../ui/format';
+import { nameOf } from '../ui/names';
 import {
   STAR_RACE_PACE,
   summariseCareer,
@@ -34,9 +35,6 @@ const seed = Number(values.seed);
 if (!Number.isInteger(seasons) || seasons < 1 || !Number.isInteger(seed) || seed < 0) {
   throw new RangeError('--seasons must be a positive integer and --seed a non-negative integer');
 }
-
-const nameOf = (items: readonly { id: string; name: string }[], id: string) =>
-  items.find((item) => item.id === id)?.name ?? id;
 
 /** Marks a season raced under new regulations, so it shows even without colour. */
 const REGULATION_MARK = '★';

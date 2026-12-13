@@ -3,6 +3,7 @@ import {
   constructorStandings,
   createRng,
   driverStandings,
+  SEED_YEAR,
   simulateSeason,
   type World,
 } from '../engine';
@@ -99,7 +100,7 @@ export function summarise(world: World, seasons: number, firstSeed: number): Sum
   let finishes = 0;
 
   for (let i = 0; i < seasons; i++) {
-    const { season } = simulateSeason(world, 2026, createRng((firstSeed + i) >>> 0));
+    const { season } = simulateSeason(world, SEED_YEAR, createRng((firstSeed + i) >>> 0));
 
     for (const row of driverStandings(season, world.points)) {
       const total = totals.get(row.id);
@@ -131,26 +132,22 @@ export function summarise(world: World, seasons: number, firstSeed: number): Sum
       if (winnerStart === 0 || winnerStart === 1) frontRowWins += 1;
       const poleSitter = totals.get(grid[0]?.driverId ?? '');
       if (poleSitter) poleSitter.poles += 1;
-      classified.forEach(({ driverId }, index) => {
+      classified.forEach(({ driverId, teamId }, index) => {
         const placesGained = grid.findIndex((car) => car.driverId === driverId) - index;
         placesMoved += Math.abs(placesGained);
         finishes += 1;
-        const total = totals.get(driverId);
-        if (total) total.placesGained += placesGained;
-        const team = teamTotals.get(classified[index]?.teamId ?? '');
+        const team = teamTotals.get(teamId);
         if (team) {
           team.placesGained += placesGained;
           team.positions += index + 1;
           team.finishes += 1;
         }
-      });
 
-      classified.forEach(({ driverId, teamId }, index) => {
         const total = totals.get(driverId);
         if (!total) return;
+        total.placesGained += placesGained;
         total.positions += index + 1;
         total.finishes += 1;
-
         classified.forEach((other, otherIndex) => {
           if (other.teamId !== teamId || other.driverId === driverId) return;
           if (index < otherIndex) total.ahead += 1;

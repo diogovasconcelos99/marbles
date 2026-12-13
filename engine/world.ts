@@ -5,6 +5,7 @@ import {
   driverSchema,
   isActive,
   isProspect,
+  issueReporter,
   MAX_RATING,
   seatSchema,
   teamSchema,
@@ -64,6 +65,10 @@ export const balanceSchema = z
         /** No car rating falls below this. */
         minCarRating: z.number().int().min(0).max(MAX_RATING),
       })
+      .refine(
+        ({ minCarRating, newRegulationsMaxRating }) => minCarRating <= newRegulationsMaxRating,
+        'minCarRating must not be above newRegulationsMaxRating',
+      )
       .readonly(),
     /**
      * How driver skill changes with age between seasons. The expected change follows two
@@ -250,8 +255,7 @@ export const worldSchema = z
     nationalities: z.array(nationalitySchema).min(1).readonly(),
   })
   .superRefine((world, ctx) => {
-    const report = (message: string, path: PropertyKey[]) =>
-      ctx.addIssue({ code: 'custom', message, path });
+    const report = issueReporter(ctx);
 
     const uniqueIds = (key: 'teams' | 'drivers' | 'circuits') => {
       const ids = new Set(world[key].map((item) => item.id));

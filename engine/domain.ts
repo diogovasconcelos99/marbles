@@ -24,6 +24,16 @@ const rating = z.number().min(MIN_RATING).max(MAX_RATING);
 export function clampRating(value: number): number {
   return clamp(value, MIN_RATING, MAX_RATING);
 }
+/**
+ * The `report(message, path)` shorthand the schemas' cross-checks use to add a custom issue to a
+ * refinement's context.
+ */
+export function issueReporter(ctx: {
+  addIssue(issue: { code: 'custom'; message: string; path: PropertyKey[] }): void;
+}) {
+  return (message: string, path: PropertyKey[]) => ctx.addIssue({ code: 'custom', message, path });
+}
+
 /** Probability that one car finishes a race. */
 const reliability = z.number().min(0).max(1);
 
@@ -174,15 +184,14 @@ export const seasonSchema = z
     results: z.array(raceResultSchema).readonly(),
   })
   .superRefine((season, ctx) => {
-    const report = (message: string, path: PropertyKey[]) =>
-      ctx.addIssue({ code: 'custom', message, path });
+    const report = issueReporter(ctx);
 
     const teamByDriver = new Map(season.entries.map((e) => [e.driverId, e.teamId]));
     if (teamByDriver.size !== season.entries.length) {
       report('A driver is entered more than once', ['entries']);
     }
+    const { cars, race, qualifying } = season.ratings;
     season.entries.forEach(({ driverId, teamId }, index) => {
-      const { cars, race, qualifying } = season.ratings;
       if (!(teamId in cars) || !(driverId in race) || !(driverId in qualifying)) {
         report('Every entry needs ratings', ['entries', index]);
       }
