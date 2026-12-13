@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { seasonSchema, type Season, type Seat } from './domain';
+import { issueReporter, seasonSchema, type Season, type Seat } from './domain';
 import { ageDrivers } from './ageing';
 import { developCars } from './development';
 import { retireDrivers } from './retirement';
@@ -32,8 +32,7 @@ const careerSchema = z
     history: z.array(seasonSchema).readonly(),
   })
   .superRefine(({ playerDriverId, world, season, history }, ctx) => {
-    const report = (message: string, path: PropertyKey[]) =>
-      ctx.addIssue({ code: 'custom', message, path });
+    const report = issueReporter(ctx);
 
     const ids = (items: readonly { readonly id: string }[]) => new Set(items.map(({ id }) => id));
     const drivers = ids(world.drivers);

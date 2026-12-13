@@ -41,6 +41,23 @@ describe('season loop', () => {
     expect(rng).toEqual(plain.rng);
   });
 
+  it("treats a free agent who shares a team's id as a free agent, not as on the grid", () => {
+    const [first] = world.drivers;
+    const [team] = world.teams;
+    if (!first || !team) throw new Error('Seed world is empty');
+    const namesake = { ...first, id: team.id, racePace: 81.5, qualifyingPace: 82.5 };
+
+    const { season } = createSeason(
+      { ...world, drivers: [...world.drivers, namesake] },
+      2026,
+      createRng(1),
+    );
+
+    expect(season.ratings.freeAgents).toEqual({ [team.id]: { race: 81.5, qualifying: 82.5 } });
+    expect(season.ratings.race).not.toHaveProperty(team.id);
+    expect(season.form.drivers).not.toHaveProperty(team.id);
+  });
+
   it('records the paces of active drivers without a seat, and of nobody else', () => {
     const [first] = world.drivers;
     if (!first) throw new Error('Seed world is empty');

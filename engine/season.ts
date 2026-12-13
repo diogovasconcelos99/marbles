@@ -19,10 +19,15 @@ export function createSeason(world: World, year: number, rng: Rng): SeasonStep {
       }),
     );
 
-  /* Only drivers on the grid get a form, in world order, so retired drivers draw nothing. */
-  const entered = new Set(world.entries.flatMap((e) => [e.driverId, e.teamId]));
+  /*
+   * Only drivers on the grid get a form, in world order, so retired drivers draw nothing. Driver
+   * and team ids are kept apart, so a driver can never share an id with a team's car.
+   */
+  const enteredDrivers = new Set(world.entries.map((e) => e.driverId));
+  const enteredTeams = new Set(world.entries.map((e) => e.teamId));
+  const onGrid = world.drivers.filter((d) => enteredDrivers.has(d.id));
   const teams = rollForm(world.teams);
-  const drivers = rollForm(world.drivers.filter((d) => entered.has(d.id)));
+  const drivers = rollForm(onGrid);
 
   const season: Season = {
     year,
@@ -32,18 +37,14 @@ export function createSeason(world: World, year: number, rng: Rng): SeasonStep {
     ratings: {
       cars: Object.fromEntries(
         world.teams
-          .filter((t) => entered.has(t.id))
+          .filter((t) => enteredTeams.has(t.id))
           .map((t) => [t.id, { carRating: t.carRating, reliability: t.reliability }]),
       ),
-      race: Object.fromEntries(
-        world.drivers.filter((d) => entered.has(d.id)).map((d) => [d.id, d.racePace]),
-      ),
-      qualifying: Object.fromEntries(
-        world.drivers.filter((d) => entered.has(d.id)).map((d) => [d.id, d.qualifyingPace]),
-      ),
+      race: Object.fromEntries(onGrid.map((d) => [d.id, d.racePace])),
+      qualifying: Object.fromEntries(onGrid.map((d) => [d.id, d.qualifyingPace])),
       freeAgents: Object.fromEntries(
         world.drivers
-          .filter((d) => isActive(d) && !entered.has(d.id))
+          .filter((d) => isActive(d) && !enteredDrivers.has(d.id))
           .map((d) => [d.id, { race: d.racePace, qualifying: d.qualifyingPace }]),
       ),
     },

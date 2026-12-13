@@ -42,8 +42,8 @@ export interface Retirements {
 }
 
 /**
- * Decides who retires after `season`, which must be complete and the latest in `lastSeasonRaced`. Every active driver except the
- * player draws once, whatever their chance, so one driver's chance never shifts the draws of the
+ * Decides who retires after `season`, which must be complete and the latest in `lastSeasonRaced`.
+ * Every active driver except the player draws once, whatever their chance, so one driver's chance never shifts the draws of the
  * others: first the entered drivers in entry order, with the ages and paces the season was raced
  * with, then the free agents in world order, with their ages that season and current paces.
  * Everyone who retires gets `season` as `retiredAfter`, free agents who sat it out included. A
@@ -67,6 +67,8 @@ export function retireDrivers(
   const entered = new Set(season.entries.map(({ driverId }) => driverId));
   const freeAgents = world.drivers.filter((d) => isActive(d) && !entered.has(d.id));
 
+  const driversById = new Map(world.drivers.map((d) => [d.id, d]));
+
   const retiredIds = new Set<string>();
   const roll = (driver: Driver, pace: number, hasRaced: boolean) => {
     const chance = retirementChance(retirement, ageIn(driver, season.year), pace, gridAveragePace);
@@ -77,7 +79,7 @@ export function retireDrivers(
 
   for (const { driverId } of season.entries) {
     if (driverId === playerDriverId) continue;
-    const driver = world.drivers.find((d) => d.id === driverId);
+    const driver = driversById.get(driverId);
     if (!driver || !isActive(driver)) continue;
     roll(driver, racedPaceOf(driverId), true);
   }

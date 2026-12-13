@@ -129,6 +129,19 @@ describe('worldSchema', () => {
         },
       },
     ],
+    [
+      'a minimum car rating above the new regulations cap',
+      {
+        balance: {
+          ...world.balance,
+          development: {
+            ...world.balance.development,
+            minCarRating: 96,
+            newRegulationsMaxRating: 95,
+          },
+        },
+      },
+    ],
     ['no nationalities for rookies', { nationalities: [] }],
     [
       'a prospect on the grid',
