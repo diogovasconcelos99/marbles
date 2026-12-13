@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ageIn, isActive, noDriverStats, type Driver } from '../engine';
+import { ageIn, noDriverStats, type Driver } from '../engine';
 import { namesOf } from './names';
 import { retiredDriversView } from './retiredDriversView';
 import { statsOf } from './statsView';
@@ -37,7 +37,6 @@ const career = fakeCareer({
 
 beforeEach(() => {
   vi.mocked(namesOf).mockReturnValue(fakeNames);
-  vi.mocked(isActive).mockImplementation((driver) => driver.retiredAfter === undefined);
   /* An obviously fake age, so the test shows the view takes it from the engine. */
   vi.mocked(ageIn).mockImplementation((_driver, year) => year - 2000);
   vi.mocked(noDriverStats).mockImplementation((id) => fakeDriverStats(id));
@@ -52,8 +51,8 @@ beforeEach(() => {
           poles: 2,
           titles: 1,
           bySeason: [
-            fakeDriverSeason({ year: 2025, teamId: 'alpha' }),
-            fakeDriverSeason({ year: 2026, teamId: 'beta' }),
+            fakeDriverSeason({ year: 2025, teamId: 'alpha', racePace: 85, qualifyingPace: 86 }),
+            fakeDriverSeason({ year: 2026, teamId: 'beta', racePace: 84, qualifyingPace: 83 }),
           ],
         }),
       ],
@@ -79,8 +78,8 @@ describe('retiredDriversView', () => {
       lastSeason: 2026,
       lastTeamId: 'beta',
       lastTeamName: 'Team beta',
-      racePace: 81,
-      qualifyingPace: 82,
+      racePace: 84,
+      qualifyingPace: 83,
       seasons: 2,
       starts: 6,
       wins: 3,
@@ -103,5 +102,18 @@ describe('retiredDriversView', () => {
       lastTeamId: '',
       lastTeamName: '',
     });
+  });
+
+  it("shows the pace a driver last raced with, not the world's, which kept ageing after", () => {
+    const zoe = retiredDriversView(career).find((row) => row.driverId === 'zoe');
+
+    expect(zoe).toMatchObject({ racePace: 84, qualifyingPace: 83 });
+    expect(career.world.drivers.find((d) => d.id === 'zoe')).toMatchObject({ racePace: 81 });
+  });
+
+  it('falls back to the world pace for a driver who never raced in the career', () => {
+    const xia = retiredDriversView(career).find((row) => row.driverId === 'xia');
+
+    expect(xia).toMatchObject({ racePace: 81, qualifyingPace: 82 });
   });
 });
