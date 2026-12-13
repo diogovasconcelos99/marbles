@@ -78,7 +78,7 @@ describe('RetiredDrivers', () => {
       ],
       [
         '2031',
-        'ZoeJapan',
+        'Zoe2× WCJapan',
         'Age',
         '39',
         '2029, Beta',
@@ -92,6 +92,14 @@ describe('RetiredDrivers', () => {
         '2',
       ],
       ['2030', 'XiaChina', 'No seat', '38', '', '80.0', '80.0', '0', '0', '0', '0', '0', '0'],
+    ]);
+  });
+
+  it('marks the champions among the retired drivers, and only them', () => {
+    renderRows();
+
+    expect(screen.getAllByTitle(/champion/i).map((marker) => marker.title)).toEqual([
+      '2-time champion',
     ]);
   });
 
