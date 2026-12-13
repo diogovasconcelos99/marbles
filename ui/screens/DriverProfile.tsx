@@ -1,4 +1,4 @@
-import { DriverLinks } from '../components/DriverLinks';
+import { DriverListLink } from '../components/DriverListLink';
 import { FactsTable } from '../components/FactsTable';
 import { Screen } from '../components/Screen';
 import { TeamLink } from '../components/TeamLink';
@@ -159,7 +159,7 @@ export function DriverProfile({ profile, onBack, onTeam, onDriver, onClose }: Dr
                   <TeamLink teamId={s.teamId} name={s.teamName} onTeam={onTeam} />
                 </td>
                 <td>
-                  <DriverLinks drivers={s.teammates} onDriver={onDriver} />
+                  <DriverListLink drivers={s.teammates} onDriver={onDriver} />
                 </td>
                 <td className={table.number}>{s.qualifyingHeadToHead}</td>
                 <td className={table.number}>{s.raceHeadToHead}</td>
