@@ -1,4 +1,4 @@
-import { ageIn, isActive, noDriverStats, type Career, type RetirementReason } from '../engine';
+import { ageIn, noDriverStats, type Career, type RetirementReason } from '../engine';
 import { namesOf } from './names';
 import { statsOf } from './statsView';
 
@@ -39,9 +39,8 @@ export function retiredDriversView(career: Career): RetiredDriverRow[] {
   return career.world.drivers
     .flatMap((driver) => {
       const { retiredAfter, retirementReason } = driver;
-      if (isActive(driver) || retiredAfter === undefined || retirementReason === undefined) {
-        return [];
-      }
+      /* A retired driver always has both; checking them narrows the types. */
+      if (retiredAfter === undefined || retirementReason === undefined) return [];
       const totals = stats.drivers.get(driver.id) ?? noDriverStats(driver.id);
       const lastRaced = totals.bySeason.at(-1);
       const lastTeamId = lastRaced?.teamId ?? '';
@@ -56,8 +55,12 @@ export function retiredDriversView(career: Career): RetiredDriverRow[] {
           lastSeason: lastRaced?.year ?? null,
           lastTeamId,
           lastTeamName: lastTeamId ? names.team(lastTeamId) : '',
-          racePace: driver.racePace,
-          qualifyingPace: driver.qualifyingPace,
+          /*
+           * The world's paces kept ageing through any seasons sat out before retiring, so take
+           * the ones of the last season raced.
+           */
+          racePace: lastRaced?.racePace ?? driver.racePace,
+          qualifyingPace: lastRaced?.qualifyingPace ?? driver.qualifyingPace,
           seasons: totals.seasons,
           starts: totals.starts,
           wins: totals.wins,

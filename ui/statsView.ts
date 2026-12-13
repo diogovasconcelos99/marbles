@@ -4,7 +4,6 @@ import {
   careerStats,
   driversOfTeam,
   expectedPositions,
-  isActive,
   isProspect,
   isRookieIn,
   noDriverStats,
@@ -93,8 +92,8 @@ export interface DriverProfileView {
   readonly age: number;
   readonly birthYear: number;
   /**
-   * Debug: the driver's race and qualifying pace this season. Off the grid, a free agent's
-   * current pace; null for a retired driver who is not entered.
+   * Debug: the driver's race and qualifying pace this season. Off the grid, the pace the season
+   * recorded for its free agents; null for a retired driver who is not entered.
    */
   readonly racePace: number | null;
   readonly qualifyingPace: number | null;
@@ -114,7 +113,8 @@ export function driverProfileView(career: Career, driverId: string): DriverProfi
   if (!driver) return null;
   /* A driver who has not raced yet, such as a prospect, has a profile with nothing in it. */
   const stats = allStats.drivers.get(driverId) ?? noDriverStats(driverId);
-  const freeAgentPace = (pace: number) => (isActive(driver) ? pace : null);
+  /* Off the grid, the pace recorded for the season's free agents; none for a retired driver. */
+  const freeAgentPace = career.season.ratings.freeAgents?.[driverId];
   const names = namesOf(career);
   const seasonsByYear = new Map(careerSeasons(career).map((season) => [season.year, season]));
   const teammatesIn = (year: number, teamId: string) => {
@@ -180,9 +180,8 @@ export function driverProfileView(career: Career, driverId: string): DriverProfi
     titleYears: allStats.champions.filter((c) => c.driverId === driverId).map((c) => c.year),
     age: ageIn(driver, career.season.year),
     birthYear: driver.birthYear,
-    racePace: career.season.ratings.race[driverId] ?? freeAgentPace(driver.racePace),
-    qualifyingPace:
-      career.season.ratings.qualifying[driverId] ?? freeAgentPace(driver.qualifyingPace),
+    racePace: career.season.ratings.race[driverId] ?? freeAgentPace?.race ?? null,
+    qualifyingPace: career.season.ratings.qualifying[driverId] ?? freeAgentPace?.qualifying ?? null,
     totals: [
       ['Seasons', String(stats.seasons)],
       ['Titles', String(stats.titles)],
