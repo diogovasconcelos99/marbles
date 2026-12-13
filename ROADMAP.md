@@ -65,9 +65,12 @@ Each milestone ends with something playable or testable, and each one adds a lay
 - [x] End-of-season rollover
 - [x] Driver ageing, progression and retirement
 - [x] New rookies entering the world each year (prospects join a free-agent pool; teams sign the ones they want)
-- [ ] Contract system: offers, negotiation, being dropped or signed (contracts and their lengths done; offers to the player next)
-- [x] Simple driver market (AI teams; offers to the player still to come)
+- [x] Contract system for AI drivers: contracts and their lengths, being dropped or signed
+- [ ] Contract system for the player: offers, negotiation on contract length, being dropped or signed. The player follows the same market rules as AI drivers: with no seat they sit out a year as a free agent and try again
+- [x] Simple driver market (AI teams)
 - [x] Team strength changing year to year (development, regulation shake-ups every 5 years; budgets later)
+- [ ] Player retirement: the player follows the same retirement rules as AI drivers (age, too many winters without a seat), and can also choose to retire at the end of a season
+- [ ] After the player retires, the career keeps simulating season after season until the player starts a new career from the main menu
 
 **Done when:** you can play 10+ consecutive seasons and the world still feels coherent.
 
