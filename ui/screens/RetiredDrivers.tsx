@@ -1,4 +1,5 @@
 import { DriverLink } from '../components/DriverLink';
+import { DriverMarkers } from '../components/DriverMarkers';
 import { Screen } from '../components/Screen';
 import { TeamLink } from '../components/TeamLink';
 import table from '../components/Table.module.css';
@@ -85,6 +86,7 @@ export function RetiredDrivers({ rows, onDriver, onTeam, onBack }: RetiredDriver
                 <td>{row.retiredAfter}</td>
                 <td>
                   <DriverLink driverId={row.driverId} name={row.name} onDriver={onDriver} />
+                  <DriverMarkers rookie={false} titles={row.titles} />
                   <span className={table.detail}>{row.nationality}</span>
                 </td>
                 <td>{RETIREMENT_REASON_LABELS[row.reason]}</td>

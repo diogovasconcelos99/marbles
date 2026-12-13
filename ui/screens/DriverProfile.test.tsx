@@ -44,6 +44,8 @@ const profile: DriverProfileView = {
       age: 24,
       teamId: 'alpha',
       teamName: 'Alpha',
+      carRating: 91.4,
+      carRank: 1,
       racePace: 90,
       qualifyingPace: 92,
       position: 1,
@@ -63,6 +65,8 @@ const profile: DriverProfileView = {
       age: 25,
       teamId: 'alpha',
       teamName: 'Alpha',
+      carRating: 88.2,
+      carRank: 3,
       racePace: 90.6,
       qualifyingPace: 92.4,
       position: 4,
@@ -87,6 +91,7 @@ describe('DriverProfile', () => {
         onBack={vi.fn()}
         onTeam={vi.fn()}
         onDriver={vi.fn()}
+        onYear={vi.fn()}
         onClose={vi.fn()}
       />,
     );
@@ -105,6 +110,7 @@ describe('DriverProfile', () => {
         onBack={vi.fn()}
         onTeam={vi.fn()}
         onDriver={vi.fn()}
+        onYear={vi.fn()}
         onClose={vi.fn()}
       />,
     );
@@ -123,14 +129,15 @@ describe('DriverProfile', () => {
         '2026',
         '24',
         'Alpha',
+        '91.4 (1st)',
         'Bea',
         '15 - 8',
         '13 - 10',
         'P1',
+        '5',
         '3',
         '8',
         '1',
-        '5',
         '90.0',
         '92.0',
         '300',
@@ -139,13 +146,14 @@ describe('DriverProfile', () => {
         '2027',
         '25',
         'Alpha',
+        '88.2 (3rd)',
         'Bea',
         '1 - 2',
         '2 - 1',
         'P4 (running)',
         '0',
-        '1',
         '0',
+        '1',
         '0',
         '90.6',
         '92.4',
@@ -161,6 +169,7 @@ describe('DriverProfile', () => {
         onBack={vi.fn()}
         onTeam={vi.fn()}
         onDriver={vi.fn()}
+        onYear={vi.fn()}
         onClose={vi.fn()}
       />,
     );
@@ -175,6 +184,7 @@ describe('DriverProfile', () => {
         onBack={vi.fn()}
         onTeam={vi.fn()}
         onDriver={vi.fn()}
+        onYear={vi.fn()}
         onClose={vi.fn()}
       />,
     );
@@ -192,6 +202,7 @@ describe('DriverProfile', () => {
         onBack={vi.fn()}
         onTeam={vi.fn()}
         onDriver={vi.fn()}
+        onYear={vi.fn()}
         onClose={vi.fn()}
       />,
     );
@@ -208,6 +219,7 @@ describe('DriverProfile', () => {
         onBack={vi.fn()}
         onTeam={vi.fn()}
         onDriver={vi.fn()}
+        onYear={vi.fn()}
         onClose={vi.fn()}
       />,
     );
@@ -223,6 +235,7 @@ describe('DriverProfile', () => {
         onBack={vi.fn()}
         onTeam={vi.fn()}
         onDriver={vi.fn()}
+        onYear={vi.fn()}
         onClose={vi.fn()}
       />,
     );
@@ -245,6 +258,7 @@ describe('DriverProfile', () => {
         onBack={vi.fn()}
         onTeam={vi.fn()}
         onDriver={vi.fn()}
+        onYear={vi.fn()}
         onClose={vi.fn()}
       />,
     );
@@ -266,6 +280,7 @@ describe('DriverProfile', () => {
         onBack={vi.fn()}
         onTeam={vi.fn()}
         onDriver={vi.fn()}
+        onYear={vi.fn()}
         onClose={vi.fn()}
       />,
     );
@@ -282,6 +297,7 @@ describe('DriverProfile', () => {
         onBack={vi.fn()}
         onTeam={vi.fn()}
         onDriver={vi.fn()}
+        onYear={vi.fn()}
         onClose={vi.fn()}
       />,
     );
@@ -298,6 +314,7 @@ describe('DriverProfile', () => {
         onBack={onBack}
         onTeam={vi.fn()}
         onDriver={vi.fn()}
+        onYear={vi.fn()}
         onClose={vi.fn()}
       />,
     );
@@ -315,6 +332,7 @@ describe('DriverProfile', () => {
         onBack={vi.fn()}
         onTeam={onTeam}
         onDriver={vi.fn()}
+        onYear={vi.fn()}
         onClose={vi.fn()}
       />,
     );
@@ -333,6 +351,7 @@ describe('DriverProfile', () => {
         onBack={vi.fn()}
         onTeam={vi.fn()}
         onDriver={onDriver}
+        onYear={vi.fn()}
         onClose={vi.fn()}
       />,
     );
@@ -343,6 +362,29 @@ describe('DriverProfile', () => {
     expect(onDriver).toHaveBeenCalledWith('bea');
   });
 
+  it("opens a season's standings from its year, seasons without a seat included", () => {
+    const onYear = vi.fn();
+    render(
+      <DriverProfile
+        profile={{
+          ...profile,
+          seasons: [{ kind: 'seatless', year: 2028, age: 26 }, ...profile.seasons],
+        }}
+        onBack={vi.fn()}
+        onTeam={vi.fn()}
+        onDriver={vi.fn()}
+        onYear={onYear}
+        onClose={vi.fn()}
+      />,
+    );
+
+    for (const year of ['2028', '2026', '2027']) {
+      fireEvent.click(screen.getByRole('button', { name: year }));
+    }
+
+    expect(onYear.mock.calls).toEqual([[2028], [2026], [2027]]);
+  });
+
   it('Close calls onClose', () => {
     const onClose = vi.fn();
     render(
@@ -351,6 +393,7 @@ describe('DriverProfile', () => {
         onBack={vi.fn()}
         onTeam={vi.fn()}
         onDriver={vi.fn()}
+        onYear={vi.fn()}
         onClose={onClose}
       />,
     );

@@ -3,7 +3,7 @@ import { FactsTable } from '../components/FactsTable';
 import { Screen } from '../components/Screen';
 import { TeamLink } from '../components/TeamLink';
 import table from '../components/Table.module.css';
-import { championTitle, debutLine, NO_VALUE, position, rating } from '../format';
+import { championTitle, debutLine, NO_VALUE, ordinal, position, rating } from '../format';
 import type { DriverProfileView } from '../statsView';
 
 interface DriverProfileProps {
@@ -16,10 +16,24 @@ interface DriverProfileProps {
   readonly onTeam: (teamId: string) => void;
   /** Opens another driver's profile, such as a teammate's. */
   readonly onDriver: (driverId: string) => void;
+  /** Opens a season's standings. */
+  readonly onYear: (year: number) => void;
 }
 
-export function DriverProfile({ profile, onBack, onTeam, onDriver, onClose }: DriverProfileProps) {
+export function DriverProfile({
+  profile,
+  onBack,
+  onTeam,
+  onDriver,
+  onYear,
+  onClose,
+}: DriverProfileProps) {
   const { headToHead: h2h } = profile;
+  const yearLink = (year: number) => (
+    <button type="button" className={table.link} onClick={() => onYear(year)}>
+      {year}
+    </button>
+  );
   return (
     <Screen
       title={profile.name}
@@ -93,7 +107,7 @@ export function DriverProfile({ profile, onBack, onTeam, onDriver, onClose }: Dr
         </tbody>
       </table>
 
-      <table className={table.table}>
+      <table className={`${table.table} ${table.dense}`}>
         <caption>Season by season</caption>
         <thead>
           <tr>
@@ -102,6 +116,13 @@ export function DriverProfile({ profile, onBack, onTeam, onDriver, onClose }: Dr
               Age
             </th>
             <th scope="col">Team</th>
+            <th
+              scope="col"
+              className={table.debug}
+              title="Debug: car rating that season, and its rank among that season's cars"
+            >
+              Car
+            </th>
             <th scope="col">Teammate</th>
             <th
               scope="col"
@@ -121,6 +142,9 @@ export function DriverProfile({ profile, onBack, onTeam, onDriver, onClose }: Dr
               Pos
             </th>
             <th scope="col" className={table.number}>
+              Poles
+            </th>
+            <th scope="col" className={table.number}>
               Wins
             </th>
             <th scope="col" className={table.number}>
@@ -128,9 +152,6 @@ export function DriverProfile({ profile, onBack, onTeam, onDriver, onClose }: Dr
             </th>
             <th scope="col" className={table.number}>
               DNF
-            </th>
-            <th scope="col" className={table.number}>
-              Poles
             </th>
             <th scope="col" className={table.debug} title="Debug: race pace that season">
               Race
@@ -145,29 +166,32 @@ export function DriverProfile({ profile, onBack, onTeam, onDriver, onClose }: Dr
           {profile.seasons.map((s) =>
             s.kind === 'seatless' ? (
               <tr key={s.year}>
-                <td>{s.year}</td>
+                <td>{yearLink(s.year)}</td>
                 <td className={table.number}>{s.age}</td>
-                <td colSpan={12} className={table.empty}>
+                <td colSpan={13} className={table.empty}>
                   No team
                 </td>
               </tr>
             ) : (
               <tr key={s.year}>
-                <td>{s.year}</td>
+                <td>{yearLink(s.year)}</td>
                 <td className={table.number}>{s.age}</td>
-                <td>
+                <td className={table.nowrap}>
                   <TeamLink teamId={s.teamId} name={s.teamName} onTeam={onTeam} />
+                </td>
+                <td className={`${table.debug} ${table.ranked}`}>
+                  {rating(s.carRating)} <span className={table.rank}>({ordinal(s.carRank)})</span>
                 </td>
                 <td>
                   <DriverListLink drivers={s.teammates} onDriver={onDriver} />
                 </td>
-                <td className={table.number}>{s.qualifyingHeadToHead}</td>
-                <td className={table.number}>{s.raceHeadToHead}</td>
+                <td className={`${table.number} ${table.nowrap}`}>{s.qualifyingHeadToHead}</td>
+                <td className={`${table.number} ${table.nowrap}`}>{s.raceHeadToHead}</td>
                 <td className={table.number}>{position(s.position, s.complete)}</td>
+                <td className={table.number}>{s.poles}</td>
                 <td className={table.number}>{s.wins}</td>
                 <td className={table.number}>{s.podiums}</td>
                 <td className={table.number}>{s.dnfs}</td>
-                <td className={table.number}>{s.poles}</td>
                 <td className={table.debug}>{rating(s.racePace)}</td>
                 <td className={table.debug}>{rating(s.qualifyingPace)}</td>
                 <td>{s.points}</td>

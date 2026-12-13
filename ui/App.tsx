@@ -99,8 +99,10 @@ export function App({ store }: AppProps) {
     const isCurrent = viewedSeason === career?.season;
     const years = career ? careerSeasons(career).map((s) => s.year) : [];
     const pickYear = (year: number) => setViewedYear(year === career?.season.year ? null : year);
+    // Also closes any open profile, so a year picked inside one shows its standings.
     const openYearStandings = (year: number) => {
       pickYear(year);
+      setProfiles([]);
       setScreen('standings');
     };
     const open = (profile: Profile) => setProfiles((open) => openProfile(open, profile));
@@ -118,6 +120,7 @@ export function App({ store }: AppProps) {
             profile={profile}
             onTeam={openTeam}
             onDriver={openDriver}
+            onYear={openYearStandings}
             onBack={back}
             onClose={close}
           />

@@ -17,6 +17,14 @@ export function rating(value: number): string {
   return value.toFixed(1);
 }
 
+/** A rank as an ordinal: "1st", "2nd", "3rd", "4th", "11th", "22nd". */
+export function ordinal(rank: number): string {
+  const lastTwoDigits = rank % 100;
+  if (lastTwoDigits >= 11 && lastTwoDigits <= 13) return `${rank}th`;
+  const suffixes: Record<number, string> = { 1: 'st', 2: 'nd', 3: 'rd' };
+  return `${rank}${suffixes[rank % 10] ?? 'th'}`;
+}
+
 /** One decimal, or NO_VALUE for null: "5.3". */
 export function decimal(value: number | null): string {
   return value === null ? NO_VALUE : value.toFixed(1);
