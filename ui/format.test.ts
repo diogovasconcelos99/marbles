@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import {
-  carPerformance,
   championMark,
   championTitle,
   debutLine,
@@ -16,10 +15,6 @@ import {
 } from './format';
 
 describe('format', () => {
-  it('writes a car rating with its rank', () => {
-    expect(carPerformance(91.14, 2)).toBe('91.1 (2nd)');
-  });
-
   it('writes ranks as ordinals, with the teens ending in "th"', () => {
     expect([1, 2, 3, 4, 11, 12, 13, 21, 22, 23, 101, 111].map(ordinal)).toEqual([
       '1st',

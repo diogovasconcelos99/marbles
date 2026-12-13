@@ -3,7 +3,7 @@ import { FactsTable } from '../components/FactsTable';
 import { Screen } from '../components/Screen';
 import { TeamLink } from '../components/TeamLink';
 import table from '../components/Table.module.css';
-import { carPerformance, championTitle, debutLine, NO_VALUE, position, rating } from '../format';
+import { championTitle, debutLine, NO_VALUE, ordinal, position, rating } from '../format';
 import type { DriverProfileView } from '../statsView';
 
 interface DriverProfileProps {
@@ -165,7 +165,9 @@ export function DriverProfile({ profile, onBack, onTeam, onDriver, onClose }: Dr
                 <td>
                   <TeamLink teamId={s.teamId} name={s.teamName} onTeam={onTeam} />
                 </td>
-                <td className={table.debug}>{carPerformance(s.carRating, s.carRank)}</td>
+                <td className={`${table.debug} ${table.ranked}`}>
+                  {rating(s.carRating)} <span className={table.rank}>({ordinal(s.carRank)})</span>
+                </td>
                 <td>
                   <DriverListLink drivers={s.teammates} onDriver={onDriver} />
                 </td>

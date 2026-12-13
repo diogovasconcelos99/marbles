@@ -82,6 +82,18 @@
   font-variant-numeric: tabular-nums;
 }
 
+/* A value with its rank after it, such as a car rating: one line, the values aligned. */
+.table .ranked {
+  white-space: nowrap;
+}
+
+/* Fixed width, so the value before it lines up from "(1st)" to "(11th)". */
+.rank {
+  display: inline-block;
+  min-width: 5ch;
+  text-align: left;
+}
+
 /* A short label-and-value table, sized to its content. */
 .table.compact {
   width: auto;

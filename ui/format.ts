@@ -25,11 +25,6 @@ export function ordinal(rank: number): string {
   return `${rank}${suffixes[rank % 10] ?? 'th'}`;
 }
 
-/** A car rating with where it ranked that season: "91.1 (2nd)". */
-export function carPerformance(carRating: number, rank: number): string {
-  return `${rating(carRating)} (${ordinal(rank)})`;
-}
-
 /** One decimal, or NO_VALUE for null: "5.3". */
 export function decimal(value: number | null): string {
   return value === null ? NO_VALUE : value.toFixed(1);
