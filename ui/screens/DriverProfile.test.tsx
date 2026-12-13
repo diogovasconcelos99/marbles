@@ -15,6 +15,7 @@ const profile: DriverProfileView = {
   isPlayer: true,
   nationality: 'Spain',
   retiredAfter: null,
+  retirementReason: null,
   prospect: false,
   rookie: false,
   titleYears: [],
@@ -171,7 +172,13 @@ describe('DriverProfile', () => {
   it('says when the driver retired instead of having no seat', () => {
     render(
       <DriverProfile
-        profile={{ ...profile, teamId: '', teamName: '', retiredAfter: 2031 }}
+        profile={{
+          ...profile,
+          teamId: '',
+          teamName: '',
+          retiredAfter: 2031,
+          retirementReason: 'age',
+        }}
         onBack={vi.fn()}
         onTeam={vi.fn()}
         onClose={vi.fn()}
@@ -180,6 +187,27 @@ describe('DriverProfile', () => {
 
     expect(screen.getByText(/Retired after 2031\./)).toBeTruthy();
     expect(screen.queryByText(/Not on the grid/)).toBeNull();
+  });
+
+  it('says when the driver retired after too long without a seat', () => {
+    render(
+      <DriverProfile
+        profile={{
+          ...profile,
+          teamId: '',
+          teamName: '',
+          retiredAfter: 2031,
+          retirementReason: 'seatless',
+        }}
+        onBack={vi.fn()}
+        onTeam={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+
+    expect(
+      screen.getByText(/Retired after 2031, after too many winters without a seat\./),
+    ).toBeTruthy();
   });
 
   it('marks a rookie season and lists the title years of a champion', () => {

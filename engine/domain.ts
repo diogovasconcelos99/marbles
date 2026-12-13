@@ -27,6 +27,13 @@ export function clampRating(value: number): number {
 /** Probability that one car finishes a race. */
 const reliability = z.number().min(0).max(1);
 
+/**
+ * Why a driver retired: `age` for the roll after each season, whose chance grows with age, and
+ * `seatless` for going too many winters in a row without a seat.
+ */
+export const RETIREMENT_REASONS = ['age', 'seatless'] as const;
+export type RetirementReason = (typeof RETIREMENT_REASONS)[number];
+
 export const driverSchema = z
   .strictObject({
     id,
@@ -46,11 +53,14 @@ export const driverSchema = z
      */
     prospectSince: z.number().int().optional(),
     /**
-     * The last season the driver raced before retiring. Missing while they are still active.
+     * The last season before the driver retired, raced or not: a driver who sat seasons out
+     * without a seat before retiring keeps the last of those. Missing while they are still active.
      * Retired drivers stay in the world so history keeps their names, but never race, age or
      * get a seat again.
      */
     retiredAfter: z.number().int().optional(),
+    /** Why the driver retired, set with `retiredAfter`. */
+    retirementReason: z.enum(RETIREMENT_REASONS).optional(),
     /** What the driver brings over a race distance. */
     racePace: rating,
     /**
@@ -62,6 +72,10 @@ export const driverSchema = z
   .refine(
     (driver) => (driver.debutYear === undefined) !== (driver.prospectSince === undefined),
     'A driver has either a debut year or, as a prospect, a prospectSince year',
+  )
+  .refine(
+    (driver) => (driver.retiredAfter === undefined) === (driver.retirementReason === undefined),
+    'A retired driver has a retirement reason, and an active one has none',
   )
   .refine(
     (driver) =>

@@ -39,7 +39,7 @@ export function DriverProfile({ profile, onBack, onTeam, onClose }: DriverProfil
             Drives for <TeamLink teamId={profile.teamId} name={profile.teamName} onTeam={onTeam} />.
           </>
         ) : profile.retiredAfter !== null ? (
-          `Retired after ${profile.retiredAfter}.`
+          `Retired after ${profile.retiredAfter}${profile.retirementReason === 'seatless' ? ', after too many winters without a seat' : ''}.`
         ) : profile.prospect ? (
           'Prospect, yet to race: a free agent.'
         ) : (

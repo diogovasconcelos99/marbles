@@ -12,6 +12,7 @@ import {
   compareIds,
   createGameState,
   isRegulationYear,
+  lastSeasonsRaced,
   overallPace,
   runOffSeason,
   SEED_YEAR,
@@ -225,6 +226,7 @@ export function summariseCareer(world: World, seasonCount: number, seed: number)
 
   const driverOf = (driverId: string) => career.world.drivers.find((d) => d.id === driverId);
   const seasonOf = (year: number) => seasons.find((season) => season.year === year);
+  const lastRacedBy = lastSeasonsRaced(seasons);
   /* The team each driver last raced for before `year`, and whether that was the season before. */
   const lastTeamBefore = (driverId: string, year: number) => {
     for (let index = seasons.length - 1; index >= 0; index--) {
@@ -331,7 +333,8 @@ export function summariseCareer(world: World, seasonCount: number, seed: number)
       (withoutSeat: boolean) =>
       (driverId: string): CareerRetirement[] => {
         const driver = driverOf(driverId);
-        const lastSeason = driver?.retiredAfter;
+        /* The last season raced, which for a seatless retirement is before `retiredAfter`. */
+        const lastSeason = lastRacedBy.get(driverId);
         const season = lastSeason === undefined ? undefined : seasonOf(lastSeason);
         if (!driver || lastSeason === undefined || !season) return [];
         const overallOf = (id: string) =>

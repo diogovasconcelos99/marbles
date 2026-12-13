@@ -29,6 +29,8 @@ interface CalendarProps {
   readonly onRecords: () => void;
   /** Shows the drivers without a seat this season. */
   readonly onFreeAgents: () => void;
+  /** Shows every driver who has retired. */
+  readonly onRetiredDrivers: () => void;
   /** Debug: completes the next ten seasons at once. */
   readonly onSimSeasons: () => void;
   readonly onMenu: () => void;
@@ -55,6 +57,7 @@ export function Calendar({
   onHistory,
   onRecords,
   onFreeAgents,
+  onRetiredDrivers,
   onSimSeasons,
   onMenu,
   onRace,
@@ -81,6 +84,9 @@ export function Calendar({
           </button>
           <button type="button" onClick={onFreeAgents}>
             Free agents
+          </button>
+          <button type="button" onClick={onRetiredDrivers}>
+            Retired drivers
           </button>
           {currentYear && (
             <button type="button" onClick={onSimSeasons} disabled={busy}>

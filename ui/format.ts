@@ -1,4 +1,5 @@
 /** How numbers are written on screen, so every screen writes them the same way. */
+import type { RetirementReason } from '../engine';
 
 /** Shown where there is no value yet, such as an average with nothing to average. */
 export const NO_VALUE = '-';
@@ -40,6 +41,12 @@ export function position(value: number | null, final = true): string {
   if (value === null) return NO_VALUE;
   return final ? `P${value}` : `P${value} (running)`;
 }
+
+/** Why a driver retired, in a word or two for a table cell. */
+export const RETIREMENT_REASON_LABELS: Readonly<Record<RetirementReason, string>> = {
+  age: 'Age',
+  seatless: 'No seat',
+};
 
 /** Marks a driver in their first season. */
 export const ROOKIE_MARK = 'R';

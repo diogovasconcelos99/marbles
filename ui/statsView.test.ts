@@ -137,6 +137,7 @@ describe('driverProfileView', () => {
       isPlayer: true,
       nationality: 'United Kingdom',
       retiredAfter: null,
+      retirementReason: null,
       prospect: false,
       rookie: false,
       titleYears: [],
@@ -152,7 +153,9 @@ describe('driverProfileView', () => {
   it('marks retirement, the rookie season and every title year', () => {
     const retiredBea = {
       ...fakeWorld,
-      drivers: fakeWorld.drivers.map((d) => (d.id === 'bea' ? { ...d, retiredAfter: 2026 } : d)),
+      drivers: fakeWorld.drivers.map((d) =>
+        d.id === 'bea' ? { ...d, retiredAfter: 2026, retirementReason: 'seatless' as const } : d,
+      ),
     };
     vi.mocked(isRookieIn).mockReturnValue(true);
     vi.mocked(careerStats).mockReturnValue(
@@ -168,6 +171,7 @@ describe('driverProfileView', () => {
 
     expect(driverProfileView({ ...career, world: retiredBea }, 'bea')).toMatchObject({
       retiredAfter: 2026,
+      retirementReason: 'seatless',
       rookie: true,
       titleYears: [2024, 2026],
     });

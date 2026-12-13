@@ -66,6 +66,7 @@ const callbackMocks = () => ({
   onHistory: vi.fn(),
   onRecords: vi.fn(),
   onFreeAgents: vi.fn(),
+  onRetiredDrivers: vi.fn(),
   onSimSeasons: vi.fn(),
   onMenu: vi.fn(),
   onRace: vi.fn(),
@@ -99,6 +100,7 @@ describe('Calendar', () => {
     ['History', 'onHistory'],
     ['Records', 'onRecords'],
     ['Free agents', 'onFreeAgents'],
+    ['Retired drivers', 'onRetiredDrivers'],
     ['Sim 10 seasons (debug)', 'onSimSeasons'],
     ['Main menu', 'onMenu'],
   ] as const)('%s calls %s and nothing else', (button, expected) => {

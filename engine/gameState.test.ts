@@ -256,6 +256,7 @@ describe('season rollover', () => {
         expect(after.world.drivers.find((d) => d.id === retiree.id)).toEqual({
           ...retiree,
           retiredAfter: 2026,
+          retirementReason: 'age',
         });
       }
     });
