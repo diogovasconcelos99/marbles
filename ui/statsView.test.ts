@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   ageIn,
   careerSeasons,
-  careerStats,
   driversOfTeam,
   expectedPositions,
   isProspect,
@@ -11,12 +10,12 @@ import {
   teamOfDriver,
 } from '../engine';
 import { namesOf } from './names';
+import { statsOf } from './statsCache';
 import {
   driverProfileView,
   historyView,
   recordsView,
   RECORD_ROWS,
-  statsOf,
   teamProfileView,
 } from './statsView';
 import { currentSeason, fakeCareer, fakeNames, fakeWorld, pastSeason } from './testing/fakeCareer';
@@ -30,6 +29,7 @@ import {
 
 vi.mock('../engine');
 vi.mock('./names');
+vi.mock('./statsCache');
 
 const career = fakeCareer();
 const teams: Record<string, string> = { ana: 'alpha', bea: 'alpha', carl: 'beta', dan: 'beta' };
@@ -42,20 +42,9 @@ beforeEach(() => {
   vi.mocked(driversOfTeam).mockImplementation((_season, teamId) => lineUps[teamId] ?? []);
   /* An obviously fake age, so the test shows the view takes it from the engine. */
   vi.mocked(ageIn).mockImplementation((_driver, year) => year - 2000);
-  vi.mocked(careerStats).mockReturnValue(fakeCareerStats({}));
+  vi.mocked(statsOf).mockReturnValue(fakeCareerStats({}));
   vi.mocked(isProspect).mockReturnValue(false);
   vi.mocked(noDriverStats).mockImplementation((id) => fakeDriverStats(id));
-});
-
-describe('statsOf', () => {
-  it('asks the engine for stats over every season of the career, with its points system', () => {
-    const stats = fakeCareerStats({ drivers: [fakeDriverStats('ana')] });
-    vi.mocked(careerStats).mockReturnValue(stats);
-
-    expect(statsOf(career)).toBe(stats);
-    expect(careerSeasons).toHaveBeenCalledWith(career);
-    expect(careerStats).toHaveBeenCalledWith([pastSeason, currentSeason], career.world.points);
-  });
 });
 
 describe('driverProfileView', () => {
@@ -122,7 +111,7 @@ describe('driverProfileView', () => {
   });
 
   beforeEach(() => {
-    vi.mocked(careerStats).mockReturnValue(fakeCareerStats({ drivers: [bea] }));
+    vi.mocked(statsOf).mockReturnValue(fakeCareerStats({ drivers: [bea] }));
     vi.mocked(isRookieIn).mockReturnValue(false);
   });
 
@@ -158,7 +147,7 @@ describe('driverProfileView', () => {
       ),
     };
     vi.mocked(isRookieIn).mockReturnValue(true);
-    vi.mocked(careerStats).mockReturnValue(
+    vi.mocked(statsOf).mockReturnValue(
       fakeCareerStats({
         drivers: [bea],
         champions: [
@@ -262,7 +251,7 @@ describe('driverProfileView', () => {
       },
     };
     vi.mocked(careerSeasons).mockReturnValue([pastSeason, tiedSeason]);
-    vi.mocked(careerStats).mockReturnValue(
+    vi.mocked(statsOf).mockReturnValue(
       fakeCareerStats({
         drivers: [
           fakeDriverStats('dan', {
@@ -286,7 +275,7 @@ describe('driverProfileView', () => {
   });
 
   it('shows no rates for a driver without starts or poles', () => {
-    vi.mocked(careerStats).mockReturnValue(fakeCareerStats({ drivers: [fakeDriverStats('dan')] }));
+    vi.mocked(statsOf).mockReturnValue(fakeCareerStats({ drivers: [fakeDriverStats('dan')] }));
     const totals = Object.fromEntries(driverProfileView(career, 'dan')?.totals ?? []);
 
     expect(totals).toMatchObject({
@@ -298,7 +287,7 @@ describe('driverProfileView', () => {
   });
 
   it('is null for a driver not in the world, even with stats', () => {
-    vi.mocked(careerStats).mockReturnValue(fakeCareerStats({ drivers: [fakeDriverStats('zed')] }));
+    vi.mocked(statsOf).mockReturnValue(fakeCareerStats({ drivers: [fakeDriverStats('zed')] }));
 
     expect(driverProfileView(career, 'zed')).toBeNull();
   });
@@ -357,7 +346,7 @@ describe('driverProfileView', () => {
     });
 
     it('ends at the season a driver retired after, around the seasons they raced', () => {
-      vi.mocked(careerStats).mockReturnValue(
+      vi.mocked(statsOf).mockReturnValue(
         fakeCareerStats({
           drivers: [fakeDriverStats('dan', { bySeason: [fakeDriverSeason({ year: 2026 })] })],
         }),
@@ -405,7 +394,7 @@ describe('driverProfileView', () => {
 
 describe('historyView', () => {
   it('lists the champions newest first, marking the player', () => {
-    vi.mocked(careerStats).mockReturnValue(
+    vi.mocked(statsOf).mockReturnValue(
       fakeCareerStats({
         champions: [
           { year: 2025, driverId: 'carl', driverTeamId: 'beta', constructorId: 'beta' },
@@ -464,7 +453,7 @@ describe('recordsView', () => {
   });
 
   it('ranks highest first, names breaking ties, leaving out zeros, marking the player', () => {
-    vi.mocked(careerStats).mockReturnValue(
+    vi.mocked(statsOf).mockReturnValue(
       fakeCareerStats({
         drivers: [
           fakeDriverStats('ana', { poles: 1 }),
@@ -486,7 +475,7 @@ describe('recordsView', () => {
     const drivers = ['a', 'b', 'c', 'd', 'e', 'f'].map((id, index) =>
       fakeDriverStats(id, { wins: index + 1 }),
     );
-    vi.mocked(careerStats).mockReturnValue(fakeCareerStats({ drivers }));
+    vi.mocked(statsOf).mockReturnValue(fakeCareerStats({ drivers }));
 
     expect(byTitle('Wins')?.rows.map((row) => [row.id, row.value])).toEqual([
       ['f', 6],
@@ -498,7 +487,7 @@ describe('recordsView', () => {
   });
 
   it('marks every team the player has driven for, and only those', () => {
-    vi.mocked(careerStats).mockReturnValue(
+    vi.mocked(statsOf).mockReturnValue(
       fakeCareerStats({
         drivers: [fakeDriverStats('bea', { teamIds: ['alpha', 'gamma'] })],
         teams: [
@@ -558,7 +547,7 @@ describe('teamProfileView', () => {
   });
 
   beforeEach(() => {
-    vi.mocked(careerStats).mockReturnValue(
+    vi.mocked(statsOf).mockReturnValue(
       fakeCareerStats({
         teams: [alpha],
         champions: [{ year: 2026, driverId: 'ana', driverTeamId: 'alpha', constructorId: 'alpha' }],
@@ -652,7 +641,7 @@ describe('teamProfileView', () => {
   });
 
   it('has no drivers or season info for a team not entered this season', () => {
-    vi.mocked(careerStats).mockReturnValue(
+    vi.mocked(statsOf).mockReturnValue(
       fakeCareerStats({ teams: [{ ...alpha, bySeason: alpha.bySeason.slice(0, 1) }] }),
     );
 

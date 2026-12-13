@@ -1,6 +1,6 @@
 import { ageIn, freeAgentsOf, type Career } from '../engine';
 import { namesOf } from './names';
-import { statsOf } from './statsView';
+import { statsOf } from './statsCache';
 
 export interface FreeAgentRow {
   readonly driverId: string;

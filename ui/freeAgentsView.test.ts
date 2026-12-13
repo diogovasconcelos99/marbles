@@ -2,13 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ageIn, freeAgentsOf, type Driver } from '../engine';
 import { freeAgentsView } from './freeAgentsView';
 import { namesOf } from './names';
-import { statsOf } from './statsView';
+import { statsOf } from './statsCache';
 import { fakeCareer, fakeNames } from './testing/fakeCareer';
 import { fakeCareerStats, fakeDriverStats } from './testing/fakeStats';
 
 vi.mock('../engine');
 vi.mock('./names');
-vi.mock('./statsView');
+vi.mock('./statsCache');
 
 const career = fakeCareer();
 

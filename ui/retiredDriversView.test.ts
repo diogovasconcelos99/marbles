@@ -2,13 +2,13 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ageIn, noDriverStats, type Driver } from '../engine';
 import { namesOf } from './names';
 import { retiredDriversView } from './retiredDriversView';
-import { statsOf } from './statsView';
+import { statsOf } from './statsCache';
 import { fakeCareer, fakeNames, fakeWorld } from './testing/fakeCareer';
 import { fakeCareerStats, fakeDriverSeason, fakeDriverStats } from './testing/fakeStats';
 
 vi.mock('../engine');
 vi.mock('./names');
-vi.mock('./statsView');
+vi.mock('./statsCache');
 
 const retired = (id: string, retiredAfter: number): Driver => ({
   id,
