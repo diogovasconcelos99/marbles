@@ -1,5 +1,6 @@
 import { DriverLink } from '../components/DriverLink';
 import { DriverMarkers } from '../components/DriverMarkers';
+import { RetireButton } from '../components/RetireButton';
 import { SeasonPicker } from '../components/SeasonPicker';
 import { Screen } from '../components/Screen';
 import { TeamLink } from '../components/TeamLink';
@@ -22,6 +23,11 @@ interface StandingsProps {
   readonly onTeam: (teamId: string) => void;
   /** Offered once the season is complete. */
   readonly onNextSeason: () => void;
+  /** The player's driver, named when asking to confirm retiring. */
+  readonly driverName: string;
+  /** Offers Retire: the current season is complete and the player has not retired. */
+  readonly canRetire?: boolean;
+  readonly onRetire: () => void;
   /** Next season is disabled while true, for example while the last race is being saved. */
   readonly busy?: boolean;
 }
@@ -128,6 +134,9 @@ export function Standings({
   onDriver,
   onTeam,
   onNextSeason,
+  driverName,
+  canRetire = false,
+  onRetire,
   busy = false,
 }: StandingsProps) {
   const { year, drivers, constructors, complete } = standings;
@@ -142,9 +151,14 @@ export function Standings({
             Calendar
           </button>
           {currentYear && complete && (
-            <button type="button" onClick={onNextSeason} disabled={busy}>
-              Next season
-            </button>
+            <>
+              {canRetire && (
+                <RetireButton driverName={driverName} onRetire={onRetire} busy={busy} />
+              )}
+              <button type="button" onClick={onNextSeason} disabled={busy}>
+                Next season
+              </button>
+            </>
           )}
         </>
       }

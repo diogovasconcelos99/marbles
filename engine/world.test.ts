@@ -82,6 +82,18 @@ describe('worldSchema', () => {
   const [entry] = world.entries;
   if (!team || !driver || !circuit || !entry) throw new Error('Seed world is empty');
 
+  it('lets a retired driver keep a seat until the winter, on a contract ending with their last season', () => {
+    const retired = {
+      ...world,
+      drivers: world.drivers.map((d) =>
+        d.id === entry.driverId ? { ...d, retiredAfter: 2026, retirementReason: 'voluntary' } : d,
+      ),
+      entries: [{ ...entry, contractUntil: 2026 }, ...world.entries.slice(1)],
+    };
+
+    expect(worldSchema.safeParse(retired).success).toBe(true);
+  });
+
   it.each<[string, Partial<World>]>([
     ['a duplicate team id', { teams: [...world.teams, team] }],
     ['a duplicate driver id', { drivers: [...world.drivers, driver] }],
@@ -95,11 +107,12 @@ describe('worldSchema', () => {
     ],
     ['a points table that rises', { points: { race: [10, 12] } }],
     [
-      'a retired driver on the grid',
+      'a retired driver on the grid with a contract past their last season',
       {
         drivers: world.drivers.map((d) =>
-          d.id === entry.driverId ? { ...d, retiredAfter: 2026 } : d,
+          d.id === entry.driverId ? { ...d, retiredAfter: 2026, retirementReason: 'age' } : d,
         ),
+        entries: [{ ...entry, contractUntil: 2027 }, ...world.entries.slice(1)],
       },
     ],
     [

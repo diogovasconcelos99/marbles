@@ -250,6 +250,20 @@ describe('actions', () => {
     expect(store.getState()).toBe(midSeason);
   });
 
+  it('retires the player once the season is complete, and saves it', async () => {
+    const { store, slot } = await loaded();
+    await store.startCareer('oscar-piastri');
+    expect(() => store.retire()).toThrow(RangeError);
+    for (let i = 0; i < world.circuits.length; i++) await store.nextRace();
+
+    await store.retire();
+
+    const player = game(store)?.career?.world.drivers.find((d) => d.id === 'oscar-piastri');
+    expect(player).toMatchObject({ retiredAfter: 2026, retirementReason: 'voluntary' });
+    expect(deserializeGameState(slot.peek() ?? '')).toEqual(game(store));
+    expect(() => store.retire()).toThrow(RangeError);
+  });
+
   it('deletes a broken save only when asked, leaving no game', async () => {
     const { store, slot } = await loaded(memorySaveSlot('{'));
 

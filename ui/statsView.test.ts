@@ -613,6 +613,7 @@ describe('teamProfileView', () => {
         dnfs: 1,
         poles: 2,
         carRating: 88,
+        carRank: 2,
         reliability: 0.88,
         expected: 2,
         complete: true,
@@ -631,6 +632,7 @@ describe('teamProfileView', () => {
         dnfs: 1,
         poles: 1,
         carRating: 90,
+        carRank: 1,
         reliability: 0.9,
         expected: 1,
         complete: false,
@@ -638,6 +640,42 @@ describe('teamProfileView', () => {
     ]);
     expect(expectedPositions).toHaveBeenCalledWith(career.world, pastSeason);
     expect(expectedPositions).toHaveBeenCalledWith(career.world, currentSeason);
+  });
+
+  it("ranks each season's car among that season's cars, sharing a rank on a tie", () => {
+    const tiedSeason = {
+      ...currentSeason,
+      ratings: {
+        ...currentSeason.ratings,
+        cars: {
+          alpha: { carRating: 87, reliability: 0.9 },
+          beta: { carRating: 87, reliability: 0.85 },
+          gamma: { carRating: 89, reliability: 0.8 },
+        },
+      },
+    };
+    vi.mocked(careerSeasons).mockReturnValue([pastSeason, tiedSeason]);
+    vi.mocked(statsOf).mockReturnValue(
+      fakeCareerStats({
+        teams: [
+          fakeTeamStats('beta', {
+            bySeason: [
+              fakeTeamSeason({ year: 2026, carRating: 80 }),
+              fakeTeamSeason({ year: 2027, carRating: 87 }),
+            ],
+          }),
+        ],
+      }),
+    );
+
+    const cars = teamProfileView(fakeCareer({ season: tiedSeason }), 'beta')?.seasons.map(
+      (line) => [line.carRating, line.carRank],
+    );
+
+    expect(cars).toEqual([
+      [80, 2],
+      [87, 2],
+    ]);
   });
 
   it('has no drivers or season info for a team not entered this season', () => {

@@ -159,6 +159,8 @@ export function App({ store }: AppProps) {
       void store.nextSeason();
       play('calendar');
     };
+    // Retiring keeps the current screen: the season is over and Next season goes on from there.
+    const retire = () => void store.retire();
 
     switch (screen) {
       case 'menu':
@@ -207,6 +209,7 @@ export function App({ store }: AppProps) {
             onRace={openRace}
             onDriver={openDriver}
             onNextSeason={nextSeason}
+            onRetire={retire}
           />
         );
       case 'race-result': {
@@ -225,8 +228,9 @@ export function App({ store }: AppProps) {
           />
         );
       }
-      case 'standings':
+      case 'standings': {
         if (!career) return null;
+        const { driverName, canRetire } = playerSeat(career);
         return (
           <Standings
             standings={standingsView(career, viewedSeason)}
@@ -238,8 +242,12 @@ export function App({ store }: AppProps) {
             onDriver={openDriver}
             onTeam={openTeam}
             onNextSeason={nextSeason}
+            driverName={driverName}
+            canRetire={isCurrent && canRetire}
+            onRetire={retire}
           />
         );
+      }
       case 'history':
         if (!career) return null;
         return (

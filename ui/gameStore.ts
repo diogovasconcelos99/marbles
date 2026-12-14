@@ -3,6 +3,7 @@ import {
   advanceToSeasonEnd,
   createGameState,
   deserializeGameState,
+  retirePlayer,
   SEED_YEAR,
   serializeGameState,
   simulateSeasons,
@@ -54,6 +55,11 @@ export interface GameStore {
   simSeasons(count: number): Promise<void>;
   /** Starts the next season of the career and saves. Throws unless the current one is complete. */
   nextSeason(): Promise<void>;
+  /**
+   * The player retires by choice after the finished season, and saves. Throws mid-season, once
+   * already retired, without a career or while saving.
+   */
+  retire(): Promise<void>;
   /** Deletes the save, broken or not, leaving no game. */
   deleteSave(): Promise<void>;
 }
@@ -150,6 +156,9 @@ export function createGameStore(world: World, newSeed: () => number, slot: SaveS
     },
     nextSeason() {
       return commit(startNextSeason(playing()));
+    },
+    retire() {
+      return commit(retirePlayer(playing()));
     },
     async deleteSave() {
       if (state.status === 'ready') ready();

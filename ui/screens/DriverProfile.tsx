@@ -3,7 +3,15 @@ import { FactsTable } from '../components/FactsTable';
 import { Screen } from '../components/Screen';
 import { TeamLink } from '../components/TeamLink';
 import table from '../components/Table.module.css';
-import { championTitle, debutLine, NO_VALUE, ordinal, position, rating } from '../format';
+import {
+  championTitle,
+  debutLine,
+  NO_VALUE,
+  ordinal,
+  position,
+  rating,
+  RETIREMENT_DETAILS,
+} from '../format';
 import type { DriverProfileView } from '../statsView';
 
 interface DriverProfileProps {
@@ -56,7 +64,7 @@ export function DriverProfile({
             Drives for <TeamLink teamId={profile.teamId} name={profile.teamName} onTeam={onTeam} />.
           </>
         ) : profile.retiredAfter !== null ? (
-          `Retired after ${profile.retiredAfter}${profile.retirementReason === 'seatless' ? ', after too many winters without a seat' : ''}.`
+          `Retired after ${profile.retiredAfter}${profile.retirementReason === null ? '' : RETIREMENT_DETAILS[profile.retirementReason]}.`
         ) : profile.prospect ? (
           'Prospect, yet to race: a free agent.'
         ) : (

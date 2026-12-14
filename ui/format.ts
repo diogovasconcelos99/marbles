@@ -57,6 +57,14 @@ export function position(value: number | null, final = true): string {
 export const RETIREMENT_REASON_LABELS: Readonly<Record<RetirementReason, string>> = {
   age: 'Age',
   seatless: 'No seat',
+  voluntary: 'By choice',
+};
+
+/** Why a driver retired, as the end of "Retired after 2030": empty for age, the usual reason. */
+export const RETIREMENT_DETAILS: Readonly<Record<RetirementReason, string>> = {
+  age: '',
+  seatless: ', after too many winters without a seat',
+  voluntary: ', by choice',
 };
 
 /**
@@ -75,19 +83,33 @@ export function debutLine(prospectSince: number | null, debutYear: number | null
 /**
  * Where the player stands in a season: "Racing as Ana for Alpha." (or "Raced as" for a past season),
  * "Ana is without a seat this season, as a free agent." (or "was"), or "Ana retired after the 2030
- * season." A team comes first: a player who retired after a season still raced in it.
+ * season." for a season after they retired. In the season they retired after, the line for that
+ * season ends with "Retires after this season." (or "Retired").
  */
-export function playerStatusLine(
-  driverName: string,
-  teamName: string | null,
-  retiredAfter: number | null,
-  currentSeason: boolean,
-): string {
-  if (teamName !== null) {
-    return `${currentSeason ? 'Racing' : 'Raced'} as ${driverName} for ${teamName}.`;
+export function playerStatusLine({
+  driverName,
+  teamName,
+  retiredAfter,
+  year,
+  currentSeason,
+}: {
+  readonly driverName: string;
+  /** The player's team that season. Null if they had no seat. */
+  readonly teamName: string | null;
+  /** The last season the player raced or sat out, if they have retired. */
+  readonly retiredAfter: number | null;
+  readonly year: number;
+  readonly currentSeason: boolean;
+}): string {
+  if (retiredAfter !== null && retiredAfter < year) {
+    return `${driverName} retired after the ${retiredAfter} season.`;
   }
-  if (retiredAfter !== null) return `${driverName} retired after the ${retiredAfter} season.`;
-  return `${driverName} ${currentSeason ? 'is' : 'was'} without a seat this season, as a free agent.`;
+  const status =
+    teamName !== null
+      ? `${currentSeason ? 'Racing' : 'Raced'} as ${driverName} for ${teamName}.`
+      : `${driverName} ${currentSeason ? 'is' : 'was'} without a seat this season, as a free agent.`;
+  if (retiredAfter !== year) return status;
+  return `${status} ${currentSeason ? 'Retires' : 'Retired'} after this season.`;
 }
 
 /** Marks a driver in their first season. */

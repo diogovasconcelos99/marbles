@@ -12,6 +12,7 @@ import {
   type DriverSeason,
   type HeadToHead,
   type RetirementReason,
+  type Season,
 } from '../engine';
 import { decimal, NO_VALUE, percent, position, rating, versus } from './format';
 import { namesOf } from './names';
@@ -120,11 +121,9 @@ export function driverProfileView(career: Career, driverId: string): DriverProfi
   };
 
   const carIn = (year: number, teamId: string) => {
-    const cars = seasonsByYear.get(year)?.ratings.cars ?? {};
-    const carRating = cars[teamId]?.carRating ?? 0;
-    /* Tied cars share a rank, as in "joint second". */
-    const faster = Object.values(cars).filter((car) => car.carRating > carRating).length;
-    return { carRating, carRank: faster + 1 };
+    const season = seasonsByYear.get(year);
+    const carRating = season?.ratings.cars[teamId]?.carRating ?? 0;
+    return { carRating, carRank: carRankIn(season, carRating) };
   };
 
   const seatless = (year: number): ProfileSeatlessRow => {
@@ -323,6 +322,15 @@ export function recordsView(career: Career): RecordTable[] {
   ];
 }
 
+/**
+ * Where a car of this rating ranks among the season's cars: 1 for the fastest. Tied cars share a
+ * rank, as in "joint second".
+ */
+function carRankIn(season: Season | undefined, carRating: number): number {
+  const cars = Object.values(season?.ratings.cars ?? {});
+  return cars.filter((car) => car.carRating > carRating).length + 1;
+}
+
 export interface DriverRef {
   readonly driverId: string;
   readonly name: string;
@@ -341,6 +349,8 @@ export interface TeamSeasonRow {
   readonly poles: number;
   /** Debug: the car's ratings that season, and where pace alone would have placed the team. */
   readonly carRating: number;
+  /** Where the car ranked on rating among that season's cars: 1 for the fastest. */
+  readonly carRank: number;
   readonly reliability: number;
   readonly expected: number;
   readonly complete: boolean;
@@ -414,6 +424,7 @@ export function teamProfileView(career: Career, teamId: string): TeamProfileView
         dnfs: line.dnfs,
         poles: line.poles,
         carRating: line.carRating,
+        carRank: carRankIn(season, line.carRating),
         reliability: line.reliability,
         expected: season ? (expectedPositions(career.world, season).teams.get(teamId) ?? 0) : 0,
         complete: line.complete,
