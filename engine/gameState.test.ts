@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   advanceRace,
   advanceToSeasonEnd,
@@ -13,8 +13,10 @@ import {
   retirePlayer,
   runOffSeason,
   startNextSeason,
+  upcomingPlayerMarket,
   type GameState,
 } from './gameState';
+import { bestCarOffer, SIT_OUT } from './market';
 import { isActive, type Driver, type Seat } from './domain';
 import { nextFloat } from './rng';
 import { isSeasonComplete } from './season';
@@ -456,5 +458,71 @@ describe('retirePlayer', () => {
     expect(reload(retired)).toEqual(retired);
     const next = startNextSeason(retired);
     expect(reload(next)).toEqual(next);
+  });
+});
+
+describe('player contracts', () => {
+  /* The player's contract ends with the first season. */
+  const expiring: World = {
+    ...withRetirement(NOBODY_RETIRES),
+    entries: world.entries.map((seat) =>
+      seat.driverId === 'max-verstappen' ? { ...seat, contractUntil: 2026 } : seat,
+    ),
+  };
+  const finished = finishSeason(startIn(expiring, 5));
+  const offers = upcomingPlayerMarket(finished)?.offers ?? [];
+  const teamOf = (state: GameState) =>
+    state.career?.season.entries.find((e) => e.driverId === 'max-verstappen')?.teamId;
+
+  it('hands the offers to the choice, and reports them', () => {
+    expect(offers.length).toBeGreaterThan(0);
+    const choose = vi.fn(() => SIT_OUT);
+    const { offSeason } = runOffSeason(finished, choose);
+
+    expect(choose).toHaveBeenCalledExactlyOnceWith(offers);
+    expect(offSeason.playerMarket).toEqual({ offers, lastChance: false });
+  });
+
+  it('makes the same offers whatever the player chooses', () => {
+    for (const { teamId } of offers) {
+      const choose = vi.fn(() => ({ kind: 'sign' as const, teamId }));
+      runOffSeason(finished, choose);
+      expect(choose).toHaveBeenCalledWith(offers);
+    }
+  });
+
+  it('starts the new season at the team the player signed for', () => {
+    for (const { teamId, contractUntil } of offers) {
+      const next = startNextSeason(finished, () => ({ kind: 'sign', teamId }));
+      expect(teamOf(next)).toBe(teamId);
+      expect(next.career?.world.entries).toContainEqual({
+        driverId: 'max-verstappen',
+        teamId,
+        contractUntil,
+      });
+    }
+  });
+
+  it('leaves the player without a seat when they sit out, in a valid save', () => {
+    const next = startNextSeason(finished, () => SIT_OUT);
+
+    expect(teamOf(next)).toBeUndefined();
+    expect(reload(next)).toEqual(next);
+  });
+
+  it('signs the offer from the best car by default, as simulations do', () => {
+    const best = bestCarOffer(offers);
+    expect(best.kind).toBe('sign');
+    expect(teamOf(startNextSeason(finished))).toBe(best.kind === 'sign' && best.teamId);
+  });
+
+  it('makes no offers while the contract runs on, or once the player has retired', () => {
+    const choose = vi.fn(() => SIT_OUT);
+    const underContract = finishSeason(start(5));
+
+    expect(upcomingPlayerMarket(underContract)).toBeUndefined();
+    expect(upcomingPlayerMarket(retirePlayer(finished))).toBeUndefined();
+    runOffSeason(underContract, choose);
+    expect(choose).not.toHaveBeenCalled();
   });
 });

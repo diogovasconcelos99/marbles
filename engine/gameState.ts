@@ -3,7 +3,7 @@ import { isActive, issueReporter, seasonSchema, type Season, type Seat } from '.
 import { ageDrivers } from './ageing';
 import { developCars } from './development';
 import { retireDrivers } from './retirement';
-import { runMarket } from './market';
+import { bestCarOffer, runMarket, SIT_OUT, type ChooseOffer, type PlayerMarket } from './market';
 import { createRng, isUint32 } from './rng';
 import { createSeason, isSeasonComplete, lastSeasonsRaced, runNextRace } from './season';
 import { worldSchema, type World } from './world';
@@ -171,14 +171,25 @@ export interface OffSeason {
   readonly rookieIds: readonly string[];
   /** Active drivers without a seat for the new season, in world order. */
   readonly freeAgentIds: readonly string[];
+  /**
+   * The player's offers, when they were on the market: their contract had run out or they had no
+   * seat. Undefined otherwise.
+   */
+  readonly playerMarket: PlayerMarket | undefined;
 }
 
 /**
  * Files the finished season under history and runs the winter: every car develops, drivers on
  * the grid or off it may retire, the others age, the driver market fills the grid for the new
  * season, and the new season starts with a fresh form roll. Also reports what the winter did.
+ *
+ * If the player is on the market, `choose` picks what they do with their offers. The default,
+ * for simulations, signs the offer from the best car.
  */
-export function runOffSeason(state: GameState): { state: GameState; offSeason: OffSeason } {
+export function runOffSeason(
+  state: GameState,
+  choose: ChooseOffer = bestCarOffer,
+): { state: GameState; offSeason: OffSeason } {
   if (!state.career) throw new RangeError('No career has been started');
   const { career } = state;
   if (!isSeasonComplete(career.season)) throw new RangeError('The season is not complete yet');
@@ -188,7 +199,10 @@ export function runOffSeason(state: GameState): { state: GameState; offSeason: O
   const developed = developCars(career.world, year, state.rng);
   const retirements = retireDrivers(developed.world, career.season, developed.rng, lastSeasonRaced);
   const agedWorld = ageDrivers(retirements.world, year);
-  const market = runMarket(agedWorld, year, lastSeasonRaced, retirements.rng);
+  const market = runMarket(agedWorld, year, lastSeasonRaced, retirements.rng, {
+    driverId: career.playerDriverId,
+    choose,
+  });
   const { season, rng } = createSeason(market.world, year, market.rng);
   return {
     state: {
@@ -209,13 +223,24 @@ export function runOffSeason(state: GameState): { state: GameState; offSeason: O
       signings: market.signings,
       rookieIds: market.rookieIds,
       freeAgentIds: market.freeAgentIds,
+      playerMarket: market.playerMarket,
     },
   };
 }
 
 /** `runOffSeason` without its report. */
-export function startNextSeason(state: GameState): GameState {
-  return runOffSeason(state).state;
+export function startNextSeason(state: GameState, choose: ChooseOffer = bestCarOffer): GameState {
+  return runOffSeason(state, choose).state;
+}
+
+/**
+ * The player's offers in the coming winter, and whether it is their last chance to find a seat,
+ * or undefined when they are not on the market. The winter is fully seeded and the offers come
+ * before the player's choice, so `runOffSeason` on the same state makes exactly these offers
+ * whatever is chosen. Nothing is saved: the finished season is the state to come back to.
+ */
+export function upcomingPlayerMarket(state: GameState): PlayerMarket | undefined {
+  return runOffSeason(state, () => SIT_OUT).offSeason.playerMarket;
 }
 
 /**

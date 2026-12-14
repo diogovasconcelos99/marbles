@@ -20,6 +20,16 @@ export function standardDeviation(values: readonly number[]): number {
   return Math.sqrt(average(values.map((value) => (value - mean) ** 2)));
 }
 
+/**
+ * Where `value` ranks among `values`, highest first: 1 plus how many are strictly higher. Equal
+ * values share a rank, as in "joint second".
+ */
+export function rankAmong(value: number, values: Iterable<number>): number {
+  let higher = 0;
+  for (const other of values) if (other > value) higher++;
+  return higher + 1;
+}
+
 /** `value` kept within `min` and `max`, both included. */
 export function clamp(value: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, value));

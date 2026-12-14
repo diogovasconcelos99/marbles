@@ -10,6 +10,7 @@ import {
   startCareer,
   startNextSeason,
   type GameState,
+  type PlayerChoice,
   type World,
 } from '../engine';
 import type { SaveSlot } from './saveSlot';
@@ -53,8 +54,12 @@ export interface GameStore {
    * unfinished season counts as the first. Throws without a career or while saving.
    */
   simSeasons(count: number): Promise<void>;
-  /** Starts the next season of the career and saves. Throws unless the current one is complete. */
-  nextSeason(): Promise<void>;
+  /**
+   * Starts the next season of the career and saves. Throws unless the current one is complete.
+   * If the player is on the market, `choice` is what they do with their offers (see
+   * `upcomingPlayerMarket`); without one they sign the offer from the best car, as in simulations.
+   */
+  nextSeason(choice?: PlayerChoice): Promise<void>;
   /**
    * The player retires by choice after the finished season, and saves. Throws mid-season, once
    * already retired, without a career or while saving.
@@ -154,8 +159,8 @@ export function createGameStore(world: World, newSeed: () => number, slot: SaveS
     simSeasons(count) {
       return commit(simulateSeasons(playing(), count));
     },
-    nextSeason() {
-      return commit(startNextSeason(playing()));
+    nextSeason(choice) {
+      return commit(startNextSeason(playing(), choice && (() => choice)));
     },
     retire() {
       return commit(retirePlayer(playing()));
