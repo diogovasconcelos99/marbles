@@ -1,6 +1,7 @@
 import { DriverLink } from '../components/DriverLink';
 import { Screen } from '../components/Screen';
 import { TeamLink } from '../components/TeamLink';
+import { Table } from '../components/Table';
 import table from '../components/Table.module.css';
 import type { RecordTable } from '../statsView';
 
@@ -23,7 +24,7 @@ export function Records({ tables, onDriver, onTeam, onBack }: RecordsProps) {
     >
       <p>Since the start of this career.</p>
       {tables.map((t) => (
-        <table key={t.title} className={`${table.table} ${table.compact}`}>
+        <Table key={t.title} variant="compact">
           <caption>{t.title}</caption>
           <tbody>
             {t.rows.length === 0 ? (
@@ -48,7 +49,7 @@ export function Records({ tables, onDriver, onTeam, onBack }: RecordsProps) {
               ))
             )}
           </tbody>
-        </table>
+        </Table>
       ))}
     </Screen>
   );

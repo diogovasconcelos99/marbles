@@ -2,6 +2,7 @@ import { DriverLink } from '../components/DriverLink';
 import { Screen } from '../components/Screen';
 import { TeamLink } from '../components/TeamLink';
 import type { RaceResultView } from '../raceResultView';
+import { Table } from '../components/Table';
 import table from '../components/Table.module.css';
 import { placesChange } from '../format';
 
@@ -33,7 +34,7 @@ export function RaceResult({ race, onCalendar, onStandings, onDriver, onTeam }: 
       <p>
         {race.year}, round {race.round} of {race.rounds}, {race.country}
       </p>
-      <table className={table.table}>
+      <Table>
         <thead>
           <tr>
             <th scope="col">Pos</th>
@@ -64,7 +65,7 @@ export function RaceResult({ race, onCalendar, onStandings, onDriver, onTeam }: 
             </tr>
           ))}
         </tbody>
-      </table>
+      </Table>
     </Screen>
   );
 }

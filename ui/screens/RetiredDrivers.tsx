@@ -2,6 +2,7 @@ import { DriverLink } from '../components/DriverLink';
 import { DriverMarkers } from '../components/DriverMarkers';
 import { Screen } from '../components/Screen';
 import { TeamLink } from '../components/TeamLink';
+import { Table } from '../components/Table';
 import table from '../components/Table.module.css';
 import { rating, RETIREMENT_REASON_LABELS } from '../format';
 import type { RetiredDriverRow } from '../retiredDriversView';
@@ -24,7 +25,7 @@ export function RetiredDrivers({ rows, onDriver, onTeam, onBack }: RetiredDriver
       }
     >
       <p>Most recent retirements first. Totals count this career&apos;s seasons only.</p>
-      <table className={table.table}>
+      <Table>
         <caption>Retired</caption>
         <thead>
           <tr>
@@ -111,7 +112,7 @@ export function RetiredDrivers({ rows, onDriver, onTeam, onBack }: RetiredDriver
             ))
           )}
         </tbody>
-      </table>
+      </Table>
     </Screen>
   );
 }

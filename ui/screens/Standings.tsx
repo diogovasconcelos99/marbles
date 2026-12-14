@@ -4,6 +4,7 @@ import { RetireButton } from '../components/RetireButton';
 import { SeasonPicker } from '../components/SeasonPicker';
 import { Screen } from '../components/Screen';
 import { TeamLink } from '../components/TeamLink';
+import { Table } from '../components/Table';
 import table from '../components/Table.module.css';
 import { percent, rating, signed } from '../format';
 import type { StandingRow, StandingsView } from '../standingsView';
@@ -46,7 +47,7 @@ function StandingsTable({
 }) {
   const drivers = onDriver !== undefined;
   return (
-    <table className={table.table}>
+    <Table>
       <caption>{caption}</caption>
       <thead>
         <tr>
@@ -121,7 +122,7 @@ function StandingsTable({
           </tr>
         ))}
       </tbody>
-    </table>
+    </Table>
   );
 }
 

@@ -4,6 +4,7 @@ import { DriverLink } from '../components/DriverLink';
 import { RetireButton } from '../components/RetireButton';
 import { SeasonPicker } from '../components/SeasonPicker';
 import { Screen } from '../components/Screen';
+import { Table } from '../components/Table';
 import table from '../components/Table.module.css';
 
 interface CalendarProps {
@@ -143,7 +144,7 @@ export function Calendar({
           ? `Next: ${next.circuitName}, ${next.country}, round ${next.round} of ${rounds.length}`
           : 'The season is complete.'}
       </p>
-      <table className={table.table}>
+      <Table>
         <thead>
           <tr>
             <th scope="col">Rd</th>
@@ -195,7 +196,7 @@ export function Calendar({
             </tr>
           ))}
         </tbody>
-      </table>
+      </Table>
     </Screen>
   );
 }

@@ -2,6 +2,7 @@ import { DriverListLink } from '../components/DriverListLink';
 import { FactsTable } from '../components/FactsTable';
 import { Screen } from '../components/Screen';
 import { TeamLink } from '../components/TeamLink';
+import { Table } from '../components/Table';
 import table from '../components/Table.module.css';
 import {
   championTitle,
@@ -85,7 +86,7 @@ export function DriverProfile({
 
       <FactsTable caption="Career" rows={profile.totals} />
 
-      <table className={`${table.table} ${table.compact}`}>
+      <Table variant="compact">
         <caption>Against teammates</caption>
         <thead>
           <tr>
@@ -113,9 +114,9 @@ export function DriverProfile({
             <td>{h2h.seasonsBehind}</td>
           </tr>
         </tbody>
-      </table>
+      </Table>
 
-      <table className={`${table.table} ${table.dense}`}>
+      <Table variant="dense">
         <caption>Season by season</caption>
         <thead>
           <tr>
@@ -191,17 +192,17 @@ export function DriverProfile({
               <tr key={s.year}>
                 <td>{yearLink(s.year)}</td>
                 <td className={table.number}>{s.age}</td>
-                <td className={table.nowrap}>
+                <td>
                   <TeamLink teamId={s.teamId} name={s.teamName} onTeam={onTeam} />
                 </td>
-                <td className={`${table.debug} ${table.ranked}`}>
+                <td className={table.debug}>
                   {rating(s.carRating)} <span className={table.rank}>({ordinal(s.carRank)})</span>
                 </td>
                 <td>
                   <DriverListLink drivers={s.teammates} onDriver={onDriver} />
                 </td>
-                <td className={`${table.number} ${table.nowrap}`}>{s.qualifyingHeadToHead}</td>
-                <td className={`${table.number} ${table.nowrap}`}>{s.raceHeadToHead}</td>
+                <td className={table.number}>{s.qualifyingHeadToHead}</td>
+                <td className={table.number}>{s.raceHeadToHead}</td>
                 <td className={table.number}>{position(s.position, s.complete)}</td>
                 <td className={table.number}>{s.poles}</td>
                 <td className={table.number}>{s.wins}</td>
@@ -214,7 +215,7 @@ export function DriverProfile({
             ),
           )}
         </tbody>
-      </table>
+      </Table>
     </Screen>
   );
 }

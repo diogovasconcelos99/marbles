@@ -1,6 +1,7 @@
 import { DriverLink } from '../components/DriverLink';
 import { Screen } from '../components/Screen';
 import { TeamLink } from '../components/TeamLink';
+import { Table } from '../components/Table';
 import table from '../components/Table.module.css';
 import { rating } from '../format';
 import type { RookieRow } from '../rookiesView';
@@ -26,7 +27,7 @@ export function Rookies({ rows, onDriver, onTeam, onBack }: RookiesProps) {
         Every driver who debuted in this career, newest first, after the prospects still waiting for
         a seat. Totals count this career&apos;s seasons only.
       </p>
-      <table className={table.table}>
+      <Table>
         <caption>Debuts</caption>
         <thead>
           <tr>
@@ -110,7 +111,7 @@ export function Rookies({ rows, onDriver, onTeam, onBack }: RookiesProps) {
             ))
           )}
         </tbody>
-      </table>
+      </Table>
     </Screen>
   );
 }

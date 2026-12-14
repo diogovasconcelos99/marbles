@@ -1,5 +1,5 @@
 import type { Fact } from '../statsView';
-import table from './Table.module.css';
+import { Table } from './Table';
 
 interface FactsTableProps {
   readonly caption: string;
@@ -10,7 +10,7 @@ interface FactsTableProps {
 /** A short label-and-value table, such as a profile's career totals. */
 export function FactsTable({ caption, rows }: FactsTableProps) {
   return (
-    <table className={`${table.table} ${table.compact}`}>
+    <Table variant="compact">
       <caption>{caption}</caption>
       <tbody>
         {rows.map(([label, value]) => (
@@ -20,6 +20,6 @@ export function FactsTable({ caption, rows }: FactsTableProps) {
           </tr>
         ))}
       </tbody>
-    </table>
+    </Table>
   );
 }

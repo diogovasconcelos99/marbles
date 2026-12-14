@@ -1,6 +1,7 @@
 import { DriverLink } from '../components/DriverLink';
 import { Screen } from '../components/Screen';
 import { TeamLink } from '../components/TeamLink';
+import { Table } from '../components/Table';
 import table from '../components/Table.module.css';
 import type { HistoryRow } from '../statsView';
 
@@ -27,7 +28,7 @@ export function History({ rows, onDriver, onTeam, onYear, onBack }: HistoryProps
       {rows.length === 0 ? (
         <p>No season has been completed yet.</p>
       ) : (
-        <table className={table.table}>
+        <Table>
           <caption>Champions</caption>
           <thead>
             <tr>
@@ -57,7 +58,7 @@ export function History({ rows, onDriver, onTeam, onYear, onBack }: HistoryProps
               </tr>
             ))}
           </tbody>
-        </table>
+        </Table>
       )}
     </Screen>
   );

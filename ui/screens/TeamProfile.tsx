@@ -1,6 +1,7 @@
 import { DriverListLink } from '../components/DriverListLink';
 import { FactsTable } from '../components/FactsTable';
 import { Screen } from '../components/Screen';
+import { Table } from '../components/Table';
 import table from '../components/Table.module.css';
 import { ordinal, percent, position, rating } from '../format';
 import type { TeamProfileView } from '../statsView';
@@ -43,7 +44,7 @@ export function TeamProfile({ profile, onDriver, onBack, onClose }: TeamProfileP
       {profile.info.length > 0 && <FactsTable caption="This season" rows={profile.info} />}
       <FactsTable caption="Career" rows={profile.totals} />
 
-      <table className={table.table}>
+      <Table>
         <caption>Season by season</caption>
         <thead>
           <tr>
@@ -96,7 +97,7 @@ export function TeamProfile({ profile, onDriver, onBack, onClose }: TeamProfileP
               <td className={table.number}>{s.oneTwos}</td>
               <td className={table.number}>{s.dnfs}</td>
               <td className={table.number}>{s.poles}</td>
-              <td className={`${table.debug} ${table.ranked}`}>
+              <td className={table.debug}>
                 {rating(s.carRating)} <span className={table.rank}>({ordinal(s.carRank)})</span>
               </td>
               <td className={table.debug}>{percent(s.reliability)}</td>
@@ -105,7 +106,7 @@ export function TeamProfile({ profile, onDriver, onBack, onClose }: TeamProfileP
             </tr>
           ))}
         </tbody>
-      </table>
+      </Table>
     </Screen>
   );
 }

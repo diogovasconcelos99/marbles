@@ -2,6 +2,7 @@ import { DriverLink } from '../components/DriverLink';
 import { DriverMarkers } from '../components/DriverMarkers';
 import { Screen } from '../components/Screen';
 import { TeamLink } from '../components/TeamLink';
+import { Table } from '../components/Table';
 import table from '../components/Table.module.css';
 import { rating } from '../format';
 import type { FreeAgentRow, FreeAgentsView } from '../freeAgentsView';
@@ -39,7 +40,7 @@ export function FreeAgents({ view, onDriver, onTeam, onBack }: FreeAgentsProps) 
         Drivers without a seat in {view.year}, best rated first. Teams sign from this pool each
         winter, together with the drivers whose contract ends and new prospects.
       </p>
-      <table className={table.table}>
+      <Table>
         <caption>Pool</caption>
         <thead>
           <tr>
@@ -98,7 +99,7 @@ export function FreeAgents({ view, onDriver, onTeam, onBack }: FreeAgentsProps) 
             ))
           )}
         </tbody>
-      </table>
+      </Table>
     </Screen>
   );
 }
