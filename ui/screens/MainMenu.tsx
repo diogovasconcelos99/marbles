@@ -9,7 +9,7 @@ interface MainMenuProps {
 export function MainMenu({ onNewGame, onContinue }: MainMenuProps) {
   return (
     <Screen
-      title="Marbles"
+      title="Parc Fermé"
       actions={
         <>
           {onContinue && (

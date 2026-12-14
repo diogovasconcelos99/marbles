@@ -1,6 +1,6 @@
 # Roadmap
 
-Development plan for **Marbles**, a browser-based motorsport career simulator.
+Development plan for **Parc Fermé**, a browser-based motorsport career simulator.
 
 Each milestone ends with something playable or testable, and each one adds a layer without forcing a rewrite of the previous one. Tick items off as they are completed.
 

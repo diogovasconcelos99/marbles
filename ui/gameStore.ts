@@ -127,7 +127,7 @@ export function createGameStore(world: World, newSeed: () => number, slot: SaveS
           reason:
             error instanceof SyntaxError
               ? 'The saved game is damaged.'
-              : 'The saved game is damaged or from an incompatible version of Marbles.',
+              : 'The saved game is damaged or from an incompatible version of Parc Fermé.',
         });
       }
     },
