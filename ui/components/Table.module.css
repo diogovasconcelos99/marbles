@@ -1,7 +1,15 @@
+/*
+ * Wraps every table (see Table.tsx). A table wider than the screen scrolls sideways in here, since
+ * its cells never wrap.
+ */
+.scroll {
+  overflow-x: auto;
+  margin-bottom: 2rem;
+}
+
 .table {
   width: 100%;
   border-collapse: collapse;
-  margin-bottom: 2rem;
 }
 
 .table caption {
@@ -15,6 +23,8 @@
 .table td {
   padding: 0.35rem 0.5rem;
   text-align: left;
+  /* Values never wrap: a name with its markers, "By choice", "2030, Aston Martin" stay whole. */
+  white-space: nowrap;
 }
 
 .table th:first-child,
@@ -24,7 +34,7 @@
   text-align: right;
 }
 
-/* A wide table with many columns: tighter cells, so it fits without breaking its values. */
+/* A wide table with many columns: tighter cells, so it needs less sideways scrolling. */
 .table.dense th,
 .table.dense td {
   padding-left: 0.4rem;
@@ -85,17 +95,17 @@
   text-align: right;
 }
 
+/* Their headers sit on the left, like the other text headers; the values stay right-aligned. */
+.table th.debug {
+  text-align: left;
+}
+
 .table .number {
   font-variant-numeric: tabular-nums;
 }
 
 /* Text that must stay on one line, such as a driver's name in a list of names. */
 .nowrap {
-  white-space: nowrap;
-}
-
-/* A value with its rank after it, such as a car rating: one line, the values aligned. */
-.table .ranked {
   white-space: nowrap;
 }
 

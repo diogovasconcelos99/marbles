@@ -1,5 +1,6 @@
+/* Wide enough for the widest tables at a common laptop width; narrower windows scroll the table. */
 .screen {
-  max-width: 60rem;
+  max-width: 72rem;
   margin: 0 auto;
   padding: 2rem 1rem;
 }
