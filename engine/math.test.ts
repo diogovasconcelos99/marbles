@@ -5,6 +5,7 @@ import {
   closeGap,
   compareIds,
   longestRun,
+  rankAmong,
   squaredRamp,
   standardDeviation,
   sum,
@@ -63,5 +64,23 @@ describe('clamp', () => {
     expect(clamp(-1, 0, 10)).toBe(0);
     expect(clamp(10.5, 0, 10)).toBe(10);
     expect(clamp(10, 0, 10)).toBe(10);
+  });
+});
+
+describe('rankAmong', () => {
+  it('is 1 plus how many values are strictly higher', () => {
+    expect(rankAmong(90, [80, 90, 85])).toBe(1);
+    expect(rankAmong(85, [80, 90, 85])).toBe(2);
+    expect(rankAmong(80, [80, 90, 85])).toBe(3);
+  });
+
+  it('gives equal values the same rank, skipping the ranks they share', () => {
+    expect(rankAmong(87, [87, 87, 89, 80])).toBe(2);
+    expect(rankAmong(80, [87, 87, 89, 80])).toBe(4);
+  });
+
+  it('is 1 among no values, and takes any iterable', () => {
+    expect(rankAmong(50, [])).toBe(1);
+    expect(rankAmong(50, new Map([['a', 60]]).values())).toBe(2);
   });
 });

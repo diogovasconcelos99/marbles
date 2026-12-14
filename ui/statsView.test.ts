@@ -7,6 +7,7 @@ import {
   isProspect,
   isRookieIn,
   noDriverStats,
+  rankAmong,
   teamOfDriver,
 } from '../engine';
 import { namesOf } from './names';
@@ -34,6 +35,8 @@ vi.mock('./statsCache');
 const career = fakeCareer();
 const teams: Record<string, string> = { ana: 'alpha', bea: 'alpha', carl: 'beta', dan: 'beta' };
 const lineUps: Record<string, string[]> = { alpha: ['ana', 'bea'], beta: ['carl', 'dan'] };
+/* The rank the engine gives each car rating in these tests. */
+const carRanks: Record<number, number> = { 80: 2, 87: 2, 88: 2, 90: 1 };
 
 beforeEach(() => {
   vi.mocked(namesOf).mockReturnValue(fakeNames);
@@ -45,6 +48,7 @@ beforeEach(() => {
   vi.mocked(statsOf).mockReturnValue(fakeCareerStats({}));
   vi.mocked(isProspect).mockReturnValue(false);
   vi.mocked(noDriverStats).mockImplementation((id) => fakeDriverStats(id));
+  vi.mocked(rankAmong).mockImplementation((carRating) => carRanks[carRating] ?? 0);
 });
 
 describe('driverProfileView', () => {
@@ -238,7 +242,7 @@ describe('driverProfileView', () => {
     expect(driversOfTeam).toHaveBeenCalledWith(currentSeason, 'alpha');
   });
 
-  it("ranks each season's car among that season's cars, sharing a rank on a tie", () => {
+  it("ranks each season's car among that season's cars", () => {
     const tiedSeason = {
       ...currentSeason,
       ratings: {
@@ -272,6 +276,8 @@ describe('driverProfileView', () => {
       [80, 2],
       [87, 2],
     ]);
+    expect(rankAmong).toHaveBeenCalledWith(80, [90, 80]);
+    expect(rankAmong).toHaveBeenCalledWith(87, [87, 87, 89]);
   });
 
   it('shows no rates for a driver without starts or poles', () => {
@@ -642,7 +648,7 @@ describe('teamProfileView', () => {
     expect(expectedPositions).toHaveBeenCalledWith(career.world, currentSeason);
   });
 
-  it("ranks each season's car among that season's cars, sharing a rank on a tie", () => {
+  it("ranks each season's car among that season's cars", () => {
     const tiedSeason = {
       ...currentSeason,
       ratings: {
@@ -676,6 +682,8 @@ describe('teamProfileView', () => {
       [80, 2],
       [87, 2],
     ]);
+    expect(rankAmong).toHaveBeenCalledWith(80, [90, 80]);
+    expect(rankAmong).toHaveBeenCalledWith(87, [87, 87, 89]);
   });
 
   it('has no drivers or season info for a team not entered this season', () => {

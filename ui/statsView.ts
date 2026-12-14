@@ -6,6 +6,7 @@ import {
   isProspect,
   isRookieIn,
   noDriverStats,
+  rankAmong,
   teamOfDriver,
   type Career,
   type Driver,
@@ -322,13 +323,13 @@ export function recordsView(career: Career): RecordTable[] {
   ];
 }
 
-/**
- * Where a car of this rating ranks among the season's cars: 1 for the fastest. Tied cars share a
- * rank, as in "joint second".
- */
+/** Where a car of this rating ranks among the season's cars: 1 for the fastest. */
 function carRankIn(season: Season | undefined, carRating: number): number {
   const cars = Object.values(season?.ratings.cars ?? {});
-  return cars.filter((car) => car.carRating > carRating).length + 1;
+  return rankAmong(
+    carRating,
+    cars.map((car) => car.carRating),
+  );
 }
 
 export interface DriverRef {

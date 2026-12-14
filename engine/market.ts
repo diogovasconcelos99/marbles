@@ -10,7 +10,7 @@
  */
 import { ageIn, projectedOverallPace } from './ageing';
 import { isActive, isProspect, overallPace, type Driver, type Seat } from './domain';
-import { clamp, compareIds } from './math';
+import { clamp, compareIds, rankAmong } from './math';
 import { nextGaussian, type Rng } from './rng';
 import { createProspect } from './rookies';
 import type { Balance, World } from './world';
@@ -312,14 +312,16 @@ export function runMarket(
       const wanted = rankedFor(market, pool, teamId).slice(0, seatsSoFar);
       return wanted.includes(playerCandidate) ? [sign(playerCandidate.driver, teamId)] : [];
     });
-    playerOffers = offerSeats.map(({ teamId, contractUntil }) => ({
-      teamId,
-      contractUntil,
-      carRating: carRating.get(teamId) ?? 0,
-      carRank:
-        1 + world.teams.filter((team) => team.carRating > (carRating.get(teamId) ?? 0)).length,
-      teammateIds: seats.flatMap((seat) => (seat?.teamId === teamId ? [seat.driverId] : [])),
-    }));
+    playerOffers = offerSeats.map(({ teamId, contractUntil }) => {
+      const offerRating = carRating.get(teamId) ?? 0;
+      return {
+        teamId,
+        contractUntil,
+        carRating: offerRating,
+        carRank: rankAmong(offerRating, carRating.values()),
+        teammateIds: seats.flatMap((seat) => (seat?.teamId === teamId ? [seat.driverId] : [])),
+      };
+    });
 
     const choice = player.choose(playerOffers);
     if (choice.kind === 'sign') {
