@@ -1,6 +1,7 @@
 import type { CalendarRound } from '../calendarView';
 import { playerStatusLine } from '../format';
 import { DriverLink } from '../components/DriverLink';
+import { RetireButton } from '../components/RetireButton';
 import { SeasonPicker } from '../components/SeasonPicker';
 import { Screen } from '../components/Screen';
 import table from '../components/Table.module.css';
@@ -20,8 +21,11 @@ interface CalendarProps {
   readonly driverName: string;
   /** The player's team that season. Null if they had no seat. */
   readonly teamName: string | null;
-  /** The last season the player raced, if they had retired before this one. */
+  /** The last season before the player retired, if they retired after this one or earlier. */
   readonly retiredAfter?: number | null;
+  /** Offers Retire: the current season is complete and the player has not retired. */
+  readonly canRetire?: boolean;
+  readonly onRetire: () => void;
   readonly rounds: readonly CalendarRound[];
   /** Buttons that change the game are disabled while true, for example while the last race is being saved. */
   readonly busy?: boolean;
@@ -56,6 +60,8 @@ export function Calendar({
   driverName,
   teamName,
   retiredAfter = null,
+  canRetire = false,
+  onRetire,
   rounds,
   busy = false,
   onNextRace,
@@ -114,9 +120,14 @@ export function Calendar({
               </button>
             </>
           ) : (
-            <button type="button" onClick={onNextSeason} disabled={busy}>
-              Next season
-            </button>
+            <>
+              {canRetire && (
+                <RetireButton driverName={driverName} onRetire={onRetire} busy={busy} />
+              )}
+              <button type="button" onClick={onNextSeason} disabled={busy}>
+                Next season
+              </button>
+            </>
           )}
         </>
       }
@@ -124,7 +135,9 @@ export function Calendar({
       <p>
         <SeasonPicker year={year} years={years} onYear={onYear} />
       </p>
-      <p>{playerStatusLine(driverName, teamName, retiredAfter, currentYear)}</p>
+      <p>
+        {playerStatusLine({ driverName, teamName, retiredAfter, year, currentSeason: currentYear })}
+      </p>
       <p>
         {next
           ? `Next: ${next.circuitName}, ${next.country}, round ${next.round} of ${rounds.length}`

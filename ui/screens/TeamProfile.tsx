@@ -2,7 +2,7 @@ import { DriverListLink } from '../components/DriverListLink';
 import { FactsTable } from '../components/FactsTable';
 import { Screen } from '../components/Screen';
 import table from '../components/Table.module.css';
-import { percent, position, rating } from '../format';
+import { ordinal, percent, position, rating } from '../format';
 import type { TeamProfileView } from '../statsView';
 
 interface TeamProfileProps {
@@ -67,7 +67,11 @@ export function TeamProfile({ profile, onDriver, onBack, onClose }: TeamProfileP
             <th scope="col" className={table.number}>
               Poles
             </th>
-            <th scope="col" className={table.debug} title="Debug: car rating that season">
+            <th
+              scope="col"
+              className={table.debug}
+              title="Debug: car rating that season, and its rank among that season's cars"
+            >
               Car
             </th>
             <th scope="col" className={table.debug} title="Debug: chance a car finishes">
@@ -92,7 +96,9 @@ export function TeamProfile({ profile, onDriver, onBack, onClose }: TeamProfileP
               <td className={table.number}>{s.oneTwos}</td>
               <td className={table.number}>{s.dnfs}</td>
               <td className={table.number}>{s.poles}</td>
-              <td className={table.debug}>{rating(s.carRating)}</td>
+              <td className={`${table.debug} ${table.ranked}`}>
+                {rating(s.carRating)} <span className={table.rank}>({ordinal(s.carRank)})</span>
+              </td>
               <td className={table.debug}>{percent(s.reliability)}</td>
               <td className={table.debug}>{s.expected}</td>
               <td>{s.points}</td>

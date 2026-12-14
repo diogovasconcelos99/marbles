@@ -7,6 +7,8 @@ import {
   NO_VALUE,
   ordinal,
   playerStatusLine,
+  RETIREMENT_DETAILS,
+  RETIREMENT_REASON_LABELS,
   percent,
   placesChange,
   position,
@@ -91,12 +93,35 @@ describe('format', () => {
     ['Alpha', null, false, 'Raced as Ana for Alpha.'],
     [null, null, true, 'Ana is without a seat this season, as a free agent.'],
     [null, null, false, 'Ana was without a seat this season, as a free agent.'],
-    [null, 2030, true, 'Ana retired after the 2030 season.'],
-    [null, 2030, false, 'Ana retired after the 2030 season.'],
+    [null, 2029, true, 'Ana retired after the 2029 season.'],
+    [null, 2029, false, 'Ana retired after the 2029 season.'],
+    ['Alpha', 2030, true, 'Racing as Ana for Alpha. Retires after this season.'],
+    ['Alpha', 2030, false, 'Raced as Ana for Alpha. Retired after this season.'],
+    [
+      null,
+      2030,
+      true,
+      'Ana is without a seat this season, as a free agent. Retires after this season.',
+    ],
   ] as const)(
-    'playerStatusLine with team %s, retired after %s, current season %s: %s',
-    (team, retired, current, line) => {
-      expect(playerStatusLine('Ana', team, retired, current)).toBe(line);
+    'playerStatusLine in 2030 with team %s, retired after %s, current season %s: %s',
+    (teamName, retiredAfter, currentSeason, line) => {
+      expect(
+        playerStatusLine({ driverName: 'Ana', teamName, retiredAfter, year: 2030, currentSeason }),
+      ).toBe(line);
     },
   );
+
+  it('explains every retirement reason, in a label and after "Retired after 2030"', () => {
+    expect(RETIREMENT_REASON_LABELS).toEqual({
+      age: 'Age',
+      seatless: 'No seat',
+      voluntary: 'By choice',
+    });
+    expect(RETIREMENT_DETAILS).toEqual({
+      age: '',
+      seatless: ', after too many winters without a seat',
+      voluntary: ', by choice',
+    });
+  });
 });

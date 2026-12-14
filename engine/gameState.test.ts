@@ -10,6 +10,7 @@ import {
   SCHEMA_VERSION,
   startCareer,
   simulateSeasons,
+  retirePlayer,
   runOffSeason,
   startNextSeason,
   type GameState,
@@ -406,5 +407,54 @@ describe('free agent paces', () => {
       }
     }
     expect(checked).toBeGreaterThan(20);
+  });
+});
+
+describe('retirePlayer', () => {
+  const finished = finishSeason(startIn(withRetirement(NOBODY_RETIRES), 5));
+  const retired = retirePlayer(finished);
+  const playerIn = (state: GameState) =>
+    state.career?.world.drivers.find((d) => d.id === 'max-verstappen');
+
+  it('retires the player by choice after the finished season, and changes nothing else', () => {
+    expect(playerIn(retired)).toMatchObject({ retiredAfter: 2026, retirementReason: 'voluntary' });
+    expect(retired.rng).toEqual(finished.rng);
+    expect(retired.career?.season).toBe(finished.career?.season);
+    expect(retired.career?.world.drivers.filter((d) => d.id !== 'max-verstappen')).toEqual(
+      finished.career?.world.drivers.filter((d) => d.id !== 'max-verstappen'),
+    );
+  });
+
+  it('voids the contract, cutting it to end with the finished season', () => {
+    const seatOf = (state: GameState) =>
+      state.career?.world.entries.find((e) => e.driverId === 'max-verstappen');
+
+    expect(seatOf(finished)?.contractUntil).toBe(2030);
+    expect(seatOf(retired)).toEqual({ ...seatOf(finished), contractUntil: 2026 });
+  });
+
+  it('only retires the player once the season is complete, and only once', () => {
+    expect(() => retirePlayer(start(5))).toThrow('The season is not complete yet');
+    expect(() => retirePlayer(retired)).toThrow('The player has already retired');
+    expect(() => retirePlayer(createGameState(5))).toThrow('No career has been started');
+  });
+
+  it('gives the seat to someone else over the winter', () => {
+    const seat = world.entries.find((e) => e.driverId === 'max-verstappen');
+    if (!seat) throw new Error('Expected the player on the grid');
+
+    const next = startNextSeason(retired).career;
+    expect(next?.season.entries.some((e) => e.driverId === 'max-verstappen')).toBe(false);
+    expect(next?.season.entries.filter((e) => e.teamId === seat.teamId)).toHaveLength(2);
+    expect(next?.world.drivers.find((d) => d.id === 'max-verstappen')).toMatchObject({
+      retiredAfter: 2026,
+      retirementReason: 'voluntary',
+    });
+  });
+
+  it('keeps a valid save, before and after the winter', () => {
+    expect(reload(retired)).toEqual(retired);
+    const next = startNextSeason(retired);
+    expect(reload(next)).toEqual(next);
   });
 });

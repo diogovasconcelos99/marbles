@@ -3,7 +3,6 @@ import { z } from 'zod';
 import {
   circuitSchema,
   driverSchema,
-  isActive,
   isProspect,
   issueReporter,
   MAX_RATING,
@@ -267,11 +266,16 @@ export const worldSchema = z
     uniqueIds('circuits');
 
     const entered = new Set<string>();
-    world.entries.forEach(({ driverId, teamId }, index) => {
+    world.entries.forEach(({ driverId, teamId, contractUntil }, index) => {
       if (!driverIds.has(driverId)) report('Unknown driver', ['entries', index, 'driverId']);
       if (!teamIds.has(teamId)) report('Unknown team', ['entries', index, 'teamId']);
       if (entered.has(driverId)) report('Driver entered twice', ['entries', index, 'driverId']);
-      if (world.drivers.some((driver) => driver.id === driverId && !isActive(driver))) {
+      /*
+       * A retired driver keeps a seat only until the winter opens it, and only on a contract that
+       * ends with their last season, as after the player retires by choice.
+       */
+      const retiredAfter = world.drivers.find((driver) => driver.id === driverId)?.retiredAfter;
+      if (retiredAfter !== undefined && contractUntil > retiredAfter) {
         report('Retired driver entered', ['entries', index, 'driverId']);
       }
       if (world.drivers.some((driver) => driver.id === driverId && isProspect(driver))) {

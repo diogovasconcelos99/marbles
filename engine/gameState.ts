@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { issueReporter, seasonSchema, type Season, type Seat } from './domain';
+import { isActive, issueReporter, seasonSchema, type Season, type Seat } from './domain';
 import { ageDrivers } from './ageing';
 import { developCars } from './development';
 import { retireDrivers } from './retirement';
@@ -128,6 +128,31 @@ export function advanceToSeasonEnd(state: GameState): GameState {
   let next = state;
   while (next.career && !isSeasonComplete(next.career.season)) next = advanceRace(next);
   return next;
+}
+
+/**
+ * The player chooses to retire after the finished season. Their driver retires with the
+ * `voluntary` reason, so they skip the winter's retirement roll, and a contract that had not run
+ * out is voided: it now ends with the finished season, so the market opens the seat. The career
+ * goes on without them.
+ */
+export function retirePlayer(state: GameState): GameState {
+  if (!state.career) throw new RangeError('No career has been started');
+  const { career } = state;
+  if (!isSeasonComplete(career.season)) throw new RangeError('The season is not complete yet');
+  const player = career.world.drivers.find(({ id }) => id === career.playerDriverId);
+  if (!player || !isActive(player)) throw new RangeError('The player has already retired');
+
+  const drivers = career.world.drivers.map((driver) =>
+    driver === player
+      ? { ...driver, retiredAfter: career.season.year, retirementReason: 'voluntary' as const }
+      : driver,
+  );
+  const lastYear = career.season.year;
+  const entries = career.world.entries.map((seat) =>
+    seat.driverId === player.id ? { ...seat, contractUntil: lastYear } : seat,
+  );
+  return { ...state, career: { ...career, world: { ...career.world, drivers, entries } } };
 }
 
 /** What happened in one winter, for reports and, later, the winter screen. */

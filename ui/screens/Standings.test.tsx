@@ -70,16 +70,24 @@ const standings: StandingsView = {
   complete: false,
 };
 
-const setup = (view = standings, currentYear = true) => {
+const setup = (view = standings, currentYear = true, canRetire = false) => {
   const callbacks = {
     onCalendar: vi.fn(),
     onDriver: vi.fn(),
     onTeam: vi.fn(),
     onNextSeason: vi.fn(),
+    onRetire: vi.fn(),
     onYear: vi.fn(),
   };
   render(
-    <Standings standings={view} years={[2026, 2027]} currentYear={currentYear} {...callbacks} />,
+    <Standings
+      standings={view}
+      years={[2026, 2027]}
+      currentYear={currentYear}
+      driverName="Bea"
+      canRetire={canRetire}
+      {...callbacks}
+    />,
   );
   return callbacks;
 };
@@ -153,5 +161,22 @@ describe('Standings', () => {
 
     expect(screen.getByRole('heading', { name: '2027 final standings' })).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Next season' })).toBeNull();
+  });
+
+  it('offers Retire once the season is complete, if the player may retire', () => {
+    const { onRetire } = setup({ ...standings, complete: true }, true, true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retire' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, retire' }));
+    expect(onRetire).toHaveBeenCalledOnce();
+  });
+
+  it('offers no Retire when the player may not retire, or mid-season', () => {
+    setup({ ...standings, complete: true });
+    expect(screen.queryByRole('button', { name: 'Retire' })).toBeNull();
+    cleanup();
+
+    setup(standings, true, true);
+    expect(screen.queryByRole('button', { name: 'Retire' })).toBeNull();
   });
 });

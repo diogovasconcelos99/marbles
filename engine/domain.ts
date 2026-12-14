@@ -38,10 +38,11 @@ export function issueReporter(ctx: {
 const reliability = z.number().min(0).max(1);
 
 /**
- * Why a driver retired: `age` for the roll after each season, whose chance grows with age, and
- * `seatless` for going too many winters in a row without a seat.
+ * Why a driver retired: `age` for the roll after each season, whose chance grows with age,
+ * `seatless` for going too many winters in a row without a seat, and `voluntary` for the player
+ * choosing to retire at the end of a season.
  */
-export const RETIREMENT_REASONS = ['age', 'seatless'] as const;
+export const RETIREMENT_REASONS = ['age', 'seatless', 'voluntary'] as const;
 export type RetirementReason = (typeof RETIREMENT_REASONS)[number];
 
 export const driverSchema = z

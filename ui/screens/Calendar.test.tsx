@@ -74,6 +74,7 @@ const callbackMocks = () => ({
   onRace: vi.fn(),
   onDriver: vi.fn(),
   onNextSeason: vi.fn(),
+  onRetire: vi.fn(),
   onYear: vi.fn(),
 });
 
@@ -81,7 +82,7 @@ const setup = (
   rounds = midSeason,
   busy = false,
   currentYear = true,
-  seat: { teamName: string | null; retiredAfter: number | null } = {
+  seat: { teamName: string | null; retiredAfter: number | null; canRetire?: boolean } = {
     teamName: 'Alpha',
     retiredAfter: null,
   },
@@ -227,7 +228,14 @@ describe('Calendar', () => {
   it("shows the player's status line for the season", () => {
     setup(midSeason, false, true, { teamName: null, retiredAfter: 2025 });
 
-    expect(screen.getByText(playerStatusLine('Ana', null, 2025, true))).toBeTruthy();
+    const line = playerStatusLine({
+      driverName: 'Ana',
+      teamName: null,
+      retiredAfter: 2025,
+      year: 2027,
+      currentSeason: true,
+    });
+    expect(screen.getByText(line)).toBeTruthy();
   });
 
   it('keeps every way to play on once the player has retired', () => {
@@ -236,5 +244,23 @@ describe('Calendar', () => {
     for (const name of ['Next race', 'Sim to season end', 'Sim 10 seasons (debug)']) {
       expect(screen.getByRole('button', { name })).toHaveProperty('disabled', false);
     }
+  });
+
+  it('offers Retire next to Next season once the season is complete, if the player may retire', () => {
+    const { onRetire } = setup(complete, false, true, {
+      teamName: 'Alpha',
+      retiredAfter: null,
+      canRetire: true,
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: 'Retire' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Yes, retire' }));
+    expect(onRetire).toHaveBeenCalledOnce();
+  });
+
+  it('offers no Retire when the player may not retire', () => {
+    setup(complete);
+
+    expect(screen.queryByRole('button', { name: 'Retire' })).toBeNull();
   });
 });
