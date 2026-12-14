@@ -57,7 +57,7 @@ export interface GameStore {
   /**
    * Starts the next season of the career and saves. Throws unless the current one is complete.
    * If the player is on the market, `choice` is what they do with their offers (see
-   * `upcomingPlayerOffers`); without one they sign the offer from the best car, as in simulations.
+   * `upcomingPlayerMarket`); without one they sign the offer from the best car, as in simulations.
    */
   nextSeason(choice?: PlayerChoice): Promise<void>;
   /**

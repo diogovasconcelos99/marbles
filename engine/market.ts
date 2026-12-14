@@ -107,6 +107,17 @@ export interface ContractOffer {
   readonly teammateIds: readonly string[];
 }
 
+/** The player's winter on the market. */
+export interface PlayerMarket {
+  /** Every offer they got, best car first. Possibly none. */
+  readonly offers: readonly ContractOffer[];
+  /**
+   * True when this is their last winter to find a seat: unless they sign, they retire after
+   * going `seatlessOffSeasonsToRetire` winters in a row without one.
+   */
+  readonly lastChance: boolean;
+}
+
 /** What the player does with their offers: sign one of them, or sit the season out. */
 export type PlayerChoice =
   { readonly kind: 'sign'; readonly teamId: string } | { readonly kind: 'sit-out' };
@@ -147,11 +158,10 @@ export interface Market {
   /** Active drivers left without a seat, in world order. */
   readonly freeAgentIds: readonly string[];
   /**
-   * The offers the player got, best car first, when they were in the pool: their contract had
-   * run out or they had no seat. Undefined when their seat ran on, they retired or there is no
-   * player.
+   * The player's offers, when they were in the pool: their contract had run out or they had no
+   * seat. Undefined when their seat ran on, they retired or there is no player.
    */
-  readonly playerOffers: readonly ContractOffer[] | undefined;
+  readonly playerMarket: PlayerMarket | undefined;
   readonly rng: Rng;
 }
 
@@ -295,13 +305,16 @@ export function runMarket(
     (a, b) => (carRating.get(b) ?? 0) - (carRating.get(a) ?? 0) || compareIds(a, b),
   );
   const signings: Seat[] = [];
+  /* A driver left without a seat this winter retires, or leaves the world as a prospect. */
+  const isLastSeatlessWinter = (driver: Driver) =>
+    seatlessWintersLeft(market, driver, lastSeasonRaced.get(driver.id), year) <= 1;
 
   /*
    * 4. The player's offers. The teams picking earlier may take that many better candidates
    * first, so a team ranking the player lower than its own open seats can still end up wanting them.
    */
   const playerCandidate = player && pool.find(({ driver }) => driver.id === player.driverId);
-  let playerOffers: ContractOffer[] | undefined;
+  let playerMarket: PlayerMarket | undefined;
   let sittingOutId: string | undefined;
   if (playerCandidate) {
     let seatsSoFar = 0;
@@ -312,7 +325,7 @@ export function runMarket(
       const wanted = rankedFor(market, pool, teamId).slice(0, seatsSoFar);
       return wanted.includes(playerCandidate) ? [sign(playerCandidate.driver, teamId)] : [];
     });
-    playerOffers = offerSeats.map(({ teamId, contractUntil }) => {
+    const offers = offerSeats.map(({ teamId, contractUntil }): ContractOffer => {
       const offerRating = carRating.get(teamId) ?? 0;
       return {
         teamId,
@@ -323,7 +336,9 @@ export function runMarket(
       };
     });
 
-    const choice = player.choose(playerOffers);
+    playerMarket = { offers, lastChance: isLastSeatlessWinter(playerCandidate.driver) };
+
+    const choice = player.choose(offers);
     if (choice.kind === 'sign') {
       const seat = offerSeats.find(({ teamId }) => teamId === choice.teamId);
       if (!seat) throw new RangeError(`No offer from team: ${choice.teamId}`);
@@ -373,9 +388,8 @@ export function runMarket(
   const retiredDriverIds: string[] = [];
   const removedProspectIds: string[] = [];
   for (const { driver } of pool) {
-    const lastRaced = lastSeasonRaced.get(driver.id);
-    if (seatlessWintersLeft(market, driver, lastRaced, year) > 1) continue;
-    if (lastRaced === undefined) {
+    if (!isLastSeatlessWinter(driver)) continue;
+    if (lastSeasonRaced.get(driver.id) === undefined) {
       drivers.delete(driver.id);
       removedProspectIds.push(driver.id);
     } else {
@@ -400,7 +414,7 @@ export function runMarket(
     retiredDriverIds,
     removedProspectIds,
     freeAgentIds: pool.flatMap(({ driver }) => (leaving.has(driver.id) ? [] : [driver.id])),
-    playerOffers,
+    playerMarket,
     rng,
   };
 }

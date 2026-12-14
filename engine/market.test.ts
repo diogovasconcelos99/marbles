@@ -554,7 +554,7 @@ describe('runMarket', () => {
       ];
       expect(choose).toHaveBeenCalledOnce();
       expect(choose).toHaveBeenCalledWith(offers);
-      expect(result.playerOffers).toEqual(offers);
+      expect(result.playerMarket).toEqual({ offers, lastChance: false });
     });
 
     it('takes the first open seat of the team they sign for, before the others are filled', () => {
@@ -581,7 +581,7 @@ describe('runMarket', () => {
         ...onTheMarket.entries.slice(0, 3),
         seat('rival', 'fast'),
       ]);
-      expect(runWith(fastFull).result.playerOffers?.map((o) => o.teamId)).toEqual(['slow']);
+      expect(runWith(fastFull).result.playerMarket?.offers.map((o) => o.teamId)).toEqual(['slow']);
     });
 
     it('lists no teammate when the team has every seat open', () => {
@@ -590,7 +590,7 @@ describe('runMarket', () => {
         seat('ace', 'fast', YEAR - 1),
         seat('gone', 'fast', YEAR - 1),
       ]);
-      expect(runWith(allOpen).result.playerOffers?.[0]).toMatchObject({
+      expect(runWith(allOpen).result.playerMarket?.offers[0]).toMatchObject({
         teamId: 'fast',
         teammateIds: [],
       });
@@ -603,7 +603,7 @@ describe('runMarket', () => {
         onTheMarket.entries,
         { loyaltyBonus: 0 },
       );
-      expect(runWith(second).result.playerOffers?.map((o) => o.teamId)).toEqual(['slow']);
+      expect(runWith(second).result.playerMarket?.offers.map((o) => o.teamId)).toEqual(['slow']);
     });
 
     it('sits out when no team wants them, and is then left without a seat', () => {
@@ -614,7 +614,7 @@ describe('runMarket', () => {
       const { result, choose } = runWith(unwanted);
 
       expect(choose).toHaveBeenCalledWith([]);
-      expect(result.playerOffers).toEqual([]);
+      expect(result.playerMarket).toEqual({ offers: [], lastChance: false });
       expect(result.freeAgentIds).toContain('player');
     });
 
@@ -626,7 +626,41 @@ describe('runMarket', () => {
       const { result, choose } = runWith(seated);
 
       expect(choose).not.toHaveBeenCalled();
-      expect(result.playerOffers).toBeUndefined();
+      expect(result.playerMarket).toBeUndefined();
+    });
+
+    describe('in their last winter without a seat', () => {
+      /* Seatless since the season before last: a third winter unsigned retires them. */
+      const lastRaced = new Map([['player', YEAR - 3]]);
+      /* The player has no seat; slow's other seat is open. */
+      const lastWinter = worldOf(onTheMarket.drivers, [
+        seat('gone-slow', 'slow', YEAR - 1),
+        ...onTheMarket.entries.slice(1),
+      ]);
+      const runLast = (choice = SIT_OUT) =>
+        runMarket(lastWinter, YEAR, lastRaced, createRng(1), {
+          driverId: 'player',
+          choose: () => choice,
+        });
+
+      it('reports it as their last chance', () => {
+        expect(runLast().playerMarket?.lastChance).toBe(true);
+      });
+
+      it('retires them if they sit out', () => {
+        const result = runLast();
+        expect(result.retiredDriverIds).toEqual(['player']);
+        expect(result.world.drivers.find((d) => d.id === 'player')).toMatchObject({
+          retiredAfter: YEAR - 1,
+          retirementReason: 'seatless',
+        });
+      });
+
+      it('keeps them racing if they sign', () => {
+        const result = runLast({ kind: 'sign', teamId: 'slow' });
+        expect(result.retiredDriverIds).toEqual([]);
+        expect(driverIds(result.world)).toContain('player');
+      });
     });
 
     it('cannot sign for a team that made no offer', () => {
@@ -640,7 +674,7 @@ describe('runMarket', () => {
     });
 
     it('leaves the market as it was without a player', () => {
-      expect(run(onTheMarket).playerOffers).toBeUndefined();
+      expect(run(onTheMarket).playerMarket).toBeUndefined();
     });
   });
 });

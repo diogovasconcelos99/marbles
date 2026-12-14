@@ -3,7 +3,7 @@ import {
   overallPace,
   teamOfDriver,
   type Career,
-  type ContractOffer,
+  type PlayerMarket,
 } from '../engine';
 import { namesOf } from './names';
 
@@ -41,10 +41,12 @@ export interface OffersView {
   readonly driverName: string;
   /** Best car first. */
   readonly rows: readonly OfferRow[];
+  /** The player's last winter to find a seat: unless they sign, they retire. */
+  readonly lastChance: boolean;
 }
 
 /** The player's offers for the season after the finished one, as the Offers screen shows them. */
-export function offersView(career: Career, offers: readonly ContractOffer[]): OffersView {
+export function offersView(career: Career, { offers, lastChance }: PlayerMarket): OffersView {
   const { world, season } = career;
   const names = namesOf(career);
   const year = season.year + 1;
@@ -54,6 +56,7 @@ export function offersView(career: Career, offers: readonly ContractOffer[]): Of
   return {
     year,
     driverName: names.driver(career.playerDriverId),
+    lastChance,
     rows: offers.map((offer) => ({
       teamId: offer.teamId,
       teamName: names.team(offer.teamId),

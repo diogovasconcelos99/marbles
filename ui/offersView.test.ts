@@ -8,6 +8,7 @@ vi.mock('../engine');
 vi.mock('./names');
 
 const career = fakeCareer();
+const market = (offers: readonly ContractOffer[], lastChance = false) => ({ offers, lastChance });
 const offer = (overrides: Partial<ContractOffer>): ContractOffer => ({
   teamId: 'alpha',
   contractUntil: 2028,
@@ -29,15 +30,20 @@ beforeEach(() => {
 
 describe('offersView', () => {
   it('is for the season after the finished one, naming the player', () => {
-    const view = offersView(career, []);
+    const view = offersView(career, market([]));
 
-    expect(view).toEqual({ year: career.season.year + 1, driverName: 'Driver bea', rows: [] });
+    expect(view).toEqual({
+      year: career.season.year + 1,
+      driverName: 'Driver bea',
+      lastChance: false,
+      rows: [],
+    });
     expect(teamOfDriver).toHaveBeenCalledWith(career.season, 'bea');
   });
 
   it("shows each offer with the team's new car, reliability and last season", () => {
     const year = career.season.year + 1;
-    const [row] = offersView(career, [offer({ contractUntil: year + 1 })]).rows;
+    const [row] = offersView(career, market([offer({ contractUntil: year + 1 })])).rows;
 
     expect(row).toEqual({
       teamId: 'alpha',
@@ -55,24 +61,28 @@ describe('offersView', () => {
   });
 
   it("marks the player's current team", () => {
-    const [row] = offersView(career, [offer({ teamId: 'beta', carRank: 2 })]).rows;
+    const [row] = offersView(career, market([offer({ teamId: 'beta', carRank: 2 })])).rows;
 
     expect(row).toMatchObject({ isCurrentTeam: true, lastPosition: 2, reliability: 0.85 });
   });
 
   it('names the teammates who stay, with their overall pace', () => {
-    const [row] = offersView(career, [offer({ teammateIds: ['ana'] })]).rows;
+    const [row] = offersView(career, market([offer({ teammateIds: ['ana'] })])).rows;
 
     expect(row?.teammates).toEqual([{ driverId: 'ana', name: 'Driver ana', overallPace: 87.5 }]);
     expect(overallPace).toHaveBeenCalledWith(career.world.drivers[0]);
   });
 
   it('keeps the order of the offers, best car first', () => {
-    const rows = offersView(career, [
-      offer({ teamId: 'alpha', carRank: 1 }),
-      offer({ teamId: 'beta', carRank: 2 }),
-    ]).rows;
+    const rows = offersView(
+      career,
+      market([offer({ teamId: 'alpha', carRank: 1 }), offer({ teamId: 'beta', carRank: 2 })]),
+    ).rows;
 
     expect(rows.map((row) => row.teamId)).toEqual(['alpha', 'beta']);
+  });
+
+  it("passes on whether it is the player's last chance to find a seat", () => {
+    expect(offersView(career, market([], true)).lastChance).toBe(true);
   });
 });

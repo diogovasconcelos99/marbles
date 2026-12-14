@@ -3,7 +3,7 @@ import { isActive, issueReporter, seasonSchema, type Season, type Seat } from '.
 import { ageDrivers } from './ageing';
 import { developCars } from './development';
 import { retireDrivers } from './retirement';
-import { bestCarOffer, runMarket, SIT_OUT, type ChooseOffer, type ContractOffer } from './market';
+import { bestCarOffer, runMarket, SIT_OUT, type ChooseOffer, type PlayerMarket } from './market';
 import { createRng, isUint32 } from './rng';
 import { createSeason, isSeasonComplete, lastSeasonsRaced, runNextRace } from './season';
 import { worldSchema, type World } from './world';
@@ -172,10 +172,10 @@ export interface OffSeason {
   /** Active drivers without a seat for the new season, in world order. */
   readonly freeAgentIds: readonly string[];
   /**
-   * The offers the player got, best car first, when they were on the market: their contract had
-   * run out or they had no seat. Undefined otherwise.
+   * The player's offers, when they were on the market: their contract had run out or they had no
+   * seat. Undefined otherwise.
    */
-  readonly playerOffers: readonly ContractOffer[] | undefined;
+  readonly playerMarket: PlayerMarket | undefined;
 }
 
 /**
@@ -223,7 +223,7 @@ export function runOffSeason(
       signings: market.signings,
       rookieIds: market.rookieIds,
       freeAgentIds: market.freeAgentIds,
-      playerOffers: market.playerOffers,
+      playerMarket: market.playerMarket,
     },
   };
 }
@@ -234,13 +234,13 @@ export function startNextSeason(state: GameState, choose: ChooseOffer = bestCarO
 }
 
 /**
- * The offers the player will get in the coming winter, best car first, or undefined when they
- * are not on the market. The winter is fully seeded and the offers come before the player's
- * choice, so `runOffSeason` on the same state makes exactly these offers whatever is chosen.
- * Nothing is saved: the finished season is the state to come back to.
+ * The player's offers in the coming winter, and whether it is their last chance to find a seat,
+ * or undefined when they are not on the market. The winter is fully seeded and the offers come
+ * before the player's choice, so `runOffSeason` on the same state makes exactly these offers
+ * whatever is chosen. Nothing is saved: the finished season is the state to come back to.
  */
-export function upcomingPlayerOffers(state: GameState): readonly ContractOffer[] | undefined {
-  return runOffSeason(state, () => SIT_OUT).offSeason.playerOffers;
+export function upcomingPlayerMarket(state: GameState): PlayerMarket | undefined {
+  return runOffSeason(state, () => SIT_OUT).offSeason.playerMarket;
 }
 
 /**

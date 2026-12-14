@@ -4,7 +4,7 @@ import {
   loadSeedWorld,
   SIT_OUT,
   teamOfDriver,
-  upcomingPlayerOffers,
+  upcomingPlayerMarket,
 } from '../engine';
 import { createGameStore, type GameStore } from './gameStore';
 import { memorySaveSlot } from './memorySaveSlot';
@@ -254,7 +254,7 @@ describe('actions', () => {
     await store.startCareer('george-russell');
     await store.simSeasons(2);
     const finished = game(store);
-    const offers = finished && upcomingPlayerOffers(finished);
+    const offers = finished && upcomingPlayerMarket(finished)?.offers;
     const last = offers?.at(-1);
     if (!last) throw new Error('Expected Russell to get offers');
     expect(offers?.length).toBeGreaterThan(1);

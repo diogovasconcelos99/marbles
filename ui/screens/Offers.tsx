@@ -32,8 +32,13 @@ export function Offers({
   onDriver,
   onTeam,
 }: OffersProps) {
-  const { year, driverName, rows } = view;
+  const { year, driverName, rows, lastChance } = view;
   const hasOffers = rows.length > 0;
+  const sitOutLabel = !hasOffers
+    ? 'Continue'
+    : lastChance
+      ? 'Sit out and retire'
+      : 'Sit out the year';
 
   return (
     <Screen
@@ -44,17 +49,24 @@ export function Offers({
             Back
           </button>
           <button type="button" onClick={onSitOut} disabled={busy}>
-            {hasOffers ? 'Sit out the year' : 'Continue'}
+            {sitOutLabel}
           </button>
         </>
       }
     >
       {hasOffers ? (
         <>
-          <p>
-            {driverName} is on the market. Sign one offer for {year}, or sit the year out as a free
-            agent and try again next winter.
-          </p>
+          {lastChance ? (
+            <p>
+              {driverName} is on the market for the last time. Sign one offer for {year}, or retire:
+              another year without a seat ends their career.
+            </p>
+          ) : (
+            <p>
+              {driverName} is on the market. Sign one offer for {year}, or sit the year out as a
+              free agent and try again next winter.
+            </p>
+          )}
           <Table>
             <caption>Offers</caption>
             <thead>
@@ -129,6 +141,11 @@ export function Offers({
             </tbody>
           </Table>
         </>
+      ) : lastChance ? (
+        <p>
+          No team has offered {driverName} a seat for {year}, and it was their last winter to find
+          one. They retire, and the career goes on without them.
+        </p>
       ) : (
         <p>
           No team has offered {driverName} a seat for {year}. They sit the year out as a free agent

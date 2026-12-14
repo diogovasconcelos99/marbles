@@ -13,7 +13,7 @@ import {
   retirePlayer,
   runOffSeason,
   startNextSeason,
-  upcomingPlayerOffers,
+  upcomingPlayerMarket,
   type GameState,
 } from './gameState';
 import { bestCarOffer, SIT_OUT } from './market';
@@ -470,7 +470,7 @@ describe('player contracts', () => {
     ),
   };
   const finished = finishSeason(startIn(expiring, 5));
-  const offers = upcomingPlayerOffers(finished) ?? [];
+  const offers = upcomingPlayerMarket(finished)?.offers ?? [];
   const teamOf = (state: GameState) =>
     state.career?.season.entries.find((e) => e.driverId === 'max-verstappen')?.teamId;
 
@@ -480,7 +480,7 @@ describe('player contracts', () => {
     const { offSeason } = runOffSeason(finished, choose);
 
     expect(choose).toHaveBeenCalledExactlyOnceWith(offers);
-    expect(offSeason.playerOffers).toEqual(offers);
+    expect(offSeason.playerMarket).toEqual({ offers, lastChance: false });
   });
 
   it('makes the same offers whatever the player chooses', () => {
@@ -520,8 +520,8 @@ describe('player contracts', () => {
     const choose = vi.fn(() => SIT_OUT);
     const underContract = finishSeason(start(5));
 
-    expect(upcomingPlayerOffers(underContract)).toBeUndefined();
-    expect(upcomingPlayerOffers(retirePlayer(finished))).toBeUndefined();
+    expect(upcomingPlayerMarket(underContract)).toBeUndefined();
+    expect(upcomingPlayerMarket(retirePlayer(finished))).toBeUndefined();
     runOffSeason(underContract, choose);
     expect(choose).not.toHaveBeenCalled();
   });

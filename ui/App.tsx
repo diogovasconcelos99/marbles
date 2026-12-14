@@ -5,7 +5,7 @@ import {
   loadSeedWorld,
   SEED_YEAR,
   SIT_OUT,
-  upcomingPlayerOffers,
+  upcomingPlayerMarket,
 } from '../engine';
 import { calendarView } from './calendarView';
 import { freeAgentsView } from './freeAgentsView';
@@ -169,7 +169,7 @@ export function App({ store }: AppProps) {
     };
     // A player on the market decides on their offers first; signing or sitting out starts the season.
     const nextSeason = () => {
-      if (game && upcomingPlayerOffers(game)) {
+      if (game && upcomingPlayerMarket(game)) {
         setOffersOpenedFrom(screen);
         setScreen('offers');
         return;
@@ -275,11 +275,11 @@ export function App({ store }: AppProps) {
         );
       }
       case 'offers': {
-        const offers = game && upcomingPlayerOffers(game);
-        if (!career || !offers) return null;
+        const playerMarket = game && upcomingPlayerMarket(game);
+        if (!career || !playerMarket) return null;
         return (
           <Offers
-            view={offersView(career, offers)}
+            view={offersView(career, playerMarket)}
             busy={saving}
             onSign={sign}
             onSitOut={sitOut}

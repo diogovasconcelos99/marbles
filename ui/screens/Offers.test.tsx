@@ -21,7 +21,12 @@ const row = (overrides: Partial<OfferRow>): OfferRow => ({
   ...overrides,
 });
 
-const view = (rows: readonly OfferRow[]): OffersView => ({ year: 2027, driverName: 'Bea', rows });
+const view = (rows: readonly OfferRow[], lastChance = false): OffersView => ({
+  year: 2027,
+  driverName: 'Bea',
+  rows,
+  lastChance,
+});
 
 const offers = view([
   row({ teammates: [{ driverId: 'ana', name: 'Ana', overallPace: 89 }] }),
@@ -110,5 +115,24 @@ describe('Offers', () => {
     for (const name of ['Sign for Alpha', 'Sign for Beta', 'Sit out the year', 'Back']) {
       expect(screen.getByRole('button', { name }).hasAttribute('disabled')).toBe(true);
     }
+  });
+
+  describe('in the last winter to find a seat', () => {
+    it('warns that sitting out means retiring', () => {
+      const { onSitOut } = renderView(view(offers.rows, true));
+
+      expect(screen.getByText(/on the market for the last time/)).toBeDefined();
+      expect(screen.queryByRole('button', { name: 'Sit out the year' })).toBeNull();
+      fireEvent.click(screen.getByRole('button', { name: 'Sit out and retire' }));
+      expect(onSitOut).toHaveBeenCalledOnce();
+    });
+
+    it('says the player retires when no team made an offer', () => {
+      renderView(view([], true));
+
+      expect(screen.getByText(/They retire, and the career goes on without them/)).toBeDefined();
+      expect(screen.queryByText(/try again next winter/)).toBeNull();
+      expect(screen.getByRole('button', { name: 'Continue' })).toBeDefined();
+    });
   });
 });
