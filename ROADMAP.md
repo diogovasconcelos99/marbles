@@ -103,6 +103,7 @@ Each milestone ends with something playable or testable, and each one adds a lay
 
 - [ ] Qualifying, with a simple strategy choice (e.g. aggressive vs. conservative)
 - [ ] Driver traits and driving style affecting different circuit types
+- [ ] Contract negotiation: the player negotiates the terms of the offers they get, starting with contract length
 - [ ] Crashes and injuries, with a realism toggle
 - [ ] Reputation and press (optional)
 

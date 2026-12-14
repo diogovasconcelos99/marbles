@@ -9,7 +9,7 @@ A free, open-source, browser-based motorsport career simulator. Start at the bot
 ## Features (planned)
 
 - Driver career from feeder series to the top category
-- Contract market, driver progression and team development
+- Contract market and negotiation, driver progression and team development
 - Deterministic, seeded simulation (same seed, same season)
 - Data-driven rulesets, so new series and eras are config, not code
 - Local-only saves: everything runs in your browser, no account or backend
