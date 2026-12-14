@@ -21,6 +21,7 @@ const row = (overrides: Partial<FreeAgentRow>): FreeAgentRow => ({
   lastTeamName: '',
   prospectSince: null,
   seatlessWintersLeft: 3,
+  isPlayer: false,
   ...overrides,
 });
 
@@ -67,6 +68,17 @@ describe('FreeAgents', () => {
     renderView({ year: 2027, rows: [row({ name: 'Old' })] });
 
     expect(tableRows('Pool')[1]?.[6]).toBe('Never');
+  });
+
+  it("highlights the player's row, and only theirs", () => {
+    renderView({
+      ...view,
+      rows: [view.rows[0] ?? row({}), row({ driverId: 'you', isPlayer: true })],
+    });
+    const [vic, you] = screen.getAllByRole('row').slice(1);
+
+    expect(vic?.className).toBe('');
+    expect(you?.className).not.toBe('');
   });
 
   it('shows a placeholder for an empty pool', () => {

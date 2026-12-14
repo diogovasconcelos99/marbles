@@ -111,7 +111,7 @@ export interface CareerRookie {
   readonly peakAge: number;
 }
 
-/** One contract signed during the career, renewals included. The player's renewals are left out. */
+/** One contract signed during the career, renewals included. */
 export interface CareerSigning {
   /** The first season of the contract. */
   readonly year: number;
@@ -170,7 +170,7 @@ export interface CareerSummary {
   /** Oldest first, then in entry order of the season before. */
   readonly seatLosses: readonly CareerSeatLoss[];
   /**
-   * The length of the contract every AI seat was raced on, one value per seat per season. Seats
+   * The length of the contract every seat was raced on, one value per seat per season. Seats
    * still on a contract from the seed data are left out.
    */
   readonly seatContractYears: readonly number[];
@@ -187,7 +187,8 @@ function byCountDescending<T>(
 
 /**
  * Starts a career in the seed year as the first driver on the grid and plays `seasonCount`
- * seasons. The player's choice of driver does not affect the simulation.
+ * seasons. The player's driver follows the same rules as every other, so the choice of driver does
+ * not affect the simulation.
  */
 export function summariseCareer(world: World, seasonCount: number, seed: number): CareerSummary {
   const playerDriverId = world.entries[0]?.driverId;
@@ -367,7 +368,7 @@ export function summariseCareer(world: World, seasonCount: number, seed: number)
     const rookieIds = new Set(offSeason.rookieIds);
     return offSeason.signings.flatMap((seat): CareerSigning[] => {
       const driver = driverOf(seat.driverId);
-      if (!driver || seat.driverId === playerDriverId) return [];
+      if (!driver) return [];
       const last = lastTeamBefore(seat.driverId, offSeason.year);
       const kind = rookieIds.has(seat.driverId)
         ? 'rookie'
@@ -518,10 +519,10 @@ export interface CareersSummary {
   readonly averageRetirementAge: number;
   /** Over the retirements by choice only. */
   readonly averageChosenRetirementAge: number;
-  /** Signings by contract length in seasons, over every career, the player's left out. */
+  /** Signings by contract length in seasons, over every career. */
   readonly contractsByYears: ReadonlyMap<number, number>;
   /**
-   * AI seats on the grid by the length of the contract they are raced on, over every season and
+   * Seats on the grid by the length of the contract they are raced on, over every season and
    * career, like a snapshot of the grid's contracts each year. Contracts from the seed data, whose
    * length is unknown, are left out.
    */

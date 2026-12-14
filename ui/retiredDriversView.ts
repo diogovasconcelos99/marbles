@@ -29,6 +29,8 @@ export interface RetiredDriverRow {
   readonly podiums: number;
   readonly poles: number;
   readonly titles: number;
+  /** The driver the player played as. */
+  readonly isPlayer: boolean;
 }
 
 /** Every retired driver, the most recent retirements first, then by name. */
@@ -67,6 +69,7 @@ export function retiredDriversView(career: Career): RetiredDriverRow[] {
           podiums: totals.podiums,
           poles: totals.poles,
           titles: totals.titles,
+          isPlayer: driver.id === career.playerDriverId,
         },
       ];
     })

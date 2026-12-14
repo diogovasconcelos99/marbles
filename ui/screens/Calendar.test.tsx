@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { rowCells } from '../testing/tables';
 import type { CalendarRound } from '../calendarView';
+import { playerStatusLine } from '../format';
 import { Calendar } from './Calendar';
 
 afterEach(cleanup);
@@ -76,7 +77,15 @@ const callbackMocks = () => ({
   onYear: vi.fn(),
 });
 
-const setup = (rounds = midSeason, busy = false, currentYear = true) => {
+const setup = (
+  rounds = midSeason,
+  busy = false,
+  currentYear = true,
+  seat: { teamName: string | null; retiredAfter: number | null } = {
+    teamName: 'Alpha',
+    retiredAfter: null,
+  },
+) => {
   const callbacks = callbackMocks();
   render(
     <Calendar
@@ -84,7 +93,7 @@ const setup = (rounds = midSeason, busy = false, currentYear = true) => {
       years={[2026, 2027]}
       currentYear={currentYear}
       driverName="Ana"
-      teamName="Alpha"
+      {...seat}
       rounds={rounds}
       busy={busy}
       {...callbacks}
@@ -213,5 +222,19 @@ describe('Calendar', () => {
       expect(screen.queryByRole('button', { name })).toBeNull();
     }
     expect(screen.getByRole('button', { name: 'Standings' })).toBeTruthy();
+  });
+
+  it("shows the player's status line for the season", () => {
+    setup(midSeason, false, true, { teamName: null, retiredAfter: 2025 });
+
+    expect(screen.getByText(playerStatusLine('Ana', null, 2025, true))).toBeTruthy();
+  });
+
+  it('keeps every way to play on once the player has retired', () => {
+    setup(midSeason, false, true, { teamName: null, retiredAfter: 2025 });
+
+    for (const name of ['Next race', 'Sim to season end', 'Sim 10 seasons (debug)']) {
+      expect(screen.getByRole('button', { name })).toHaveProperty('disabled', false);
+    }
   });
 });

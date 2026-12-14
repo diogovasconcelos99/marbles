@@ -1,4 +1,5 @@
 import type { CalendarRound } from '../calendarView';
+import { playerStatusLine } from '../format';
 import { DriverLink } from '../components/DriverLink';
 import { SeasonPicker } from '../components/SeasonPicker';
 import { Screen } from '../components/Screen';
@@ -17,7 +18,10 @@ interface CalendarProps {
   readonly onYear: (year: number) => void;
   /** Who the player races as. */
   readonly driverName: string;
-  readonly teamName: string;
+  /** The player's team that season. Null if they had no seat. */
+  readonly teamName: string | null;
+  /** The last season the player raced, if they had retired before this one. */
+  readonly retiredAfter?: number | null;
   readonly rounds: readonly CalendarRound[];
   /** Buttons that change the game are disabled while true, for example while the last race is being saved. */
   readonly busy?: boolean;
@@ -51,6 +55,7 @@ export function Calendar({
   onYear,
   driverName,
   teamName,
+  retiredAfter = null,
   rounds,
   busy = false,
   onNextRace,
@@ -119,9 +124,7 @@ export function Calendar({
       <p>
         <SeasonPicker year={year} years={years} onYear={onYear} />
       </p>
-      <p>
-        {currentYear ? 'Racing' : 'Raced'} as {driverName} for {teamName}.
-      </p>
+      <p>{playerStatusLine(driverName, teamName, retiredAfter, currentYear)}</p>
       <p>
         {next
           ? `Next: ${next.circuitName}, ${next.country}, round ${next.round} of ${rounds.length}`

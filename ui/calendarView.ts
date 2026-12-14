@@ -14,9 +14,15 @@ export interface CalendarRound {
   /** Who started first on the grid. Null until the race is run. */
   readonly poleId: string | null;
   readonly poleName: string | null;
-  /** The player's starting position, such as "P3". Null until the race is run. */
+  /**
+   * The player's starting position, such as "P3". Null until the race is run, and for a race the
+   * player was not entered in.
+   */
   readonly playerGrid: string | null;
-  /** The player's finish, such as "P4" or "DNF". Null until the race is run. */
+  /**
+   * The player's finish, such as "P4" or "DNF". Null until the race is run, and for a race the
+   * player was not entered in.
+   */
   readonly playerFinish: string | null;
 }
 
@@ -42,7 +48,8 @@ export function calendarView(career: Career, season: Season = career.season): Ca
       poleId: pole?.driverId ?? null,
       poleName: pole ? names.driver(pole.driverId) : null,
       playerGrid: result && grid >= 0 ? formatPosition(grid + 1) : null,
-      playerFinish: result ? (position >= 0 ? formatPosition(position + 1) : 'DNF') : null,
+      playerFinish:
+        result && grid >= 0 ? (position >= 0 ? formatPosition(position + 1) : 'DNF') : null,
     };
   });
 }

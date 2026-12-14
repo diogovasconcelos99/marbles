@@ -104,8 +104,8 @@ export const balanceSchema = z
       )
       .readonly(),
     /**
-     * When AI drivers retire, decided after each season by the age they raced it at. The player's
-     * driver never retires at random.
+     * When drivers retire, the player's included, decided after each season by the age they raced
+     * it at.
      */
     retirement: z
       .strictObject({

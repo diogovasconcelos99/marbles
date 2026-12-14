@@ -1,4 +1,7 @@
-/** How numbers are written on screen, so every screen writes them the same way. */
+/**
+ * How numbers and short lines of text are written on screen, so every screen writes them the same
+ * way.
+ */
 import type { RetirementReason } from '../engine';
 
 /** Shown where there is no value yet, such as an average with nothing to average. */
@@ -67,6 +70,24 @@ export function debutLine(prospectSince: number | null, debutYear: number | null
       : `Generated in ${prospectSince}, debut in ${debutYear}.`;
   }
   return debutYear === null ? '' : `Debut in ${debutYear}.`;
+}
+
+/**
+ * Where the player stands in a season: "Racing as Ana for Alpha." (or "Raced as" for a past season),
+ * "Ana is without a seat this season, as a free agent." (or "was"), or "Ana retired after the 2030
+ * season." A team comes first: a player who retired after a season still raced in it.
+ */
+export function playerStatusLine(
+  driverName: string,
+  teamName: string | null,
+  retiredAfter: number | null,
+  currentSeason: boolean,
+): string {
+  if (teamName !== null) {
+    return `${currentSeason ? 'Racing' : 'Raced'} as ${driverName} for ${teamName}.`;
+  }
+  if (retiredAfter !== null) return `${driverName} retired after the ${retiredAfter} season.`;
+  return `${driverName} ${currentSeason ? 'is' : 'was'} without a seat this season, as a free agent.`;
 }
 
 /** Marks a driver in their first season. */

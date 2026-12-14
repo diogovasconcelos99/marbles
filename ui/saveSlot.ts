@@ -14,7 +14,7 @@ export interface SaveSlot {
 const STORE = 'saves';
 const KEY = 'current';
 
-export function indexedDbSaveSlot(databaseName = 'marbles'): SaveSlot {
+export function indexedDbSaveSlot(databaseName = 'parc-ferme'): SaveSlot {
   // Opened on first use, not at import time, so a browser without IndexedDB fails in load().
   let db: ReturnType<typeof open> | undefined;
   const open = () =>

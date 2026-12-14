@@ -6,6 +6,7 @@ import {
   decimal,
   NO_VALUE,
   ordinal,
+  playerStatusLine,
   percent,
   placesChange,
   position,
@@ -84,4 +85,18 @@ describe('format', () => {
     expect(debutLine(null, 2019)).toBe('Debut in 2019.');
     expect(debutLine(null, null)).toBe('');
   });
+
+  it.each([
+    ['Alpha', null, true, 'Racing as Ana for Alpha.'],
+    ['Alpha', null, false, 'Raced as Ana for Alpha.'],
+    [null, null, true, 'Ana is without a seat this season, as a free agent.'],
+    [null, null, false, 'Ana was without a seat this season, as a free agent.'],
+    [null, 2030, true, 'Ana retired after the 2030 season.'],
+    [null, 2030, false, 'Ana retired after the 2030 season.'],
+  ] as const)(
+    'playerStatusLine with team %s, retired after %s, current season %s: %s',
+    (team, retired, current, line) => {
+      expect(playerStatusLine('Ana', team, retired, current)).toBe(line);
+    },
+  );
 });
