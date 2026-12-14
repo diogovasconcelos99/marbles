@@ -1,4 +1,4 @@
-# Marbles
+# Parc Fermé
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](./LICENSE)
 
@@ -150,7 +150,7 @@ See [ROADMAP.md](./ROADMAP.md).
 
 ## Disclaimer
 
-Marbles is an independent project. It is not affiliated with or endorsed by any racing series, governing body or team. The default data uses real names from the 2026 season; names and trademarks belong to their owners. Ratings are subjective estimates, not official data.
+Parc Fermé is an independent project. It is not affiliated with or endorsed by any racing series, governing body or team. The default data uses real names from the 2026 season; names and trademarks belong to their owners. Ratings are subjective estimates, not official data.
 
 ## License
 

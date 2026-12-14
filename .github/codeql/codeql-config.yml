@@ -1,4 +1,4 @@
-name: Marbles CodeQL config
+name: Parc Fermé CodeQL config
 
 # Build output, dependencies and test code are not shipped, so alerts there are noise.
 paths-ignore:
