@@ -1,5 +1,12 @@
 import { useState } from 'react';
-import { careerSeason, careerSeasons, loadSeedWorld, SEED_YEAR } from '../engine';
+import {
+  careerSeason,
+  careerSeasons,
+  loadSeedWorld,
+  SEED_YEAR,
+  SIT_OUT,
+  upcomingPlayerOffers,
+} from '../engine';
 import { calendarView } from './calendarView';
 import { freeAgentsView } from './freeAgentsView';
 import { SaveWarning } from './components/SaveWarning';
@@ -15,6 +22,8 @@ import { ChooseDriver } from './screens/ChooseDriver';
 import { ConfirmNewGame } from './screens/ConfirmNewGame';
 import { Loading } from './screens/Loading';
 import { MainMenu } from './screens/MainMenu';
+import { Offers } from './screens/Offers';
+import { offersView } from './offersView';
 import { RaceResult } from './screens/RaceResult';
 import { openProfile, type Profile } from './profileStack';
 import { DriverProfile } from './screens/DriverProfile';
@@ -36,6 +45,7 @@ type ScreenName =
   | 'calendar'
   | 'race-result'
   | 'standings'
+  | 'offers'
   | 'history'
   | 'records'
   | 'free-agents'
@@ -66,6 +76,8 @@ export function App({ store }: AppProps) {
   const [profiles, setProfiles] = useState<readonly Profile[]>([]);
   // The season shown on Calendar, Standings and Race result; null shows the current one.
   const [viewedYear, setViewedYear] = useState<number | null>(null);
+  // Where Back on Offers returns to: the screen whose Next season opened it.
+  const [offersOpenedFrom, setOffersOpenedFrom] = useState<ScreenName>('standings');
   // The round shown on Race result; null shows the latest race.
   const [raceRound, setRaceRound] = useState<number | null>(null);
 
@@ -155,8 +167,22 @@ export function App({ store }: AppProps) {
       void store.simSeasons(DEBUG_SIM_SEASONS);
       play('history');
     };
+    // A player on the market decides on their offers first; signing or sitting out starts the season.
     const nextSeason = () => {
+      if (game && upcomingPlayerOffers(game)) {
+        setOffersOpenedFrom(screen);
+        setScreen('offers');
+        return;
+      }
       void store.nextSeason();
+      play('calendar');
+    };
+    const sign = (teamId: string) => {
+      void store.nextSeason({ kind: 'sign', teamId });
+      play('calendar');
+    };
+    const sitOut = () => {
+      void store.nextSeason(SIT_OUT);
       play('calendar');
     };
     // Retiring keeps the current screen: the season is over and Next season goes on from there.
@@ -245,6 +271,21 @@ export function App({ store }: AppProps) {
             driverName={driverName}
             canRetire={isCurrent && canRetire}
             onRetire={retire}
+          />
+        );
+      }
+      case 'offers': {
+        const offers = game && upcomingPlayerOffers(game);
+        if (!career || !offers) return null;
+        return (
+          <Offers
+            view={offersView(career, offers)}
+            busy={saving}
+            onSign={sign}
+            onSitOut={sitOut}
+            onBack={show(offersOpenedFrom)}
+            onDriver={openDriver}
+            onTeam={openTeam}
           />
         );
       }

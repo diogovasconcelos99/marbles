@@ -1,0 +1,78 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { constructorStandings, overallPace, teamOfDriver, type ContractOffer } from '../engine';
+import { namesOf } from './names';
+import { offersView } from './offersView';
+import { fakeCareer, fakeNames } from './testing/fakeCareer';
+
+vi.mock('../engine');
+vi.mock('./names');
+
+const career = fakeCareer();
+const offer = (overrides: Partial<ContractOffer>): ContractOffer => ({
+  teamId: 'alpha',
+  contractUntil: 2028,
+  carRating: 91.4,
+  carRank: 1,
+  teammateIds: [],
+  ...overrides,
+});
+
+beforeEach(() => {
+  vi.mocked(namesOf).mockReturnValue(fakeNames);
+  vi.mocked(teamOfDriver).mockReturnValue('beta');
+  vi.mocked(overallPace).mockReturnValue(87.5);
+  vi.mocked(constructorStandings).mockReturnValue([
+    { id: 'alpha', position: 1, points: 30, finishes: [2] },
+    { id: 'beta', position: 2, points: 20, finishes: [1] },
+  ]);
+});
+
+describe('offersView', () => {
+  it('is for the season after the finished one, naming the player', () => {
+    const view = offersView(career, []);
+
+    expect(view).toEqual({ year: career.season.year + 1, driverName: 'Driver bea', rows: [] });
+    expect(teamOfDriver).toHaveBeenCalledWith(career.season, 'bea');
+  });
+
+  it("shows each offer with the team's new car, reliability and last season", () => {
+    const year = career.season.year + 1;
+    const [row] = offersView(career, [offer({ contractUntil: year + 1 })]).rows;
+
+    expect(row).toEqual({
+      teamId: 'alpha',
+      teamName: 'Team alpha',
+      isCurrentTeam: false,
+      carRating: 91.4,
+      carRank: 1,
+      reliability: 0.9,
+      lastPosition: 1,
+      teammates: [],
+      seasons: 2,
+      contractUntil: year + 1,
+    });
+    expect(constructorStandings).toHaveBeenCalledWith(career.season, career.world.points);
+  });
+
+  it("marks the player's current team", () => {
+    const [row] = offersView(career, [offer({ teamId: 'beta', carRank: 2 })]).rows;
+
+    expect(row).toMatchObject({ isCurrentTeam: true, lastPosition: 2, reliability: 0.85 });
+  });
+
+  it('names the teammates who stay, with their overall pace', () => {
+    const [row] = offersView(career, [offer({ teammateIds: ['ana'] })]).rows;
+
+    expect(row?.teammates).toEqual([{ driverId: 'ana', name: 'Driver ana', overallPace: 87.5 }]);
+    expect(overallPace).toHaveBeenCalledWith(career.world.drivers[0]);
+  });
+
+  it('keeps the order of the offers, best car first', () => {
+    const rows = offersView(career, [
+      offer({ teamId: 'alpha', carRank: 1 }),
+      offer({ teamId: 'beta', carRank: 2 }),
+    ]).rows;
+
+    expect(rows.map((row) => row.teamId)).toEqual(['alpha', 'beta']);
+  });
+});

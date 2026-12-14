@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { deserializeGameState, loadSeedWorld } from '../engine';
+import {
+  deserializeGameState,
+  loadSeedWorld,
+  SIT_OUT,
+  teamOfDriver,
+  upcomingPlayerOffers,
+} from '../engine';
 import { createGameStore, type GameStore } from './gameStore';
 import { memorySaveSlot } from './memorySaveSlot';
 
@@ -17,6 +23,10 @@ async function loaded(slot = memorySaveSlot()) {
   await store.load();
   return { store, slot };
 }
+
+const never = (): never => {
+  throw new Error('Expected a career');
+};
 
 const game = (store: GameStore) => {
   const state = store.getState();
@@ -236,6 +246,35 @@ describe('actions', () => {
     expect(game(store)?.career?.season).toMatchObject({ year: 2027, results: [] });
     expect(game(store)?.career?.history).toHaveLength(1);
     expect(deserializeGameState(slot.peek() ?? '')).toEqual(game(store));
+  });
+
+  it("starts the next season with the player's choice of offer", async () => {
+    const { store, slot } = await loaded();
+    /* Russell's contract ends with 2027. */
+    await store.startCareer('george-russell');
+    await store.simSeasons(2);
+    const finished = game(store);
+    const offers = finished && upcomingPlayerOffers(finished);
+    const last = offers?.at(-1);
+    if (!last) throw new Error('Expected Russell to get offers');
+    expect(offers?.length).toBeGreaterThan(1);
+
+    await store.nextSeason({ kind: 'sign', teamId: last.teamId });
+
+    expect(teamOfDriver(game(store)?.career?.season ?? never(), 'george-russell')).toBe(
+      last.teamId,
+    );
+    expect(deserializeGameState(slot.peek() ?? '')).toEqual(game(store));
+  });
+
+  it('starts the next season without the player when they sit out', async () => {
+    const { store } = await loaded();
+    await store.startCareer('george-russell');
+    await store.simSeasons(2);
+
+    await store.nextSeason(SIT_OUT);
+
+    expect(teamOfDriver(game(store)?.career?.season ?? never(), 'george-russell')).toBeUndefined();
   });
 
   it('refuses to start the next season mid-season, leaving the state as it was', async () => {

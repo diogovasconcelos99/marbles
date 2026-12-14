@@ -66,7 +66,7 @@ Each milestone ends with something playable or testable, and each one adds a lay
 - [x] Driver ageing, progression and retirement
 - [x] New rookies entering the world each year (prospects join a free-agent pool; teams sign the ones they want)
 - [x] Contract system for AI drivers: contracts and their lengths, being dropped or signed
-- [ ] Contract system for the player: offers, negotiation on contract length, being dropped or signed. The player follows the same market rules as AI drivers: with no seat they sit out a year as a free agent and try again
+- [x] Contract system for the player: offers when the contract runs out (own team included), being dropped or signed. The player follows the same market rules as AI drivers: with no seat they sit out a year as a free agent and try again
 - [x] Simple driver market (AI teams)
 - [x] Team strength changing year to year (development, regulation shake-ups every 5 years; budgets later)
 - [x] Player retirement: the player follows the same retirement rules as AI drivers (age, too many winters without a seat), and can also choose to retire at the end of a season
