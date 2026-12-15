@@ -1,10 +1,22 @@
-import { describe, expect, it } from 'vitest';
-import type { Driver } from './domain';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ageIn } from './ageing';
+import type { Driver, Season } from './domain';
 import { retireDrivers, retirementChance } from './retirement';
 import { createRng, nextFloat, type Rng } from './rng';
-import { createSeason } from './season';
 import { fakeWorld } from './testing/fakeWorld';
 import type { Balance, World } from './world';
+
+/*
+ * Ageing is mocked, so these tests show retirement asks it for each driver's age in the season
+ * just raced. The seasons are built here rather than by createSeason, so the season module's
+ * rules cannot change what these tests see.
+ */
+vi.mock('./ageing');
+
+beforeEach(() => {
+  /* The usual rule, so the drivers below are as old as their names say. */
+  vi.mocked(ageIn).mockImplementation((driver, year) => year - driver.birthYear);
+});
 
 const baseWorld = fakeWorld;
 const { retirement } = baseWorld.balance;
@@ -77,7 +89,24 @@ describe('retireDrivers', () => {
       })),
     };
   };
-  const seasonOf = (world: World) => createSeason(world, YEAR, createRng(1)).season;
+  /** The season `YEAR` raced with the world's grid and the drivers' paces, before any race. */
+  const seasonOf = (world: World): Season => {
+    const onGrid = world.drivers.filter((d) => world.entries.some((e) => e.driverId === d.id));
+    return {
+      year: YEAR,
+      calendar: ['north'],
+      entries: world.entries.map(({ driverId, teamId }) => ({ driverId, teamId })),
+      form: { drivers: {}, teams: {} },
+      ratings: {
+        cars: Object.fromEntries(
+          world.teams.map((t) => [t.id, { carRating: t.carRating, reliability: t.reliability }]),
+        ),
+        race: Object.fromEntries(onGrid.map((d) => [d.id, d.racePace])),
+        qualifying: Object.fromEntries(onGrid.map((d) => [d.id, d.qualifyingPace])),
+      },
+      results: [],
+    };
+  };
   const floats = (rng: Rng, count: number) => {
     let next = rng;
     for (let i = 0; i < count; i++) next = nextFloat(next).rng;
@@ -94,6 +123,22 @@ describe('retireDrivers', () => {
       { ...driver('old', 55), retiredAfter: YEAR, retirementReason: 'age' },
       driver('young', 22),
     ]);
+  });
+
+  it("asks ageing for every active driver's age in the season just raced", () => {
+    const world = worldOf([driver('a', 30), driver('b', 30)], retirement, [driver('free', 35)]);
+
+    retireDrivers(world, seasonOf(world), createRng(1));
+
+    expect(vi.mocked(ageIn).mock.calls).toEqual(world.drivers.map((d) => [d, YEAR]));
+  });
+
+  it('retires by the age that ageing gives, not by the birth year', () => {
+    /* Born for 22, but ageing says 60: always retires. */
+    vi.mocked(ageIn).mockReturnValue(60);
+    const world = worldOf([driver('a', 22)]);
+
+    expect(retireDrivers(world, seasonOf(world), createRng(1)).retiredDriverIds).toEqual(['a']);
   });
 
   it('refuses a season with an entered driver who has no ratings, instead of rating them 0', () => {
