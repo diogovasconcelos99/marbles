@@ -20,7 +20,7 @@ describe('Table', () => {
 
     expect(table.parentElement?.tagName).toBe('DIV');
     expect(table.parentElement?.className).not.toBe('');
-    expect(screen.getByRole('cell', { name: 'Ana' })).toBeTruthy();
+    expect(screen.queryByRole('cell', { name: 'Ana' })).not.toBeNull();
   });
 
   it('adds the variant to the base table class', () => {

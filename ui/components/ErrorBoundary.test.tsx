@@ -22,7 +22,7 @@ describe('ErrorBoundary', () => {
       </ErrorBoundary>,
     );
 
-    expect(screen.getByText('Content')).toBeTruthy();
+    expect(screen.queryByText('Content')).not.toBeNull();
     expect(screen.queryByText('Fallback')).toBeNull();
   });
 
@@ -33,7 +33,7 @@ describe('ErrorBoundary', () => {
       </ErrorBoundary>,
     );
 
-    expect(screen.getByText('Fallback')).toBeTruthy();
+    expect(screen.queryByText('Fallback')).not.toBeNull();
   });
 
   it('reports the error to the console', () => {

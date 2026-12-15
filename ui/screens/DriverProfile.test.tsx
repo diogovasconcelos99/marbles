@@ -96,11 +96,11 @@ describe('DriverProfile', () => {
       />,
     );
 
-    expect(screen.getByRole('heading', { name: 'Ana' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Ana' })).not.toBeNull();
     expect(screen.getByText(/Drives for/).textContent).toMatch(
       /^You\. Spain\. Drives for Alpha\. Debut in 2020\. Age 25 \(born 2002\)\./,
     );
-    expect(screen.getByText('Debug: race pace 90.3, qualifying pace 92.6')).toBeTruthy();
+    expect(screen.queryByText('Debug: race pace 90.3, qualifying pace 92.6')).not.toBeNull();
   });
 
   it('shows totals, head-to-head and every season, marking the running one', () => {
@@ -174,7 +174,7 @@ describe('DriverProfile', () => {
       />,
     );
 
-    expect(screen.getByText(/Not on the grid this season: a free agent\./)).toBeTruthy();
+    expect(screen.queryByText(/Not on the grid this season: a free agent\./)).not.toBeNull();
   });
 
   it('says when a generated driver joined the pool and debuted', () => {
@@ -189,7 +189,7 @@ describe('DriverProfile', () => {
       />,
     );
 
-    expect(screen.getByText(/Generated in 2027, debut in 2028\./)).toBeTruthy();
+    expect(screen.queryByText(/Generated in 2027, debut in 2028\./)).not.toBeNull();
   });
 
   it('shows a season without a seat as "No team", with the debug paces when recorded', () => {
@@ -229,7 +229,7 @@ describe('DriverProfile', () => {
       />,
     );
 
-    expect(screen.getByText(/Prospect, yet to race: a free agent\./)).toBeTruthy();
+    expect(screen.queryByText(/Prospect, yet to race: a free agent\./)).not.toBeNull();
     expect(screen.queryByText(/Not on the grid/)).toBeNull();
   });
 
@@ -245,7 +245,7 @@ describe('DriverProfile', () => {
       />,
     );
 
-    expect(screen.getByText(/Spain\./)).toBeTruthy();
+    expect(screen.queryByText(/Spain\./)).not.toBeNull();
     expect(screen.queryByText(/Rookie season/)).toBeNull();
     expect(screen.queryByText(/champion/i)).toBeNull();
   });
@@ -268,7 +268,7 @@ describe('DriverProfile', () => {
       />,
     );
 
-    expect(screen.getByText(/Retired after 2031\./)).toBeTruthy();
+    expect(screen.queryByText(/Retired after 2031\./)).not.toBeNull();
     expect(screen.queryByText(/Not on the grid/)).toBeNull();
   });
 
@@ -291,8 +291,8 @@ describe('DriverProfile', () => {
     );
 
     expect(
-      screen.getByText(/Retired after 2031, after too many winters without a seat\./),
-    ).toBeTruthy();
+      screen.queryByText(/Retired after 2031, after too many winters without a seat\./),
+    ).not.toBeNull();
   });
 
   it('marks a rookie season and lists the title years of a champion', () => {
@@ -307,8 +307,8 @@ describe('DriverProfile', () => {
       />,
     );
 
-    expect(screen.getByText(/Rookie season\./)).toBeTruthy();
-    expect(screen.getByText(/2-time champion \(2028, 2031\)\./)).toBeTruthy();
+    expect(screen.queryByText(/Rookie season\./)).not.toBeNull();
+    expect(screen.queryByText(/2-time champion \(2028, 2031\)\./)).not.toBeNull();
   });
 
   it('Back calls onBack', () => {

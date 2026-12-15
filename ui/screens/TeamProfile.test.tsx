@@ -68,7 +68,7 @@ describe('TeamProfile', () => {
   it("names the team and this season's drivers", () => {
     setup();
 
-    expect(screen.getByRole('heading', { name: 'Alpha' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Alpha' })).not.toBeNull();
     expect(screen.getByText(/Your team\./).textContent).toBe('Your team. Drivers: Ana, Bea.');
   });
 
@@ -104,7 +104,7 @@ describe('TeamProfile', () => {
   it('says when the team is not on the grid, without a This season table', () => {
     setup({ ...profile, isPlayerTeam: false, drivers: [], info: [] });
 
-    expect(screen.getByText('Not on the grid this season.')).toBeTruthy();
+    expect(screen.queryByText('Not on the grid this season.')).not.toBeNull();
     expect(screen.queryByRole('table', { name: 'This season' })).toBeNull();
   });
 });

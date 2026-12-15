@@ -128,7 +128,7 @@ describe('Standings', () => {
   it('names no champion and offers no Next season mid-season', () => {
     const { onCalendar } = setup();
 
-    expect(screen.getByRole('heading', { name: '2027 standings' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: '2027 standings' })).not.toBeNull();
     expect(screen.queryByText(/Champion/)).toBeNull();
     expect(screen.queryByRole('button', { name: 'Next season' })).toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Calendar' }));
@@ -138,7 +138,7 @@ describe('Standings', () => {
   it('names both champions and offers Next season once the season is complete', () => {
     const { onNextSeason } = setup({ ...standings, complete: true });
 
-    expect(screen.getByRole('heading', { name: '2027 final standings' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: '2027 final standings' })).not.toBeNull();
     expect(screen.getByText(/^Champion:/).textContent).toBe(
       "Champion: Ana. Constructors' champion: Alpha.",
     );
@@ -159,7 +159,7 @@ describe('Standings', () => {
   it('does not offer Next season for a past season', () => {
     setup({ ...standings, complete: true }, false);
 
-    expect(screen.getByRole('heading', { name: '2027 final standings' })).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: '2027 final standings' })).not.toBeNull();
     expect(screen.queryByRole('button', { name: 'Next season' })).toBeNull();
   });
 

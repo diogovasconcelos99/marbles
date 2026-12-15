@@ -61,7 +61,7 @@ describe('History', () => {
       <History rows={[]} onDriver={vi.fn()} onTeam={vi.fn()} onYear={vi.fn()} onBack={vi.fn()} />,
     );
 
-    expect(screen.getByText('No season has been completed yet.')).toBeTruthy();
+    expect(screen.queryByText('No season has been completed yet.')).not.toBeNull();
     expect(screen.queryByRole('table')).toBeNull();
   });
 
