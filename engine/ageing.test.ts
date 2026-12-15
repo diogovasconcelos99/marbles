@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { ageDrivers, ageIn, agedSkill, projectedOverallPace, skillChangeForAge } from './ageing';
 import { MAX_RATING, overallPace, type Driver } from './domain';
-import { loadSeedWorld } from './seed';
+import { fakeWorld } from './testing/fakeWorld';
 import { balanceSchema, type World } from './world';
 
-const seedWorld = loadSeedWorld();
-const { ageing } = seedWorld.balance;
+const baseWorld = fakeWorld;
+const { ageing } = baseWorld.balance;
 const YEAR = 2030;
 
-/** The seed world with only these drivers. */
-const worldWith = (drivers: readonly Driver[]): World => ({ ...seedWorld, drivers });
+/** The fake world with only these drivers. */
+const worldWith = (drivers: readonly Driver[]): World => ({ ...baseWorld, drivers });
 
 const driverAged = (
   age: number,
@@ -163,13 +163,13 @@ describe('ageDrivers', () => {
   });
 
   it('changes only skills', () => {
-    const aged = ageDrivers(seedWorld, YEAR);
+    const aged = ageDrivers(baseWorld, YEAR);
 
-    expect(aged.teams).toBe(seedWorld.teams);
-    expect(aged.entries).toBe(seedWorld.entries);
-    expect(aged.balance).toBe(seedWorld.balance);
+    expect(aged.teams).toBe(baseWorld.teams);
+    expect(aged.entries).toBe(baseWorld.entries);
+    expect(aged.balance).toBe(baseWorld.balance);
     expect(aged.drivers.map(({ id, name, birthYear }) => ({ id, name, birthYear }))).toEqual(
-      seedWorld.drivers.map(({ id, name, birthYear }) => ({ id, name, birthYear })),
+      baseWorld.drivers.map(({ id, name, birthYear }) => ({ id, name, birthYear })),
     );
   });
 });
@@ -200,7 +200,7 @@ describe('projectedOverallPace', () => {
 describe('ageing balance', () => {
   it('rejects ages out of order', () => {
     const balance = {
-      ...seedWorld.balance,
+      ...baseWorld.balance,
       ageing: { ...ageing, peakFromAge: 34, declineFromAge: 33 },
     };
     expect(balanceSchema.safeParse(balance).success).toBe(false);
