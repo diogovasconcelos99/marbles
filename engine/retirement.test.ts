@@ -96,6 +96,17 @@ describe('retireDrivers', () => {
     ]);
   });
 
+  it('refuses a season with an entered driver who has no ratings, instead of rating them 0', () => {
+    const world = worldOf([driver('a', 30), driver('b', 30)]);
+    const season = seasonOf(world);
+    const race = Object.fromEntries(
+      Object.entries(season.ratings.race).filter(([id]) => id !== 'a'),
+    );
+    const unrated = { ...season, ratings: { ...season.ratings, race } };
+
+    expect(() => retireDrivers(world, unrated, createRng(1))).toThrow(RangeError);
+  });
+
   it('draws once for every entered driver, in entry order, against their chance', () => {
     /* A 0.5 chance at 40 for a driver on the grid's average. */
     const halfAndHalf = { ...retirement, fromAge: 39, referenceAge: 40, chanceAtReferenceAge: 0.5 };

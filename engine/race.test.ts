@@ -117,6 +117,18 @@ describe('carAndDriverPace', () => {
       car * 91 + driver * 62,
     );
   });
+
+  it('refuses a car or driver without ratings instead of guessing', () => {
+    const inputs = { form: noForm, ratings };
+    const { weights } = duel.balance;
+
+    expect(() =>
+      carAndDriverPace(weights, inputs, { ...average, teamId: 'nobody' }, 'race'),
+    ).toThrow(RangeError);
+    expect(() =>
+      carAndDriverPace(weights, inputs, { ...average, driverId: 'nobody' }, 'race'),
+    ).toThrow(RangeError);
+  });
 });
 
 describe('simulateQualifying', () => {

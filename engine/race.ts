@@ -44,15 +44,20 @@ export function carAndDriverPace(
   { driverId, teamId }: Entry,
   session: Session,
 ): number {
-  const car = ratings.cars[teamId];
+  const car = carRatingsOf(ratings, teamId);
   const driverPace = ratings[session][driverId];
-  if (car === undefined || driverPace === undefined) {
-    throw new RangeError(`No ratings for ${driverId} at ${teamId}`);
-  }
+  if (driverPace === undefined) throw new RangeError(`No ratings for ${driverId} at ${teamId}`);
   return (
     weights.car * (car.carRating + (form.teams[teamId] ?? 0)) +
     weights.driver * (driverPace + (form.drivers[driverId] ?? 0))
   );
+}
+
+/* The car's ratings this season. Throws when there are none, which a valid season never lacks. */
+function carRatingsOf(ratings: PaceInputs['ratings'], teamId: string) {
+  const car = ratings.cars[teamId];
+  if (car === undefined) throw new RangeError(`No car ratings for ${teamId}`);
+  return car;
 }
 
 interface RolledCar {
@@ -77,7 +82,7 @@ function rollSession(
 
   const rolled = cars.map((entry): RolledCar => {
     const pace = carAndDriverPace(balance.weights, { form, ratings }, entry, session);
-    const reliability = ratings.cars[entry.teamId]?.reliability ?? 0;
+    const { reliability } = carRatingsOf(ratings, entry.teamId);
     const failureChance = (1 - reliability) * failureShare;
 
     const noiseDraw = nextGaussian(rng);
