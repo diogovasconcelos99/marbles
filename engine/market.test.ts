@@ -1,6 +1,6 @@
-import { describe, expect, it, vi } from 'vitest';
-import { projectedOverallPace } from './ageing';
-import type { Driver, Seat } from './domain';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ageIn, projectedOverallPace } from './ageing';
+import { overallPace, type Driver, type Seat } from './domain';
 import {
   bestCarOffer,
   candidateScore,
@@ -16,6 +16,37 @@ import { createRng, nextGaussian, type Rng } from './rng';
 import { createProspect } from './rookies';
 import { fakeWorld } from './testing/fakeWorld';
 import type { Balance, World } from './world';
+
+/*
+ * Ageing and rookie generation are mocked: these tests cover the market's rules (who opens, who
+ * ranks where, who signs for how long), not the ageing curve or how prospects are drawn
+ * (ageing.test.ts and rookies.test.ts do that). By default a driver's age is the usual rule, no
+ * projection changes anyone's pace, and each new prospect is a plain 19-year-old rated 75.
+ */
+vi.mock('./ageing');
+vi.mock('./rookies');
+
+beforeEach(() => {
+  vi.mocked(ageIn).mockImplementation((driver, year) => year - driver.birthYear);
+  vi.mocked(projectedOverallPace).mockImplementation((_ageing, driver) => overallPace(driver));
+  vi.mocked(createProspect).mockImplementation((_world, year, takenIds, rng) => {
+    let number = 1;
+    while (takenIds.has(`new-${number}`)) number++;
+    const id = `new-${number}`;
+    return {
+      driver: {
+        id,
+        name: id,
+        nationality: 'Italy',
+        birthYear: year - 19,
+        prospectSince: year,
+        racePace: 75,
+        qualifyingPace: 75,
+      },
+      rng: { state: (rng.state + 1) >>> 0 },
+    };
+  });
+});
 
 const baseWorld = fakeWorld;
 const YEAR = 2030;
@@ -90,16 +121,24 @@ describe('ratedPace', () => {
     qualifyingPace: pace + 2,
   });
 
-  it('is the projected overall pace for a driver who is still improving', () => {
+  it('projects the driver projectionSeasons ahead along the ageing curve', () => {
     const young = aged(19, 80);
-    expect(ratedPace(balance, young, YEAR)).toBe(
-      projectedOverallPace(balance.ageing, young, YEAR, 3),
-    );
-    expect(ratedPace(balance, young, YEAR)).toBeGreaterThan(81);
+
+    ratedPace(balance, young, YEAR);
+
+    expect(projectedOverallPace).toHaveBeenCalledExactlyOnceWith(balance.ageing, young, YEAR, 3);
   });
 
-  it("is the overall pace now for a driver in their prime or declining, whatever's ahead", () => {
-    expect(ratedPace(balance, aged(30, 85), YEAR)).toBe(86);
+  it('is the projected overall pace when it beats the pace now, for a driver still improving', () => {
+    vi.mocked(projectedOverallPace).mockReturnValue(84.5);
+
+    /* Overall pace 81 now. */
+    expect(ratedPace(balance, aged(19, 80), YEAR)).toBe(84.5);
+  });
+
+  it("is the overall pace now when the projection is lower, whatever's ahead", () => {
+    vi.mocked(projectedOverallPace).mockReturnValue(80);
+
     expect(ratedPace(balance, aged(40, 85), YEAR)).toBe(86);
   });
 });
@@ -279,8 +318,10 @@ describe('runMarket', () => {
       [seat('player', 'slow'), seat('gone', 'fast', YEAR - 1)],
       { projectionSeasons: 3 },
     );
-    const { ageing } = world.balance;
-    expect(projectedOverallPace(ageing, youngster, YEAR, 3)).toBeGreaterThan(85);
+    /* Projected ahead, the youngster beats the veteran's 85; without projection they do not. */
+    vi.mocked(projectedOverallPace).mockImplementation((_ageing, driver, _year, seasons) =>
+      driver === youngster && seasons > 0 ? 86 : overallPace(driver),
+    );
 
     expect(driverIds(run(world).world)).toEqual(['player', 'youngster']);
     expect(driverIds(run(worldOf(world.drivers, world.entries)).world)).toEqual([
@@ -297,7 +338,10 @@ describe('runMarket', () => {
       [seat('player', 'slow'), seat('gone', 'fast', YEAR - 1)],
       { projectionSeasons: 3 },
     );
-    expect(projectedOverallPace(world.balance.ageing, veteran, YEAR, 3)).toBeLessThan(84.5);
+    /* Projected ahead, the veteran would fall below the prime driver's 84.5. */
+    vi.mocked(projectedOverallPace).mockImplementation((_ageing, driver) =>
+      driver === veteran ? 83 : overallPace(driver),
+    );
 
     expect(driverIds(run(world).world)).toEqual(['player', 'veteran']);
   });
@@ -448,15 +492,28 @@ describe('runMarket', () => {
         [seat('player', 'slow'), seat('a', 'slow')],
         { prospectsPerYear: 2 },
       );
-      const first = createProspect(world, YEAR, new Set(['player', 'a']), createRng(1));
-      const second = createProspect(
-        world,
-        YEAR,
-        new Set(['player', 'a', first.driver.id]),
-        first.rng,
-      );
-      const result = run(world);
+      /* The market keeps adding to the same set of taken ids, so note it at each call. */
+      const takenAtCall: string[][] = [];
+      const create = vi.mocked(createProspect).getMockImplementation();
+      vi.mocked(createProspect).mockImplementation((w, year, takenIds, prospectRng) => {
+        takenAtCall.push([...takenIds]);
+        if (!create) throw new Error('Expected the default prospect mock');
+        return create(w, year, takenIds, prospectRng);
+      });
+      const rng = createRng(1);
+      const result = run(world, NEVER, rng);
 
+      const [first, second] = vi.mocked(createProspect).mock.results.map((r) => r.value);
+      if (!first || !second) throw new Error('Expected two prospects');
+      /* Each prospect avoids the ids taken so far, and the second draws on from the first. */
+      expect(takenAtCall).toEqual([
+        ['player', 'a'],
+        ['player', 'a', first.driver.id],
+      ]);
+      expect(vi.mocked(createProspect).mock.calls.map(([w, year, , r]) => [w, year, r])).toEqual([
+        [world, YEAR, rng],
+        [world, YEAR, first.rng],
+      ]);
       expect(result.world.drivers).toEqual([...world.drivers, first.driver, second.driver]);
       expect(result.freeAgentIds).toEqual([first.driver.id, second.driver.id]);
       expect(result.rookieIds).toEqual([]);
@@ -487,11 +544,12 @@ describe('runMarket', () => {
         [driver('player', 70)],
         [seat('player', 'slow'), seat('gone', 'fast', YEAR - 1)],
       );
-      const created = createProspect(world, YEAR, new Set(['player']), createRng(1));
       const result = run(world);
 
-      expect(result.rookieIds).toEqual([created.driver.id]);
-      expect(driverIds(result.world)).toEqual(['player', created.driver.id]);
+      const created = vi.mocked(createProspect).mock.results[0]?.value;
+      expect(createProspect).toHaveBeenCalledOnce();
+      expect(result.rookieIds).toEqual([created?.driver.id]);
+      expect(driverIds(result.world)).toEqual(['player', created?.driver.id]);
       expect(result.world.drivers.at(-1)?.debutYear).toBe(YEAR);
     });
   });
