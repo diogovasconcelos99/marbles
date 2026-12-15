@@ -19,7 +19,11 @@ const id = z
     (candidateId) => !(candidateId in Object.prototype),
     'Expected an id that is not reserved',
   );
-const name = z.string().trim().min(1);
+/** Longest name or nationality a save may hold. The longest in the seed data is 30 characters. */
+export const MAX_NAME_LENGTH = 64;
+/** A name or nationality: never blank, and short enough to fit a table cell. */
+export const nameSchema = z.string().trim().min(1).max(MAX_NAME_LENGTH);
+const name = nameSchema;
 /**
  * Car ratings and driver paces are any number in this range, decimals included: development and
  * ageing move them by fractions of a point every winter, and screens show one decimal. The top is also

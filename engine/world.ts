@@ -6,6 +6,7 @@ import {
   isProspect,
   issueReporter,
   MAX_RATING,
+  nameSchema,
   seatSchema,
   teamSchema,
 } from './domain';
@@ -216,11 +217,11 @@ export const balanceSchema = z
 export const nationalitySchema = z
   .strictObject({
     /** A country by its English name, as in a driver's `nationality`. */
-    nationality: z.string().trim().min(1),
+    nationality: nameSchema,
     /** Relative to the other nationalities, such as how many drivers each has had. */
     weight: z.number().positive(),
-    firstNames: z.array(z.string().trim().min(1)).min(1).readonly(),
-    surnames: z.array(z.string().trim().min(1)).min(1).readonly(),
+    firstNames: z.array(nameSchema).min(1).readonly(),
+    surnames: z.array(nameSchema).min(1).readonly(),
   })
   .readonly();
 
