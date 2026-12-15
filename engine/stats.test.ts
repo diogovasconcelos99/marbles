@@ -45,6 +45,15 @@ const seasons = [
 ];
 const stats = careerStats(seasons, points);
 
+describe('careerStats on an inconsistent season', () => {
+  it('refuses a champion who is not entered, instead of crediting no team', () => {
+    /* Results that name a driver missing from the entries, which a valid season never does. */
+    const broken = { ...season(2026, [race(['ana'])], 1), entries: entries.slice(1) };
+
+    expect(() => careerStats([broken], points)).toThrow(RangeError);
+  });
+});
+
 describe('noDriverStats', () => {
   it('has every stat a raced driver has, at zero or empty', () => {
     const stats = noDriverStats('zed');

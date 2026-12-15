@@ -336,10 +336,14 @@ export function careerStats(seasons: readonly Season[], points: PointsSystem): C
     const driverChampion = drivers[0];
     const constructorChampion = teams[0];
     if (isSeasonComplete(season) && driverChampion && constructorChampion) {
+      const driverTeamId = teamOfDriver(season, driverChampion.id);
+      if (driverTeamId === undefined) {
+        throw new RangeError(`The ${season.year} champion ${driverChampion.id} is not entered`);
+      }
       champions.push({
         year: season.year,
         driverId: driverChampion.id,
-        driverTeamId: teamOfDriver(season, driverChampion.id) ?? '',
+        driverTeamId,
         constructorId: constructorChampion.id,
       });
     }

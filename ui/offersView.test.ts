@@ -86,6 +86,12 @@ describe('offersView', () => {
     expect(overallPace).toHaveBeenCalledWith(career.world.drivers[0]);
   });
 
+  it('refuses a teammate missing from the world, instead of rating them 0', () => {
+    expect(() => offersView(career, market([offer({ teammateIds: ['nobody'] })]))).toThrow(
+      RangeError,
+    );
+  });
+
   it('keeps the order of the offers, best car first', () => {
     const rows = offersView(
       career,

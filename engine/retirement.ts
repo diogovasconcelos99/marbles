@@ -52,11 +52,14 @@ export interface Retirements {
  */
 export function retireDrivers(world: World, season: Season, rng: Rng): Retirements {
   const { retirement } = world.balance;
-  const racedPaceOf = (driverId: string) =>
-    overallPace({
-      racePace: season.ratings.race[driverId] ?? 0,
-      qualifyingPace: season.ratings.qualifying[driverId] ?? 0,
-    });
+  const racedPaceOf = (driverId: string) => {
+    const racePace = season.ratings.race[driverId];
+    const qualifyingPace = season.ratings.qualifying[driverId];
+    if (racePace === undefined || qualifyingPace === undefined) {
+      throw new RangeError(`No ratings for ${driverId} in ${season.year}`);
+    }
+    return overallPace({ racePace, qualifyingPace });
+  };
   const gridAveragePace = average(season.entries.map(({ driverId }) => racedPaceOf(driverId)));
   const entered = new Set(season.entries.map(({ driverId }) => driverId));
   const freeAgents = world.drivers.filter((d) => isActive(d) && !entered.has(d.id));

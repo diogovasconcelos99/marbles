@@ -70,11 +70,8 @@ export function offersView(career: Career, { offers, lastChance }: PlayerMarket)
       lastPosition: constructors.find(({ id }) => id === offer.teamId)?.position ?? null,
       teammates: offer.teammateIds.map((driverId) => {
         const driver = world.drivers.find(({ id }) => id === driverId);
-        return {
-          driverId,
-          name: names.driver(driverId),
-          overallPace: driver ? overallPace(driver) : 0,
-        };
+        if (!driver) throw new RangeError(`Unknown teammate ${driverId}`);
+        return { driverId, name: names.driver(driverId), overallPace: overallPace(driver) };
       }),
       seasons: offer.contractUntil - year + 1,
       contractUntil: offer.contractUntil,
