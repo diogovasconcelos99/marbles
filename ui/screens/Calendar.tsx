@@ -42,6 +42,8 @@ interface CalendarProps {
   readonly onRetiredDrivers: () => void;
   /** Shows every driver who debuted in the career, and the prospects still waiting. */
   readonly onRookies: () => void;
+  /** Shows every driver who moved to a new team in the career. */
+  readonly onTransfers: () => void;
   /** Debug: completes the next ten seasons at once. */
   readonly onSimSeasons: () => void;
   readonly onMenu: () => void;
@@ -73,6 +75,7 @@ export function Calendar({
   onFreeAgents,
   onRetiredDrivers,
   onRookies,
+  onTransfers,
   onSimSeasons,
   onMenu,
   onRace,
@@ -105,6 +108,9 @@ export function Calendar({
           </button>
           <button type="button" onClick={onRookies}>
             Rookies
+          </button>
+          <button type="button" onClick={onTransfers}>
+            Transfers
           </button>
           {currentYear && (
             <button type="button" onClick={onSimSeasons} disabled={busy}>
