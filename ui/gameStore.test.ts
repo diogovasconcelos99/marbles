@@ -112,7 +112,7 @@ describe('saving', () => {
 
     expect(store.getState()).toMatchObject({ status: 'ready', saving: true });
     expect(game(store)?.career?.season.results).toHaveLength(1);
-    expect(() => store.nextRace()).toThrow(RangeError);
+    await expect(store.nextRace()).rejects.toThrow(RangeError);
     await pending;
     expect(store.getState()).toMatchObject({ saving: false, saveFailed: false });
   });
@@ -172,16 +172,26 @@ describe('actions', () => {
     expect(store.getState()).toBe(store.getState());
   });
 
-  it('refuses actions before loading finishes', () => {
+  it('refuses actions before loading finishes', async () => {
     const store = createGameStore(world, () => 1, memorySaveSlot());
 
-    expect(() => store.startCareer('oscar-piastri')).toThrow(RangeError);
+    await expect(store.startCareer('oscar-piastri')).rejects.toThrow(RangeError);
+  });
+
+  it('reports a refusal by rejecting, never by throwing at the caller', async () => {
+    const { store } = await loaded();
+    let refused: Promise<void> | undefined;
+
+    expect(() => {
+      refused = store.nextRace();
+    }).not.toThrow();
+    await expect(refused).rejects.toThrow(RangeError);
   });
 
   it('refuses to race without a career', async () => {
     const { store } = await loaded();
 
-    expect(() => store.nextRace()).toThrow(RangeError);
+    await expect(store.nextRace()).rejects.toThrow(RangeError);
   });
 
   it('refuses to race past the end of the season, leaving the state as it was', async () => {
@@ -190,7 +200,7 @@ describe('actions', () => {
     for (let i = 0; i < world.circuits.length; i++) await store.nextRace();
     const finished = store.getState();
 
-    expect(() => store.nextRace()).toThrow(RangeError);
+    await expect(store.nextRace()).rejects.toThrow(RangeError);
     expect(store.getState()).toBe(finished);
   });
 
@@ -213,19 +223,19 @@ describe('actions', () => {
 
   it('refuses to sim without a career or past the end of the season', async () => {
     const { store } = await loaded();
-    expect(() => store.simToSeasonEnd()).toThrow(RangeError);
+    await expect(store.simToSeasonEnd()).rejects.toThrow(RangeError);
 
     await store.startCareer('oscar-piastri');
     await store.simToSeasonEnd();
     const finished = store.getState();
 
-    expect(() => store.simToSeasonEnd()).toThrow(RangeError);
+    await expect(store.simToSeasonEnd()).rejects.toThrow(RangeError);
     expect(store.getState()).toBe(finished);
   });
 
   it('sims several seasons for debugging, saving once', async () => {
     const { store, slot } = await loaded();
-    expect(() => store.simSeasons(2)).toThrow(RangeError);
+    await expect(store.simSeasons(2)).rejects.toThrow(RangeError);
 
     await store.startCareer('oscar-piastri');
     const writes = slot.writes;
@@ -279,20 +289,20 @@ describe('actions', () => {
 
   it('refuses to start the next season mid-season, leaving the state as it was', async () => {
     const { store } = await loaded();
-    expect(() => store.nextSeason()).toThrow(RangeError);
+    await expect(store.nextSeason()).rejects.toThrow(RangeError);
 
     await store.startCareer('oscar-piastri');
     await store.nextRace();
     const midSeason = store.getState();
 
-    expect(() => store.nextSeason()).toThrow(RangeError);
+    await expect(store.nextSeason()).rejects.toThrow(RangeError);
     expect(store.getState()).toBe(midSeason);
   });
 
   it('retires the player once the season is complete, and saves it', async () => {
     const { store, slot } = await loaded();
     await store.startCareer('oscar-piastri');
-    expect(() => store.retire()).toThrow(RangeError);
+    await expect(store.retire()).rejects.toThrow(RangeError);
     for (let i = 0; i < world.circuits.length; i++) await store.nextRace();
 
     await store.retire();
@@ -300,7 +310,7 @@ describe('actions', () => {
     const player = game(store)?.career?.world.drivers.find((d) => d.id === 'oscar-piastri');
     expect(player).toMatchObject({ retiredAfter: 2026, retirementReason: 'voluntary' });
     expect(deserializeGameState(slot.peek() ?? '')).toEqual(game(store));
-    expect(() => store.retire()).toThrow(RangeError);
+    await expect(store.retire()).rejects.toThrow(RangeError);
   });
 
   it('deletes a broken save only when asked, leaving no game', async () => {

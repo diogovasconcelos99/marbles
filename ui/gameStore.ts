@@ -36,32 +36,37 @@ export type StoreState =
  *
  * The game is updated at once, then saved. Actions that change the game are refused while a save
  * is being written, so saves cannot overtake each other.
+ *
+ * Every action reports a refusal the same way: its promise rejects with a `RangeError` and the state
+ * stays as it was. An accepted action has already updated the state when it returns, before its
+ * save finishes, so a caller can tell the two apart at once (see `runAction`). A failed save does
+ * not reject; it shows as `saveFailed`.
  */
 export interface GameStore {
   /** The same object until something changes, as `useSyncExternalStore` requires. */
   getState(): StoreState;
   subscribe(listener: () => void): () => void;
-  /** Reads the save. Call once at startup. */
+  /** Reads the save. Call once at startup. Never rejects: a broken save shows as `broken`. */
   load(): Promise<void>;
   /** Starts a new career as this driver, replacing any current one, and saves it. */
   startCareer(driverId: string): Promise<void>;
-  /** Runs the next race and saves. Throws without a career, after the last race or while saving. */
+  /** Runs the next race and saves. Rejects without a career, after the last race or while saving. */
   nextRace(): Promise<void>;
   /** Runs every remaining race of the season, then saves once. Same guards as `nextRace`. */
   simToSeasonEnd(): Promise<void>;
   /**
    * Debug: completes the next `count` seasons, rolling over between them, then saves once. An
-   * unfinished season counts as the first. Throws without a career or while saving.
+   * unfinished season counts as the first. Rejects without a career or while saving.
    */
   simSeasons(count: number): Promise<void>;
   /**
-   * Starts the next season of the career and saves. Throws unless the current one is complete.
+   * Starts the next season of the career and saves. Rejects unless the current one is complete.
    * If the player is on the market, `choice` is what they do with their offers (see
    * `upcomingPlayerMarket`); without one they sign the offer from the best car, as in simulations.
    */
   nextSeason(choice?: PlayerChoice): Promise<void>;
   /**
-   * The player retires by choice after the finished season, and saves. Throws mid-season, once
+   * The player retires by choice after the finished season, and saves. Rejects mid-season, once
    * already retired, without a career or while saving.
    */
   retire(): Promise<void>;
@@ -142,28 +147,29 @@ export function createGameStore(world: World, newSeed: () => number, slot: SaveS
         });
       }
     },
-    startCareer(driverId) {
-      ready();
-      return commit(startCareer(world, createGameState(newSeed()), driverId, SEED_YEAR));
-    },
     /*
-     * The engine refuses an action that does not fit the game (no career, a season already
-     * complete or not yet complete) by throwing before anything is committed or saved.
+     * Async, so a refusal by the store or the engine (no career, a season already complete or not
+     * yet complete) rejects the promise instead of throwing at the caller. It happens before
+     * anything is committed or saved, and `commit` updates the state before its first await.
      */
-    nextRace() {
-      return commit(advanceRace(playing()));
+    async startCareer(driverId) {
+      ready();
+      await commit(startCareer(world, createGameState(newSeed()), driverId, SEED_YEAR));
     },
-    simToSeasonEnd() {
-      return commit(advanceToSeasonEnd(playing()));
+    async nextRace() {
+      await commit(advanceRace(playing()));
     },
-    simSeasons(count) {
-      return commit(simulateSeasons(playing(), count));
+    async simToSeasonEnd() {
+      await commit(advanceToSeasonEnd(playing()));
     },
-    nextSeason(choice) {
-      return commit(startNextSeason(playing(), choice && (() => choice)));
+    async simSeasons(count) {
+      await commit(simulateSeasons(playing(), count));
     },
-    retire() {
-      return commit(retirePlayer(playing()));
+    async nextSeason(choice) {
+      await commit(startNextSeason(playing(), choice && (() => choice)));
+    },
+    async retire() {
+      await commit(retirePlayer(playing()));
     },
     async deleteSave() {
       if (state.status === 'ready') ready();
