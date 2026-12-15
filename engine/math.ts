@@ -1,4 +1,12 @@
-/** Small numeric helpers shared across the engine. All of them are pure. */
+/**
+ * Small numeric helpers shared across the engine. All of them are pure.
+ *
+ * They use only arithmetic that every JavaScript engine computes to the same bit: `+ - * /`,
+ * `Math.sqrt`, rounding and comparisons. ECMAScript lets `Math.exp`, `Math.log`, `Math.pow`, `**`
+ * and the trigonometric functions differ by a little between engines, and a tiny difference
+ * before a `Math.round` or a comparison with a draw can change a whole career, so the engine must
+ * not use them (ESLint enforces this) and uses the versions here instead.
+ */
 
 export function sum(values: readonly number[]): number {
   return values.reduce((total, value) => total + value, 0);
@@ -17,7 +25,7 @@ export function average(values: readonly number[]): number {
 /** Population standard deviation: how far, typically, the values sit from their average. */
 export function standardDeviation(values: readonly number[]): number {
   const mean = average(values);
-  return Math.sqrt(average(values.map((value) => (value - mean) ** 2)));
+  return Math.sqrt(average(values.map((value) => square(value - mean))));
 }
 
 /**
@@ -54,7 +62,55 @@ export function squaredRamp(
   reference: number,
   valueAtReference: number,
 ): number {
-  return valueAtReference * ((x - start) / (reference - start)) ** 2;
+  return valueAtReference * square((x - start) / (reference - start));
+}
+
+export function square(value: number): number {
+  return value * value;
+}
+
+/* ln 2 split in two (Cody and Waite), so k * LN2_HIGH is exact for the k used here. */
+const LN2_HIGH = 0.6931471803691238;
+const LN2_LOW = 1.9082149292705877e-10;
+/* Below this, e^x is subnormal or 0; above it, e^x overflows. */
+const MIN_EXP_ARGUMENT = -708;
+const MAX_EXP_ARGUMENT = 709;
+/* Taylor terms for e^r with |r| <= ln 2 / 2: the first one left out is below 1e-17 of the result. */
+const EXP_TERMS = 14;
+
+/**
+ * e to the power `x`, within about 1e-15 of `Math.exp`, but the same to the bit in every engine.
+ * 0 for `x` below -708, and Infinity above 709.
+ */
+export function portableExp(x: number): number {
+  if (Number.isNaN(x)) return NaN;
+  if (x < MIN_EXP_ARGUMENT) return 0;
+  if (x > MAX_EXP_ARGUMENT) return Infinity;
+  /* x = k ln 2 + r, so e^x = 2^k e^r with r small enough for a short series. */
+  const k = Math.round(x / Math.LN2);
+  const r = x - k * LN2_HIGH - k * LN2_LOW;
+  let series = 1;
+  for (let n = EXP_TERMS; n >= 1; n--) series = 1 + (series * r) / n;
+  return series * powerOfTwo(k);
+}
+
+/** 2 to the power `y`, the same to the bit in every engine. See `portableExp`. */
+export function portablePow2(y: number): number {
+  if (!Number.isFinite(y)) return portableExp(y);
+  /* Past these, 2^y is 0 or Infinity as a double. */
+  if (y < -1075) return 0;
+  if (y > 1024) return Infinity;
+  /* The whole part is an exact power of two; only the fraction, within 1/2 of 0, needs e^x. */
+  const whole = Math.round(y);
+  return portableExp((y - whole) * Math.LN2) * powerOfTwo(whole);
+}
+
+/* 2^k for a whole k in the range `portableExp` uses. Exact: it only doubles or halves. */
+function powerOfTwo(k: number): number {
+  let result = 1;
+  const factor = k < 0 ? 0.5 : 2;
+  for (let i = Math.abs(k); i > 0; i--) result *= factor;
+  return result;
 }
 
 /** Length of the longest run of `true` in a row. */

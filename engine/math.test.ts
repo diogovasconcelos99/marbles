@@ -5,7 +5,10 @@ import {
   closeGap,
   compareIds,
   longestRun,
+  portableExp,
+  portablePow2,
   rankAmong,
+  square,
   squaredRamp,
   standardDeviation,
   sum,
@@ -82,5 +85,52 @@ describe('rankAmong', () => {
   it('is 1 among no values, and takes any iterable', () => {
     expect(rankAmong(50, [])).toBe(1);
     expect(rankAmong(50, new Map([['a', 60]]).values())).toBe(2);
+  });
+});
+
+describe('square', () => {
+  it('multiplies a number by itself', () => {
+    expect(square(3)).toBe(9);
+    expect(square(-0.5)).toBe(0.25);
+  });
+});
+
+describe('portableExp', () => {
+  it('stays within 1e-15 of Math.exp over the range the engine uses and beyond', () => {
+    for (let x = -50; x <= 50; x += 0.0137) {
+      expect(Math.abs(portableExp(x) / Math.exp(x) - 1)).toBeLessThan(1e-15);
+    }
+  });
+
+  it('is exact where e^x is known exactly', () => {
+    expect(portableExp(0)).toBe(1);
+    expect(portableExp(-0)).toBe(1);
+  });
+
+  it('gives 0 far below and Infinity far above the range of doubles', () => {
+    expect(portableExp(-1000)).toBe(0);
+    expect(portableExp(1000)).toBe(Infinity);
+    expect(portableExp(-Infinity)).toBe(0);
+    expect(portableExp(Infinity)).toBe(Infinity);
+    expect(portableExp(NaN)).toBeNaN();
+  });
+});
+
+describe('portablePow2', () => {
+  it('stays within 1e-15 of 2 ** y', () => {
+    for (let y = -20; y <= 20; y += 0.0071) {
+      expect(Math.abs(portablePow2(y) / 2 ** y - 1)).toBeLessThan(1e-15);
+    }
+  });
+
+  it('halves for each step below 0 and doubles for each step above', () => {
+    expect(portablePow2(-1)).toBeCloseTo(0.5, 15);
+    expect(portablePow2(3)).toBeCloseTo(8, 14);
+  });
+
+  it('gives 0 far below and Infinity far above the range of doubles, without looping', () => {
+    expect(portablePow2(-1e9)).toBe(0);
+    expect(portablePow2(1e9)).toBe(Infinity);
+    expect(portablePow2(NaN)).toBeNaN();
   });
 });

@@ -9,7 +9,7 @@
  */
 import { ageIn } from './ageing';
 import { isActive, isProspect, overallPace, type Driver, type Season } from './domain';
-import { average, squaredRamp } from './math';
+import { average, portablePow2, squaredRamp } from './math';
 import { nextFloat, type Rng } from './rng';
 import type { Balance, World } from './world';
 
@@ -29,7 +29,7 @@ export function retirementChance(
   if (age >= alwaysFromAge) return 1;
   if (age <= fromAge) return 0;
   const baseChance = squaredRamp(age, fromAge, referenceAge, chanceAtReferenceAge);
-  const skillFactor = 2 ** ((gridAveragePace - pace) / retirement.skillHalvingGap);
+  const skillFactor = portablePow2((gridAveragePace - pace) / retirement.skillHalvingGap);
   return Math.min(retirement.maxChance, baseChance * skillFactor);
 }
 
