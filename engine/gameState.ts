@@ -87,6 +87,11 @@ export function careerSeasons(career: Career): readonly Season[] {
   return [...career.history, career.season];
 }
 
+/** The year of the career's first season. */
+export function careerStartYear(career: Career): number {
+  return career.history[0]?.year ?? career.season.year;
+}
+
 /** The career's season raced in `year`, past or current. Undefined for any other year. */
 export function careerSeason(career: Career, year: number): Season | undefined {
   return careerSeasons(career).find((season) => season.year === year);
@@ -197,9 +202,10 @@ export function runOffSeason(
   const year = career.season.year + 1;
   const lastSeasonRaced = lastSeasonsRaced(careerSeasons(career));
   const developed = developCars(career.world, year, state.rng);
-  const retirements = retireDrivers(developed.world, career.season, developed.rng, lastSeasonRaced);
+  const retirements = retireDrivers(developed.world, career.season, developed.rng);
   const agedWorld = ageDrivers(retirements.world, year);
-  const market = runMarket(agedWorld, year, lastSeasonRaced, retirements.rng, {
+  const marketHistory = { lastSeasonRaced, careerStartYear: careerStartYear(career) };
+  const market = runMarket(agedWorld, year, marketHistory, retirements.rng, {
     driverId: career.playerDriverId,
     choose,
   });

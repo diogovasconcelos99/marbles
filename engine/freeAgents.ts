@@ -3,7 +3,7 @@
  * They are the drivers who sat the season out and the prospects who have not been signed yet.
  * Drivers whose contract ends with this season join it in the winter.
  */
-import { careerSeason, careerSeasons, type Career } from './gameState';
+import { careerSeason, careerSeasons, careerStartYear, type Career } from './gameState';
 import { isActive, type Driver } from './domain';
 import { ratedPace, seatlessWintersLeft } from './market';
 import { compareIds } from './math';
@@ -29,6 +29,7 @@ export function freeAgentsOf(career: Career): FreeAgent[] {
   const { world, season } = career;
   const entered = new Set(season.entries.map((entry) => entry.driverId));
   const lastRaced = lastSeasonsRaced(careerSeasons(career));
+  const startYear = careerStartYear(career);
   const nextYear = season.year + 1;
 
   return world.drivers
@@ -46,6 +47,7 @@ export function freeAgentsOf(career: Career): FreeAgent[] {
           driver,
           lastSeason,
           nextYear,
+          startYear,
         ),
       };
     })

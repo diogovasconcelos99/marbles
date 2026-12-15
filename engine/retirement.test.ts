@@ -77,7 +77,6 @@ describe('retireDrivers', () => {
       })),
     };
   };
-  const NEVER_RACED = new Map<string, number>();
   const seasonOf = (world: World) => createSeason(world, YEAR, createRng(1)).season;
   const floats = (rng: Rng, count: number) => {
     let next = rng;
@@ -88,7 +87,7 @@ describe('retireDrivers', () => {
   it('retires drivers past alwaysFromAge and keeps young ones, marking the season', () => {
     const world = worldOf([driver('old', 55), driver('young', 22)]);
 
-    const result = retireDrivers(world, seasonOf(world), createRng(3), NEVER_RACED);
+    const result = retireDrivers(world, seasonOf(world), createRng(3));
 
     expect(result.retiredDriverIds).toEqual(['old']);
     expect(result.world.drivers).toEqual([
@@ -108,7 +107,7 @@ describe('retireDrivers', () => {
       const second = nextFloat(first.rng);
       const expected = [first.value < 0.5 ? 'a' : null, second.value < 0.5 ? 'b' : null];
 
-      const result = retireDrivers(world, seasonOf(world), rng, NEVER_RACED);
+      const result = retireDrivers(world, seasonOf(world), rng);
       expect(result.retiredDriverIds).toEqual(expected.filter((id) => id !== null));
       expect(result.rng).toEqual(second.rng);
     }
@@ -132,7 +131,7 @@ describe('retireDrivers', () => {
     for (let seed = 0; seed < 40; seed++) {
       const rng = createRng(seed);
       const draw = nextFloat(rng);
-      const result = retireDrivers(world, raced, rng, NEVER_RACED);
+      const result = retireDrivers(world, raced, rng);
       expect(result.retiredDriverIds.includes('veteran')).toBe(draw.value < chance);
       expect(result.rng).toEqual(floats(rng, 2));
     }
@@ -154,13 +153,12 @@ describe('retireDrivers', () => {
       driver('out', 40),
       prospect,
     ]);
-    const lastSeasonRaced = new Map([['out', YEAR - 2]]);
 
     it('roll after the entered drivers, in world order, retiring after the season they sat out', () => {
       for (let seed = 0; seed < 20; seed++) {
         const rng = createRng(seed);
         const out = nextFloat(floats(rng, 2));
-        const result = retireDrivers(world, seasonOf(world), rng, lastSeasonRaced);
+        const result = retireDrivers(world, seasonOf(world), rng);
 
         expect(result.retiredDriverIds).toEqual(out.value < 0.5 ? ['out'] : []);
         const outAfter = result.world.drivers.find((d) => d.id === 'out');
@@ -181,15 +179,29 @@ describe('retireDrivers', () => {
       for (let seed = 0; seed < 40; seed++) {
         const rng = createRng(seed);
         const draw = nextFloat(floats(rng, 2));
-        const result = retireDrivers(fast, seasonOf(fast), rng, lastSeasonRaced);
+        const result = retireDrivers(fast, seasonOf(fast), rng);
         expect(result.retiredDriverIds.includes('out')).toBe(draw.value < chance);
       }
     });
 
-    it('never retire a prospect who has never raced, though the prospect still draws', () => {
+    it('can retire a driver who debuted before the career and never raced in it', () => {
+      /* Like a reserve driver from the seed data: debuted, but in no season of the career. */
+      const always = { ...halfAndHalf, fromAge: 0, referenceAge: 1, alwaysFromAge: 2 };
+      const reserve = { ...driver('reserve', 40), debutYear: YEAR - 10 };
+      const withReserve = worldOf([driver('a', 22)], always, [reserve]);
+      const result = retireDrivers(withReserve, seasonOf(withReserve), createRng(1));
+
+      expect(result.retiredDriverIds).toEqual(['a', 'reserve']);
+      expect(result.world.drivers.find((d) => d.id === 'reserve')).toMatchObject({
+        retiredAfter: YEAR,
+        retirementReason: 'age',
+      });
+    });
+
+    it('never retire a prospect, though the prospect still draws', () => {
       const always = { ...halfAndHalf, fromAge: 0, referenceAge: 1, alwaysFromAge: 2 };
       const allOld = worldOf([driver('a', 40)], always, [prospect]);
-      const result = retireDrivers(allOld, seasonOf(allOld), createRng(1), NEVER_RACED);
+      const result = retireDrivers(allOld, seasonOf(allOld), createRng(1));
 
       expect(result.retiredDriverIds).toEqual(['a']);
       expect(result.world.drivers.find((d) => d.id === 'prospect')).toEqual(prospect);

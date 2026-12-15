@@ -8,7 +8,7 @@
  * the balance data.
  */
 import { ageIn } from './ageing';
-import { isActive, overallPace, type Driver, type Season } from './domain';
+import { isActive, isProspect, overallPace, type Driver, type Season } from './domain';
 import { average, squaredRamp } from './math';
 import { nextFloat, type Rng } from './rng';
 import type { Balance, World } from './world';
@@ -42,20 +42,15 @@ export interface Retirements {
 }
 
 /**
- * Decides who retires after `season`, which must be complete and the latest in `lastSeasonRaced`.
- * Every active driver draws once, whatever their chance, so one driver's chance never shifts the
- * draws of the others: first the entered drivers in entry order, with the ages and paces the season was raced
- * with, then the free agents in world order, with their ages that season and current paces.
- * Everyone who retires gets `season` as `retiredAfter`, free agents who sat it out included. A
- * prospect who has never raced cannot retire this way and only draws so the stream stays aligned.
+ * Decides who retires after `season`, which must be complete. Every active driver draws once,
+ * whatever their chance, so one driver's chance never shifts the draws of the others: first the
+ * entered drivers in entry order, with the ages and paces the season was raced with, then the free
+ * agents in world order, with their ages that season and current paces. Everyone who retires gets
+ * `season` as `retiredAfter`, free agents who sat it out included. A prospect, who has never
+ * raced, cannot retire this way and only draws so the stream stays aligned. A free agent who
+ * debuted before the career and has not raced in it can retire like anyone else.
  */
-export function retireDrivers(
-  world: World,
-  season: Season,
-  rng: Rng,
-  /** Every driver's last season raced, as `lastSeasonsRaced` gives it. */
-  lastSeasonRaced: ReadonlyMap<string, number>,
-): Retirements {
+export function retireDrivers(world: World, season: Season, rng: Rng): Retirements {
   const { retirement } = world.balance;
   const racedPaceOf = (driverId: string) =>
     overallPace({
@@ -69,20 +64,20 @@ export function retireDrivers(
   const driversById = new Map(world.drivers.map((d) => [d.id, d]));
 
   const retiredIds = new Set<string>();
-  const roll = (driver: Driver, pace: number, hasRaced: boolean) => {
+  const roll = (driver: Driver, pace: number) => {
     const chance = retirementChance(retirement, ageIn(driver, season.year), pace, gridAveragePace);
     const draw = nextFloat(rng);
     rng = draw.rng;
-    if (draw.value < chance && hasRaced) retiredIds.add(driver.id);
+    if (draw.value < chance && !isProspect(driver)) retiredIds.add(driver.id);
   };
 
   for (const { driverId } of season.entries) {
     const driver = driversById.get(driverId);
     if (!driver || !isActive(driver)) continue;
-    roll(driver, racedPaceOf(driverId), true);
+    roll(driver, racedPaceOf(driverId));
   }
   for (const driver of freeAgents) {
-    roll(driver, overallPace(driver), lastSeasonRaced.has(driver.id));
+    roll(driver, overallPace(driver));
   }
 
   const drivers = world.drivers.map((driver) => {

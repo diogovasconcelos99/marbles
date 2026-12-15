@@ -88,7 +88,8 @@ describe('freeAgentsOf', () => {
     expect(carl).toMatchObject({ ratedPace: 84, seatlessWintersLeft: 1 });
     expect(dan).toMatchObject({ ratedPace: 86, seatlessWintersLeft: 3 });
     expect(ratedPace).toHaveBeenCalledWith(balance, drivers.carl, 2030);
-    expect(seatlessWintersLeft).toHaveBeenCalledWith(market, drivers.carl, 2028, 2031);
-    expect(seatlessWintersLeft).toHaveBeenCalledWith(market, drivers.dan, undefined, 2031);
+    /* The career started in 2028, its first season. */
+    expect(seatlessWintersLeft).toHaveBeenCalledWith(market, drivers.carl, 2028, 2031, 2028);
+    expect(seatlessWintersLeft).toHaveBeenCalledWith(market, drivers.dan, undefined, 2031, 2028);
   });
 });

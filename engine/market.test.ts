@@ -107,19 +107,31 @@ describe('ratedPace', () => {
 describe('seatlessWintersLeft', () => {
   const market = { seatlessOffSeasonsToRetire: 3 };
 
+  const debuted = { debutYear: YEAR - 10 };
+  const careerStart = YEAR - 5;
+
   it('counts down from the last season raced, the coming winter included', () => {
-    expect(seatlessWintersLeft(market, {}, YEAR - 1, YEAR)).toBe(3);
-    expect(seatlessWintersLeft(market, {}, YEAR - 2, YEAR)).toBe(2);
-    expect(seatlessWintersLeft(market, {}, YEAR - 3, YEAR)).toBe(1);
+    expect(seatlessWintersLeft(market, debuted, YEAR - 1, YEAR, careerStart)).toBe(3);
+    expect(seatlessWintersLeft(market, debuted, YEAR - 2, YEAR, careerStart)).toBe(2);
+    expect(seatlessWintersLeft(market, debuted, YEAR - 3, YEAR, careerStart)).toBe(1);
   });
 
   it('counts a prospect who never raced from the winter they joined the pool', () => {
-    expect(seatlessWintersLeft(market, { prospectSince: YEAR }, undefined, YEAR)).toBe(3);
-    expect(seatlessWintersLeft(market, { prospectSince: YEAR - 2 }, undefined, YEAR)).toBe(1);
+    expect(seatlessWintersLeft(market, { prospectSince: YEAR }, undefined, YEAR, careerStart)).toBe(
+      3,
+    );
+    expect(
+      seatlessWintersLeft(market, { prospectSince: YEAR - 2 }, undefined, YEAR, careerStart),
+    ).toBe(1);
   });
 
-  it('counts a driver who never raced and is no prospect as new to the pool', () => {
-    expect(seatlessWintersLeft(market, {}, undefined, YEAR)).toBe(3);
+  it('counts a debuted driver who never raced in the career as seatless since before it', () => {
+    /* Like a driver who last raced the season before the career began, then sat out its first. */
+    expect(seatlessWintersLeft(market, debuted, undefined, careerStart + 1, careerStart)).toBe(2);
+    expect(seatlessWintersLeft(market, debuted, undefined, careerStart + 2, careerStart)).toBe(1);
+    expect(
+      seatlessWintersLeft(market, debuted, careerStart - 1, careerStart + 2, careerStart),
+    ).toBe(1);
   });
 });
 
@@ -176,8 +188,13 @@ describe('runMarket', () => {
     },
   });
   const NEVER = new Map<string, number>();
+  /* Unless a test says otherwise, the career started with the season just raced. */
+  const historyOf = (lastSeasonRaced = NEVER, careerStartYear = YEAR - 1) => ({
+    lastSeasonRaced,
+    careerStartYear,
+  });
   const run = (world: World, lastSeasonRaced = NEVER, rng = createRng(1)) =>
-    runMarket(world, YEAR, lastSeasonRaced, rng);
+    runMarket(world, YEAR, historyOf(lastSeasonRaced), rng);
   const driverIds = (world: World) => world.entries.map((entry) => entry.driverId);
 
   it('keeps every seat whose contract runs on, and signs nobody when none is open', () => {
@@ -488,6 +505,8 @@ describe('runMarket', () => {
         driver('two-out', 60),
         prospect('waited-three', 60, YEAR - 2),
         prospect('waited-two', 60, YEAR - 1),
+        driver('reserve-three', 60),
+        driver('reserve-two', 60),
       ],
       [seat('player', 'slow'), seat('seated', 'slow')],
     );
@@ -499,20 +518,40 @@ describe('runMarket', () => {
     const result = run(world, lastSeasonRaced);
 
     it('retire in the seatlessOffSeasonsToRetire-th winter in a row, after the season just sat out', () => {
-      expect(result.retiredDriverIds).toEqual(['three-out']);
+      expect(result.retiredDriverIds).toContain('three-out');
       expect(result.world.drivers.find((d) => d.id === 'three-out')).toMatchObject({
         retiredAfter: YEAR - 1,
         retirementReason: 'seatless',
       });
     });
 
-    it('are removed after as many winters unsigned when they have never raced', () => {
+    it('retire after as many winters from the career start when they debuted before it and never raced in it', () => {
+      /* Like a reserve driver from the seed data: seatless since the season before the career. */
+      const fromStart = (careerStartYear: number) =>
+        runMarket(world, YEAR, historyOf(lastSeasonRaced, careerStartYear), createRng(1));
+
+      expect(fromStart(YEAR - 1).retiredDriverIds).toEqual(['three-out']);
+      const third = fromStart(YEAR - 2);
+      expect(third.retiredDriverIds).toEqual(['three-out', 'reserve-three', 'reserve-two']);
+      expect(third.removedProspectIds).toEqual(['waited-three']);
+      expect(third.world.drivers.find((d) => d.id === 'reserve-three')).toMatchObject({
+        retiredAfter: YEAR - 1,
+        retirementReason: 'seatless',
+      });
+    });
+
+    it('are removed instead after as many winters unsigned when they are prospects', () => {
       expect(result.removedProspectIds).toEqual(['waited-three']);
       expect(result.world.drivers.map((d) => d.id)).not.toContain('waited-three');
     });
 
     it('otherwise wait as free agents', () => {
-      expect(result.freeAgentIds).toEqual(['two-out', 'waited-two']);
+      expect(result.freeAgentIds).toEqual([
+        'two-out',
+        'waited-two',
+        'reserve-three',
+        'reserve-two',
+      ]);
     });
   });
 
@@ -540,7 +579,10 @@ describe('runMarket', () => {
     );
     const runWith = (world: World, choice = SIT_OUT) => {
       const choose = vi.fn(() => choice);
-      const result = runMarket(world, YEAR, NEVER, createRng(1), { driverId: 'player', choose });
+      const result = runMarket(world, YEAR, historyOf(), createRng(1), {
+        driverId: 'player',
+        choose,
+      });
       return { result, choose };
     };
 
@@ -638,7 +680,7 @@ describe('runMarket', () => {
         ...onTheMarket.entries.slice(1),
       ]);
       const runLast = (choice = SIT_OUT) =>
-        runMarket(lastWinter, YEAR, lastRaced, createRng(1), {
+        runMarket(lastWinter, YEAR, historyOf(lastRaced, YEAR - 3), createRng(1), {
           driverId: 'player',
           choose: () => choice,
         });
