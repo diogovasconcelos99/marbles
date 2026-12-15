@@ -78,17 +78,45 @@ export function candidateScore(
 /**
  * How many winters in a row a driver without a seat may still go unsigned, counting the one before
  * the season raced in `year`. If no team signs them in the last of these, they retire, or leave
- * the world as a prospect who never raced. `lastRaced` is the driver's last season raced, if any.
+ * the world as a prospect who never raced. `lastRaced` is the driver's last season raced in the
+ * career, if any.
  */
 export function seatlessWintersLeft(
   market: Pick<Balance['market'], 'seatlessOffSeasonsToRetire'>,
-  driver: Pick<Driver, 'prospectSince'>,
+  driver: Pick<Driver, 'prospectSince' | 'debutYear'>,
   lastRaced: number | undefined,
   year: number,
+  /** The first season of the career, as `careerStartYear` gives it. */
+  careerStartYear: number,
 ): number {
-  /* A driver who never raced has been seatless since the season before they joined the pool. */
-  const seatlessSince = lastRaced ?? (driver.prospectSince ?? year) - 1;
-  return market.seatlessOffSeasonsToRetire - (year - 1 - seatlessSince);
+  return (
+    market.seatlessOffSeasonsToRetire -
+    (year - 1 - seatlessSince(driver, lastRaced, careerStartYear, year))
+  );
+}
+
+/**
+ * The last season a driver had a seat. A prospect has been seatless since the season before they
+ * joined the pool. A driver who debuted before the career but has not raced in it was already
+ * without a seat when it began.
+ */
+function seatlessSince(
+  driver: Pick<Driver, 'prospectSince' | 'debutYear'>,
+  lastRaced: number | undefined,
+  careerStartYear: number,
+  year: number,
+): number {
+  if (lastRaced !== undefined) return lastRaced;
+  if (isProspect(driver)) return (driver.prospectSince ?? year) - 1;
+  return careerStartYear - 1;
+}
+
+/** What the market needs to know about the seasons raced before it. */
+export interface MarketHistory {
+  /** Every driver's last season raced in the career, as `lastSeasonsRaced` gives it. */
+  readonly lastSeasonRaced: ReadonlyMap<string, number>;
+  /** The first season of the career, as `careerStartYear` gives it. */
+  readonly careerStartYear: number;
 }
 
 /** A team's offer to the player: a seat for the new season, with its contract. */
@@ -197,7 +225,7 @@ function debutingIn(prospect: Driver, year: number): Driver {
 
 /**
  * Runs the market for the season raced in `year`, on a world whose drivers are already aged for
- * it. `lastSeasonRaced` gives every driver's last season raced, as `lastSeasonsRaced` does.
+ * it, given what `history` says about the seasons before it.
  *
  * In order:
  * 1. Seats of retired drivers and contracts that ended before `year` open up. Their drivers join
@@ -218,15 +246,17 @@ function debutingIn(prospect: Driver, year: number): Driver {
  *    rating is more than `switchMargin` higher, each signing drawing its contract
  *    length. A team that finds the pool empty signs a new prospect. Signed prospects debut.
  * 6. Drivers still without a seat retire if that makes `seatlessOffSeasonsToRetire` winters in a
- *    row; prospects are removed instead.
+ *    row, counted for a driver who debuted before the career and never raced in it from its start;
+ *    prospects are removed instead.
  */
 export function runMarket(
   world: World,
   year: number,
-  lastSeasonRaced: ReadonlyMap<string, number>,
+  history: MarketHistory,
   rng: Rng,
   player?: PlayerInMarket,
 ): Market {
+  const { lastSeasonRaced, careerStartYear } = history;
   const { market, contracts } = world.balance;
   const carRating = new Map(world.teams.map((team) => [team.id, team.carRating]));
   const drivers = new Map(world.drivers.map((driver) => [driver.id, driver]));
@@ -307,7 +337,7 @@ export function runMarket(
   const signings: Seat[] = [];
   /* A driver left without a seat this winter retires, or leaves the world as a prospect. */
   const isLastSeatlessWinter = (driver: Driver) =>
-    seatlessWintersLeft(market, driver, lastSeasonRaced.get(driver.id), year) <= 1;
+    seatlessWintersLeft(market, driver, lastSeasonRaced.get(driver.id), year, careerStartYear) <= 1;
 
   /*
    * 4. The player's offers. The teams picking earlier may take that many better candidates
@@ -389,7 +419,7 @@ export function runMarket(
   const removedProspectIds: string[] = [];
   for (const { driver } of pool) {
     if (!isLastSeatlessWinter(driver)) continue;
-    if (lastSeasonRaced.get(driver.id) === undefined) {
+    if (isProspect(driver)) {
       drivers.delete(driver.id);
       removedProspectIds.push(driver.id);
     } else {
