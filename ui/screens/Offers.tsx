@@ -3,7 +3,7 @@ import { Screen } from '../components/Screen';
 import { TeamLink } from '../components/TeamLink';
 import { Table } from '../components/Table';
 import table from '../components/Table.module.css';
-import { ordinal, percent, rating } from '../format';
+import { NO_VALUE, ordinal, percent, rating } from '../format';
 import type { OffersView } from '../offersView';
 
 interface OffersProps {
@@ -105,7 +105,7 @@ export function Offers({
                   </td>
                   <td className={table.debug}>{rating(row.carRating)}</td>
                   <td className={table.debug}>{percent(row.reliability)}</td>
-                  <td>{ordinal(row.lastPosition)}</td>
+                  <td>{row.lastPosition === null ? NO_VALUE : ordinal(row.lastPosition)}</td>
                   <td>
                     {row.teammates.length === 0
                       ? 'Not signed yet'

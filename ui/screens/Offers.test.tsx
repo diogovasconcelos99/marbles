@@ -76,6 +76,12 @@ describe('Offers', () => {
     ]);
   });
 
+  it('shows no last position for a team that did not race the finished season', () => {
+    renderView(view([row({ lastPosition: null })]));
+
+    expect(tableRows('Offers')[1]?.[4]).toBe('-');
+  });
+
   it('signs the offer picked, or sits the year out', () => {
     const { onSign, onSitOut } = renderView(offers);
 

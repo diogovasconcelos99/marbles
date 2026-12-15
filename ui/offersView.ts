@@ -23,10 +23,13 @@ export interface OfferRow {
   readonly carRating: number;
   /** Where that car ranks among the new season's cars: 1 for the best. */
   readonly carRank: number;
-  /** Debug: the chance one of the team's cars finishes a race. */
+  /** Debug: the chance one of the team's cars finishes a race in the new season. */
   readonly reliability: number;
-  /** The team's position in the finished season's constructors' standings. */
-  readonly lastPosition: number;
+  /**
+   * The team's position in the finished season's constructors' standings. Null for a team that
+   * did not race it.
+   */
+  readonly lastPosition: number | null;
   /** Drivers who stay at the team. Empty when every other seat is still open. */
   readonly teammates: readonly OfferTeammate[];
   /** The contract's length in seasons, counting the new one. */
@@ -63,8 +66,8 @@ export function offersView(career: Career, { offers, lastChance }: PlayerMarket)
       isCurrentTeam: offer.teamId === currentTeamId,
       carRating: offer.carRating,
       carRank: offer.carRank,
-      reliability: world.teams.find(({ id }) => id === offer.teamId)?.reliability ?? 0,
-      lastPosition: constructors.find(({ id }) => id === offer.teamId)?.position ?? 0,
+      reliability: offer.reliability,
+      lastPosition: constructors.find(({ id }) => id === offer.teamId)?.position ?? null,
       teammates: offer.teammateIds.map((driverId) => {
         const driver = world.drivers.find(({ id }) => id === driverId);
         return {

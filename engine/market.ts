@@ -128,6 +128,8 @@ export interface ContractOffer {
   readonly carRating: number;
   /** Where that car ranks among the new season's cars: 1 for the best. Ties share a rank. */
   readonly carRank: number;
+  /** The chance one of the team's cars finishes a race in the new season. */
+  readonly reliability: number;
   /**
    * The drivers whose contracts with the team run on into the new season, in entry order: the
    * player's teammates for sure. Empty when the team's other seats are open as well.
@@ -356,12 +358,14 @@ export function runMarket(
       return wanted.includes(playerCandidate) ? [sign(playerCandidate.driver, teamId)] : [];
     });
     const offers = offerSeats.map(({ teamId, contractUntil }): ContractOffer => {
-      const offerRating = carRating.get(teamId) ?? 0;
+      const team = world.teams.find(({ id }) => id === teamId);
+      if (!team) throw new RangeError(`Unknown team ${teamId}`);
       return {
         teamId,
         contractUntil,
-        carRating: offerRating,
-        carRank: rankAmong(offerRating, carRating.values()),
+        carRating: team.carRating,
+        carRank: rankAmong(team.carRating, carRating.values()),
+        reliability: team.reliability,
         teammateIds: seats.flatMap((seat) => (seat?.teamId === teamId ? [seat.driverId] : [])),
       };
     });
