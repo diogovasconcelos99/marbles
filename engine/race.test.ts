@@ -10,10 +10,10 @@ import {
 } from './race';
 import { createRng } from './rng';
 import { createSeason } from './season';
-import { loadSeedWorld } from './seed';
+import { fakeWorld } from './testing/fakeWorld';
 import type { World } from './world';
 
-const world = loadSeedWorld();
+const world = fakeWorld;
 const noForm: Season['form'] = { drivers: {}, teams: {} };
 
 /** The entries and ratings a season of `from` would record. */
@@ -38,7 +38,7 @@ const race = (overrides: Partial<RaceInput> = {}, from: World = world): RaceInpu
   ...overrides,
 });
 
-/** The seed world with no randomness: no noise and, by default, no failures. */
+/** The fake world with no randomness: no noise and, by default, no failures. */
 const certain = (reliability = 1, balance: Partial<World['balance']> = {}): World => ({
   ...world,
   teams: world.teams.map((team) => ({ ...team, reliability })),
@@ -235,9 +235,9 @@ describe('simulateRace', () => {
   });
 
   it('applies season form', () => {
-    const form = { drivers: {}, teams: { cadillac: 100 } };
+    const form = { drivers: {}, teams: { delta: 100 } };
     const { result } = simulateRace(race({ form }, certain()));
-    expect(result.classified[0]?.teamId).toBe('cadillac');
+    expect(result.classified[0]?.teamId).toBe('delta');
   });
 
   it('retires cars according to reliability, without shifting the PRNG', () => {
@@ -248,7 +248,7 @@ describe('simulateRace', () => {
   });
 
   it('rejects a driver without ratings', () => {
-    const entries = [{ driverId: 'nobody', teamId: 'ferrari' }];
+    const entries = [{ driverId: 'nobody', teamId: 'alpha' }];
     expect(() => simulateRace(race({ entries, grid: entries }))).toThrow(RangeError);
   });
 
@@ -260,12 +260,12 @@ describe('simulateRace', () => {
     const ratings = race().ratings;
     const flipped = {
       ...ratings,
-      cars: { ...ratings.cars, cadillac: { carRating: 100, reliability: 1 } },
+      cars: { ...ratings.cars, delta: { carRating: 100, reliability: 1 } },
     };
     const { result } = simulateRace(
       race({ ratings: flipped, balance: { ...world.balance, raceNoise: 0 } }),
     );
 
-    expect(result.classified[0]?.teamId).toBe('cadillac');
+    expect(result.classified[0]?.teamId).toBe('delta');
   });
 });

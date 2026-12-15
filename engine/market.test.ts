@@ -14,10 +14,10 @@ import {
 } from './market';
 import { createRng, nextGaussian, type Rng } from './rng';
 import { createProspect } from './rookies';
-import { loadSeedWorld } from './seed';
+import { fakeWorld } from './testing/fakeWorld';
 import type { Balance, World } from './world';
 
-const seedWorld = loadSeedWorld();
+const baseWorld = fakeWorld;
 const YEAR = 2030;
 const contracts: Balance['contracts'] = {
   maxYears: 5,
@@ -67,7 +67,7 @@ describe('contractYears', () => {
 });
 
 describe('candidateScore', () => {
-  const market = { ...seedWorld.balance.market, loyaltyBonus: 1.5 };
+  const market = { ...baseWorld.balance.market, loyaltyBonus: 1.5 };
 
   it('adds the offset to the projected pace, and the loyalty bonus at the last team only', () => {
     expect(candidateScore(market, 85, -0.5, false)).toBe(84.5);
@@ -77,8 +77,8 @@ describe('candidateScore', () => {
 
 describe('ratedPace', () => {
   const balance = {
-    ageing: seedWorld.balance.ageing,
-    market: { ...seedWorld.balance.market, projectionSeasons: 3 },
+    ageing: baseWorld.balance.ageing,
+    market: { ...baseWorld.balance.market, projectionSeasons: 3 },
   };
   const aged = (age: number, pace: number): Driver => ({
     id: 'x',
@@ -174,7 +174,7 @@ describe('runMarket', () => {
     entries: readonly Seat[],
     market: Partial<Balance['market']> = {},
   ): World => ({
-    ...seedWorld,
+    ...baseWorld,
     teams: [
       { id: 'slow', name: 'Slow', carRating: 80, reliability: 0.9 },
       { id: 'fast', name: 'Fast', carRating: 90, reliability: 0.95 },
@@ -182,7 +182,7 @@ describe('runMarket', () => {
     drivers,
     entries,
     balance: {
-      ...seedWorld.balance,
+      ...baseWorld.balance,
       market: { ...QUIET, ...market },
       contracts,
     },
