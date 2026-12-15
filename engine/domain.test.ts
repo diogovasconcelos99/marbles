@@ -73,6 +73,14 @@ describe('domain schemas', () => {
     );
   });
 
+  it('rejects an id that every object already has, like constructor', () => {
+    const team = { id: 'red', name: 'Red', carRating: 80, reliability: 0.9 };
+    expect(teamSchema.safeParse(team).success).toBe(true);
+    for (const reservedId of ['constructor', '__proto__']) {
+      expect(teamSchema.safeParse({ ...team, id: reservedId }).success, reservedId).toBe(false);
+    }
+  });
+
   it('accepts a season in progress', () => {
     expect(seasonSchema.parse(season)).toEqual(season);
   });

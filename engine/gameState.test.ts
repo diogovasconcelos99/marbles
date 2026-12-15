@@ -86,6 +86,22 @@ describe('GameState', () => {
     expect(advanceRace(restored)).toEqual(advanceRace(midSeason));
   });
 
+  it('rejects a save whose team is renamed to an id every object has, with its car removed', () => {
+    /*
+     * A hand-edited save: once renamed to `constructor`, the team's missing car ratings would be
+     * found on Object.prototype, and its pace would silently become NaN in every race.
+     */
+    const state = start(1);
+    const renamedTeamId = state.career?.season.entries[0]?.teamId;
+    expect(renamedTeamId).toBeDefined();
+    const tampered = JSON.parse(
+      serializeGameState(state).replaceAll(`"${renamedTeamId}"`, '"constructor"'),
+    );
+    delete tampered.career.season.ratings.cars.constructor;
+
+    expect(() => reload(tampered)).toThrow();
+  });
+
   it('rejects malformed JSON', () => {
     expect(() => deserializeGameState('{')).toThrow(SyntaxError);
   });
