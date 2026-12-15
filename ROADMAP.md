@@ -157,6 +157,7 @@ Each milestone ends with something playable or testable, and each one adds a lay
 - [ ] Onboarding and tutorial
 - [ ] PWA support and offline play
 - [ ] Performance pass
+- [ ] Lighter autosaves: every race rewrites the whole career, about 55 KB per season (5 MB after 100 seasons). Store completed seasons apart from the current one so a race only rewrites the current season, keep less per race result, and consider compressing saves
 - [ ] Optional: scenario mode, achievements, shareable career summaries
 - [ ] Final public name, domain and trademark check
 - [ ] Choose and add a licence
