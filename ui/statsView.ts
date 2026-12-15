@@ -6,15 +6,14 @@ import {
   isProspect,
   isRookieIn,
   noDriverStats,
-  rankAmong,
   teamOfDriver,
   type Career,
   type Driver,
   type DriverSeason,
   type HeadToHead,
   type RetirementReason,
-  type Season,
 } from '../engine';
+import { carRankIn } from './carRank';
 import { decimal, NO_VALUE, percent, position, rating, versus } from './format';
 import { namesOf } from './names';
 import { statsOf } from './statsCache';
@@ -321,15 +320,6 @@ export function recordsView(career: Career): RecordTable[] {
     table('Team poles', 'team', teams, (t) => t.poles),
     table('One-twos', 'team', teams, (t) => t.oneTwos),
   ];
-}
-
-/** Where a car of this rating ranks among the season's cars: 1 for the fastest. */
-function carRankIn(season: Season | undefined, carRating: number): number {
-  const cars = Object.values(season?.ratings.cars ?? {});
-  return rankAmong(
-    carRating,
-    cars.map((car) => car.carRating),
-  );
 }
 
 export interface DriverRef {

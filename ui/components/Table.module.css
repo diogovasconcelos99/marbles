@@ -116,6 +116,13 @@
   text-align: left;
 }
 
+/* An arrow icon between two values, such as the old and new team of a transfer. */
+.arrow {
+  vertical-align: -0.125em;
+  margin: 0 0.4em;
+  opacity: 0.7;
+}
+
 /* A short label-and-value table, sized to its content. */
 .table.compact {
   width: auto;
