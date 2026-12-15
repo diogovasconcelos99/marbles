@@ -1,0 +1,27 @@
+# Keeps npm packages and the GitHub Actions used by the workflows up to date. Actions are pinned to
+# commit SHAs, and Dependabot updates both the SHA and its version comment.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    # One PR for every minor and patch bump, so routine updates do not flood the PR list. Major
+    # bumps and security fixes still get their own PRs.
+    groups:
+      npm-minor-and-patch:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: 'Deps'
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    groups:
+      actions-minor-and-patch:
+        update-types: [minor, patch]
+    commit-message:
+      prefix: 'CI'
