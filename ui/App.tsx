@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useReducer } from 'react';
 import {
   careerSeason,
   careerSeasons,
@@ -26,7 +26,8 @@ import { MainMenu } from './screens/MainMenu';
 import { Offers } from './screens/Offers';
 import { offersView } from './offersView';
 import { RaceResult } from './screens/RaceResult';
-import { openProfile, profileKey, type Profile } from './profileStack';
+import { navigate, START, type ScreenName } from './navigation';
+import { profileKey, type Profile } from './profileStack';
 import { DriverProfile } from './screens/DriverProfile';
 import { TeamProfile } from './screens/TeamProfile';
 import { History } from './screens/History';
@@ -41,21 +42,6 @@ import { runAction } from './storeAction';
 import { driverProfileView, historyView, recordsView, teamProfileView } from './statsView';
 import { useStoreState } from './useStoreState';
 
-type ScreenName =
-  | 'menu'
-  | 'confirm-new-game'
-  | 'choose-driver'
-  | 'calendar'
-  | 'race-result'
-  | 'standings'
-  | 'offers'
-  | 'history'
-  | 'records'
-  | 'free-agents'
-  | 'retired-drivers'
-  | 'rookies'
-  | 'transfers';
-
 /** How many seasons the debug button on the calendar completes. */
 const DEBUG_SIM_SEASONS = 10;
 
@@ -67,23 +53,14 @@ interface AppProps {
 }
 
 /**
- * Renders the store's state and sends player actions to it. Which screen is open is the only
- * state kept here. Screens receive data and callbacks, and never navigate on their own.
+ * Renders the store's state and sends player actions to it. Where the player is in the app is the
+ * only state kept here, and its rules live in `navigation.ts`. Screens receive data and callbacks,
+ * and never navigate on their own.
  */
 export function App({ store }: AppProps) {
   const state = useStoreState(store);
-  const [screen, setScreen] = useState<ScreenName>('menu');
-  /*
-   * Driver and team profiles open over the current screen and over each other, a few at most and
-   * never twice (see openProfile). Back closes the top one; Close closes them all.
-   */
-  const [profiles, setProfiles] = useState<readonly Profile[]>([]);
-  // The season shown on Calendar, Standings and Race result; null shows the current one.
-  const [viewedYear, setViewedYear] = useState<number | null>(null);
-  // Where Back on Offers returns to: the screen whose Next season opened it.
-  const [offersOpenedFrom, setOffersOpenedFrom] = useState<ScreenName>('standings');
-  // The round shown on Race result; null shows the latest race.
-  const [raceRound, setRaceRound] = useState<number | null>(null);
+  const [navigation, dispatch] = useReducer(navigate, START);
+  const { screen, profiles, viewedYear, raceRound } = navigation;
 
   if (state.status === 'loading') return <Loading />;
   if (state.status === 'broken') {
@@ -106,31 +83,21 @@ export function App({ store }: AppProps) {
     if (state.status !== 'ready') return null;
     const { game, saving } = state;
     const career = game?.career;
-    const show = (next: ScreenName) => () => {
-      setProfiles([]);
-      setScreen(next);
-    };
-    // Playing the game always returns to the current season.
-    const play = (next: ScreenName) => {
-      setViewedYear(null);
-      setScreen(next);
-    };
+    const show = (next: ScreenName) => () => dispatch({ kind: 'show', screen: next });
+    const play = (next: ScreenName) => dispatch({ kind: 'play', screen: next });
     const viewedSeason =
       (career && viewedYear !== null && careerSeason(career, viewedYear)) || career?.season;
     const isCurrent = viewedSeason === career?.season;
     const years = career ? careerSeasons(career).map((s) => s.year) : [];
-    const pickYear = (year: number) => setViewedYear(year === career?.season.year ? null : year);
-    // Also closes any open profile, so a year picked inside one shows its standings.
-    const openYearStandings = (year: number) => {
-      pickYear(year);
-      setProfiles([]);
-      setScreen('standings');
-    };
-    const open = (profile: Profile) => setProfiles((open) => openProfile(open, profile));
+    const currentYear = career?.season.year;
+    const pickYear = (year: number) => dispatch({ kind: 'pick-year', year, currentYear });
+    const openYearStandings = (year: number) =>
+      dispatch({ kind: 'open-year-standings', year, currentYear });
+    const open = (profile: Profile) => dispatch({ kind: 'open-profile', profile });
     const openDriver = (id: string) => open({ kind: 'driver', id });
     const openTeam = (id: string) => open({ kind: 'team', id });
-    const back = () => setProfiles((open) => open.slice(0, -1));
-    const close = () => setProfiles([]);
+    const back = () => dispatch({ kind: 'back' });
+    const close = () => dispatch({ kind: 'close-profiles' });
 
     const top = profiles.at(-1);
     if (career && top?.kind === 'driver') {
@@ -173,16 +140,10 @@ export function App({ store }: AppProps) {
       runAction(
         store,
         () => store.nextRace(),
-        () => {
-          setRaceRound(null);
-          play('race-result');
-        },
+        () => dispatch({ kind: 'race-run' }),
       );
     };
-    const openRace = (round: number) => {
-      setRaceRound(round);
-      setScreen('race-result');
-    };
+    const openRace = (round: number) => dispatch({ kind: 'open-race', round });
     const simToSeasonEnd = () => {
       runAction(
         store,
@@ -200,8 +161,7 @@ export function App({ store }: AppProps) {
     // A player on the market decides on their offers first; signing or sitting out starts the season.
     const nextSeason = () => {
       if (game && upcomingPlayerMarket(game)) {
-        setOffersOpenedFrom(screen);
-        setScreen('offers');
+        dispatch({ kind: 'open-offers' });
         return;
       }
       runAction(
@@ -323,7 +283,7 @@ export function App({ store }: AppProps) {
             busy={saving}
             onSign={sign}
             onSitOut={sitOut}
-            onBack={show(offersOpenedFrom)}
+            onBack={() => dispatch({ kind: 'leave-offers' })}
             onDriver={openDriver}
             onTeam={openTeam}
           />
