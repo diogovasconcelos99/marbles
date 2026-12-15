@@ -10,7 +10,7 @@
  */
 import { ageIn, projectedOverallPace } from './ageing';
 import { isActive, isProspect, overallPace, type Driver, type Seat } from './domain';
-import { clamp, compareIds, rankAmong } from './math';
+import { clamp, compareIds, portableExp, rankAmong, square } from './math';
 import { nextGaussian, type Rng } from './rng';
 import { createProspect } from './rookies';
 import type { Balance, World } from './world';
@@ -28,8 +28,8 @@ export function expectedContractYears(
 ): number {
   const { maxYears, skillRange, peakAge, ageSpread } = contracts;
   const closeness = clamp(1 - (bestPace - pace) / skillRange, 0, 1);
-  const ageBell = Math.exp(-0.5 * ((age - peakAge) / ageSpread) ** 2);
-  return 1 + (maxYears - 1) * closeness ** 2 * ageBell;
+  const ageBell = portableExp(-0.5 * square((age - peakAge) / ageSpread));
+  return 1 + (maxYears - 1) * square(closeness) * ageBell;
 }
 
 /**

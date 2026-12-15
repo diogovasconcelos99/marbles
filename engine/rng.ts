@@ -49,7 +49,8 @@ export function nextInt(rng: Rng, min: number, max: number): Draw {
 
 /**
  * Approximately standard normal (Irwin-Hall: 12 uniforms minus 6). It uses only addition, so a
- * seed plays out identically everywhere; `Math.log` and `Math.cos` may differ between engines.
+ * seed plays out identically everywhere; Box-Muller would need `Math.log` and `Math.cos`, which
+ * may differ between engines (see `math.ts`).
  */
 export function nextGaussian(rng: Rng): Draw {
   let sum = 0;
