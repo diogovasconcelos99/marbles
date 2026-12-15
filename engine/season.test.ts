@@ -1,6 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { seasonSchema } from './domain';
-import { simulateQualifying } from './race';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { simulateQualifying, simulateRace } from './race';
 import { createRng } from './rng';
 import {
   createSeason,
@@ -12,23 +11,51 @@ import {
   teamOfDriver,
   teamsOf,
 } from './season';
-import { loadSeedWorld } from './seed';
+import { fakeWorld } from './testing/fakeWorld';
 
-const world = loadSeedWorld();
+/*
+ * Qualifying and races are mocked: these tests cover how a season is built and stepped through,
+ * not how a race plays out (race.test.ts does that). The PRNG stays real, as the season rolls
+ * form with it.
+ */
+vi.mock('./race');
 
-describe('season loop', () => {
-  it('starts with the whole calendar ahead and form for every team and driver', () => {
+const world = fakeWorld;
+
+beforeEach(() => {
+  /* Qualifying reverses the entries; each session moves the PRNG on by a recognisable step. */
+  vi.mocked(simulateQualifying).mockImplementation(({ entries, rng }) => ({
+    grid: [...entries].reverse(),
+    rng: { state: rng.state + 100 },
+  }));
+  vi.mocked(simulateRace).mockImplementation(({ circuitId, grid, rng }) => ({
+    result: { circuitId, grid, classified: [...grid], retired: [] },
+    rng: { state: rng.state + 1 },
+  }));
+});
+
+describe('createSeason', () => {
+  it('starts with the whole calendar ahead and form for every team and driver on the grid', () => {
     const { season } = createSeason(world, 2026, createRng(1));
 
+    expect(season.year).toBe(2026);
     expect(season.calendar).toEqual(world.circuits.map((c) => c.id));
     expect(season.results).toEqual([]);
-    expect(Object.keys(season.form.teams)).toHaveLength(world.teams.length);
-    expect(Object.keys(season.form.drivers)).toHaveLength(world.drivers.length);
+    expect(Object.keys(season.form.teams)).toEqual(world.teams.map((t) => t.id));
+    expect(Object.keys(season.form.drivers)).toEqual(world.entries.map((e) => e.driverId));
+  });
+
+  it("enters the world's seats without their contracts", () => {
+    const { season } = createSeason(world, 2026, createRng(1));
+
+    expect(season.entries).toEqual(
+      world.entries.map(({ driverId, teamId }) => ({ driverId, teamId })),
+    );
   });
 
   it('rolls form and ratings only for drivers on the grid, so retired drivers draw nothing', () => {
     const [first] = world.drivers;
-    if (!first) throw new Error('Seed world is empty');
+    if (!first) throw new Error('Fake world is empty');
     const retired = { ...first, id: 'retired-driver', retiredAfter: 2025 };
     const withRetiree = { ...world, drivers: [...world.drivers, retired] };
 
@@ -44,7 +71,7 @@ describe('season loop', () => {
   it("treats a free agent who shares a team's id as a free agent, not as on the grid", () => {
     const [first] = world.drivers;
     const [team] = world.teams;
-    if (!first || !team) throw new Error('Seed world is empty');
+    if (!first || !team) throw new Error('Fake world is empty');
     const namesake = { ...first, id: team.id, racePace: 81.5, qualifyingPace: 82.5 };
 
     const { season } = createSeason(
@@ -60,7 +87,7 @@ describe('season loop', () => {
 
   it('records the paces of active drivers without a seat, and of nobody else', () => {
     const [first] = world.drivers;
-    if (!first) throw new Error('Seed world is empty');
+    if (!first) throw new Error('Fake world is empty');
     const freeAgent = { ...first, id: 'free-agent', racePace: 81.5, qualifyingPace: 82.5 };
     const retired = { ...first, id: 'retired-driver', retiredAfter: 2025 };
     const withOffGrid = { ...world, drivers: [...world.drivers, freeAgent, retired] };
@@ -73,19 +100,26 @@ describe('season loop', () => {
     expect(season.ratings.race).not.toHaveProperty('free-agent');
   });
 
-  it('runs every race in calendar order and yields a valid season', () => {
-    const { season } = simulateSeason(world, 2026, createRng(1));
+  it("records each driver's race and qualifying pace, and each car's ratings", () => {
+    const { season } = createSeason(world, 2026, createRng(1));
 
-    expect(isSeasonComplete(season)).toBe(true);
-    expect(season.results.map((r) => r.circuitId)).toEqual(season.calendar);
-    expect(seasonSchema.safeParse(season).success).toBe(true);
+    for (const driver of world.drivers) {
+      expect(season.ratings.race[driver.id]).toBe(driver.racePace);
+      expect(season.ratings.qualifying[driver.id]).toBe(driver.qualifyingPace);
+    }
+    for (const team of world.teams) {
+      expect(season.ratings.cars[team.id]).toEqual({
+        carRating: team.carRating,
+        reliability: team.reliability,
+      });
+    }
   });
 
-  it('gives identical results for the same seed, and different ones for another', () => {
-    const first = simulateSeason(world, 2026, createRng(42));
+  it('gives identical form for the same seed, and different form for another', () => {
+    const first = createSeason(world, 2026, createRng(42));
 
-    expect(simulateSeason(world, 2026, createRng(42))).toEqual(first);
-    expect(simulateSeason(world, 2026, createRng(43)).season).not.toEqual(first.season);
+    expect(createSeason(world, 2026, createRng(42))).toEqual(first);
+    expect(createSeason(world, 2026, createRng(43)).season.form).not.toEqual(first.season.form);
   });
 
   it('rolls no offsets when season form is switched off', () => {
@@ -95,31 +129,71 @@ describe('season loop', () => {
     const offsets = [...Object.values(season.form.teams), ...Object.values(season.form.drivers)];
     expect(offsets.every((offset) => Math.abs(offset) === 0)).toBe(true);
   });
+});
 
-  it("records each driver's race and qualifying pace when the season starts", () => {
-    const { season } = createSeason(world, 2026, createRng(1));
+describe('runNextRace', () => {
+  const start = createSeason(world, 2026, createRng(1));
 
-    for (const driver of world.drivers) {
-      expect(season.ratings.race[driver.id]).toBe(driver.racePace);
-      expect(season.ratings.qualifying[driver.id]).toBe(driver.qualifyingPace);
-    }
-  });
+  it('qualifies with the season as raced, then races the next circuit from that grid', () => {
+    const { season } = start;
+    const rng = createRng(7);
 
-  it('qualifies before each race and starts it from that grid', () => {
-    const start = createSeason(world, 2026, createRng(1));
-    const qualifying = simulateQualifying({
-      ...start.season,
+    const step = runNextRace(world, season, rng);
+
+    expect(simulateQualifying).toHaveBeenCalledExactlyOnceWith({
       balance: world.balance,
-      rng: start.rng,
+      entries: season.entries,
+      form: season.form,
+      ratings: season.ratings,
+      rng,
     });
-    const { season } = runNextRace(world, start.season, start.rng);
-
-    expect(season.results[0]?.grid).toEqual(qualifying.grid);
+    const grid = [...season.entries].reverse();
+    expect(simulateRace).toHaveBeenCalledExactlyOnceWith({
+      balance: world.balance,
+      entries: season.entries,
+      form: season.form,
+      ratings: season.ratings,
+      circuitId: season.calendar[0],
+      grid,
+      rng: { state: rng.state + 100 },
+    });
+    expect(step.season.results).toEqual([
+      { circuitId: season.calendar[0], grid, classified: grid, retired: [] },
+    ]);
+    expect(step.rng).toEqual({ state: rng.state + 101 });
   });
 
-  it('refuses to race past the end of the calendar', () => {
+  it('races the circuit after the last one raced', () => {
+    const once = runNextRace(world, start.season, start.rng);
+
+    runNextRace(world, once.season, once.rng);
+
+    expect(vi.mocked(simulateRace).mock.calls[1]?.[0].circuitId).toBe(start.season.calendar[1]);
+  });
+
+  it('refuses to race past the end of the calendar, without racing', () => {
     const done = simulateSeason(world, 2026, createRng(1));
+    vi.mocked(simulateRace).mockClear();
+
     expect(() => runNextRace(world, done.season, done.rng)).toThrow(RangeError);
+    expect(simulateRace).not.toHaveBeenCalled();
+  });
+});
+
+describe('simulateSeason', () => {
+  it('creates the season, then races every circuit in calendar order', () => {
+    const created = createSeason(world, 2026, createRng(1));
+
+    const { season, rng } = simulateSeason(world, 2026, createRng(1));
+
+    expect(isSeasonComplete(season)).toBe(true);
+    expect(season.form).toEqual(created.season.form);
+    expect(vi.mocked(simulateRace).mock.calls.map(([input]) => input.circuitId)).toEqual(
+      world.circuits.map((c) => c.id),
+    );
+    expect(season.results.map((r) => r.circuitId)).toEqual(season.calendar);
+    /* Each race weekend moves the PRNG on by 101 in these mocks. */
+    expect(rng).toEqual({ state: created.rng.state + 101 * world.circuits.length });
   });
 });
 
@@ -148,7 +222,7 @@ describe('lastSeasonsRaced', () => {
   it("gives each driver's latest season entered, whatever the order of the seasons", () => {
     const season = (year: number, driverIds: readonly string[]) => ({
       ...createSeason(world, year, createRng(1)).season,
-      entries: driverIds.map((driverId) => ({ driverId, teamId: 'mercedes' })),
+      entries: driverIds.map((driverId) => ({ driverId, teamId: 'alpha' })),
     });
 
     expect(
@@ -162,11 +236,13 @@ describe('lastSeasonsRaced', () => {
   });
 });
 
-describe('createSeason entries', () => {
-  it("enters the world's seats without their contracts", () => {
+describe('isSeasonComplete', () => {
+  it('is true once every circuit of the calendar has a result', () => {
     const { season } = createSeason(world, 2026, createRng(1));
-    expect(season.entries).toEqual(
-      world.entries.map(({ driverId, teamId }) => ({ driverId, teamId })),
-    );
+    const result = { circuitId: 'north', grid: [], classified: [], retired: [] };
+
+    expect(isSeasonComplete(season)).toBe(false);
+    expect(isSeasonComplete({ ...season, results: [result, result] })).toBe(false);
+    expect(isSeasonComplete({ ...season, results: [result, result, result] })).toBe(true);
   });
 });
