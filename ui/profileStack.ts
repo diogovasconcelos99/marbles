@@ -10,6 +10,15 @@ export const MAX_OPEN_PROFILES = 3;
 const same = (a: Profile, b: Profile) => a.kind === b.kind && a.id === b.id;
 
 /**
+ * A React key that differs between any two profiles. Rendering a profile with it makes React
+ * mount a fresh screen when another profile of the same kind opens, or Back returns to one, so
+ * the new page starts at the top with focus on its heading, as every other screen does.
+ */
+export function profileKey(profile: Profile): string {
+  return `${profile.kind}:${profile.id}`;
+}
+
+/**
  * Opens `profile` on top of the open ones, without loops or an endless trail:
  * - a profile that is already open is returned to, closing the ones opened after it, so
  *   driver → team → same driver goes back to the first driver page instead of stacking a copy;
