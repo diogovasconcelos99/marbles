@@ -8,7 +8,17 @@
 import { z } from 'zod';
 import { clamp } from './math';
 
-const id = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'Expected a kebab-case id');
+/*
+ * Ids key plain objects such as ratings and form, so an id may not be a name every object already
+ * has, like `constructor`: a lookup of a missing id would find the inherited value instead.
+ */
+const id = z
+  .string()
+  .regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, 'Expected a kebab-case id')
+  .refine(
+    (candidateId) => !(candidateId in Object.prototype),
+    'Expected an id that is not reserved',
+  );
 const name = z.string().trim().min(1);
 /**
  * Car ratings and driver paces are any number in this range, decimals included: development and
@@ -193,7 +203,11 @@ export const seasonSchema = z
     }
     const { cars, race, qualifying } = season.ratings;
     season.entries.forEach(({ driverId, teamId }, index) => {
-      if (!(teamId in cars) || !(driverId in race) || !(driverId in qualifying)) {
+      const hasRatings =
+        Object.hasOwn(cars, teamId) &&
+        Object.hasOwn(race, driverId) &&
+        Object.hasOwn(qualifying, driverId);
+      if (!hasRatings) {
         report('Every entry needs ratings', ['entries', index]);
       }
     });
