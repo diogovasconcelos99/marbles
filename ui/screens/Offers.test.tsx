@@ -59,7 +59,7 @@ describe('Offers', () => {
   it('lists every offer in the order given, with the team info and the contract', () => {
     renderView(offers);
 
-    expect(screen.getByRole('heading', { name: 'Offers for 2027' })).toBeDefined();
+    expect(screen.queryByRole('heading', { name: 'Offers for 2027' })).not.toBeNull();
     expect(tableRows('Offers')).toEqual([
       ['Car', 'Team', 'Rating', 'Rel', 'Last season', 'Teammate', 'Contract', ''],
       ['1st', 'Alpha', '91.4', '90%', '2nd', 'Ana89.0', '1 seasonto 2027', 'Sign'],
@@ -96,7 +96,7 @@ describe('Offers', () => {
     const { onSitOut } = renderView(view([]));
 
     expect(screen.queryByRole('table')).toBeNull();
-    expect(screen.getByText(/No team has offered Bea a seat for 2027/)).toBeDefined();
+    expect(screen.queryByText(/No team has offered Bea a seat for 2027/)).not.toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     expect(onSitOut).toHaveBeenCalledOnce();
   });
@@ -127,7 +127,7 @@ describe('Offers', () => {
     it('warns that sitting out means retiring', () => {
       const { onSitOut } = renderView(view(offers.rows, true));
 
-      expect(screen.getByText(/on the market for the last time/)).toBeDefined();
+      expect(screen.queryByText(/on the market for the last time/)).not.toBeNull();
       expect(screen.queryByRole('button', { name: 'Sit out the year' })).toBeNull();
       fireEvent.click(screen.getByRole('button', { name: 'Sit out and retire' }));
       expect(onSitOut).toHaveBeenCalledOnce();
@@ -136,9 +136,9 @@ describe('Offers', () => {
     it('says the player retires when no team made an offer', () => {
       renderView(view([], true));
 
-      expect(screen.getByText(/They retire, and the career goes on without them/)).toBeDefined();
+      expect(screen.queryByText(/They retire, and the career goes on without them/)).not.toBeNull();
       expect(screen.queryByText(/try again next winter/)).toBeNull();
-      expect(screen.getByRole('button', { name: 'Continue' })).toBeDefined();
+      expect(screen.queryByRole('button', { name: 'Continue' })).not.toBeNull();
     });
   });
 });

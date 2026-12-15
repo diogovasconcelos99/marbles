@@ -16,8 +16,8 @@ describe('ConfirmNewGame', () => {
     setup();
 
     expect(
-      screen.getByText(/Your career as Ana is in progress \(2028 season, 5 of 23 races run\)/),
-    ).toBeTruthy();
+      screen.queryByText(/Your career as Ana is in progress \(2028 season, 5 of 23 races run\)/),
+    ).not.toBeNull();
   });
 
   it.each([

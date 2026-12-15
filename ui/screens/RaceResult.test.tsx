@@ -65,8 +65,8 @@ describe('RaceResult', () => {
   it('names the race and its round', () => {
     setup();
 
-    expect(screen.getByRole('heading', { name: 'Test Ring' })).toBeTruthy();
-    expect(screen.getByText('2027, round 4 of 20, Testland')).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: 'Test Ring' })).not.toBeNull();
+    expect(screen.queryByText('2027, round 4 of 20, Testland')).not.toBeNull();
   });
 
   it('shows every row it is given, in order, with grid, places gained and retirements as DNF', () => {

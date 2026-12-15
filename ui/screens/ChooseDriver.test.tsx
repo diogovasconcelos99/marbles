@@ -30,13 +30,13 @@ describe('ChooseDriver', () => {
   it("shows the team ratings and each driver's age, race pace and qualifying pace", () => {
     setup();
 
-    expect(screen.getByText('Car rating 90.4')).toBeTruthy();
-    expect(screen.getByText('Age 21')).toBeTruthy();
-    expect(screen.getByText('Age 34')).toBeTruthy();
-    expect(screen.getByText('Race 81.4')).toBeTruthy();
-    expect(screen.getByText('Race 82.0')).toBeTruthy();
-    expect(screen.getByText('Quali 83.0')).toBeTruthy();
-    expect(screen.getByText('Quali 80.6')).toBeTruthy();
+    expect(screen.queryByText('Car rating 90.4')).not.toBeNull();
+    expect(screen.queryByText('Age 21')).not.toBeNull();
+    expect(screen.queryByText('Age 34')).not.toBeNull();
+    expect(screen.queryByText('Race 81.4')).not.toBeNull();
+    expect(screen.queryByText('Race 82.0')).not.toBeNull();
+    expect(screen.queryByText('Quali 83.0')).not.toBeNull();
+    expect(screen.queryByText('Quali 80.6')).not.toBeNull();
   });
 
   it('reports the id of the chosen driver', () => {

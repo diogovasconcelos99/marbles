@@ -18,10 +18,10 @@ describe('RetireButton', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Retire' }));
 
     expect(onRetire).not.toHaveBeenCalled();
-    expect(screen.getByText(/Retire Ana for good\?/)).toBeTruthy();
+    expect(screen.queryByText(/Retire Ana for good\?/)).not.toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Yes, retire' }));
     expect(onRetire).toHaveBeenCalledOnce();
-    expect(screen.getByRole('button', { name: 'Retire' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Retire' })).not.toBeNull();
   });
 
   it('goes back to the plain button on Cancel, without retiring', () => {

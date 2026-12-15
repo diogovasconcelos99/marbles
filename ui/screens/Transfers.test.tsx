@@ -90,7 +90,7 @@ describe('Transfers', () => {
   it('puts an arrow icon between the old and new team', () => {
     renderRows([rows[0] as TransferRow]);
 
-    expect(screen.getByRole('img', { name: 'to' })).toBeTruthy();
+    expect(screen.queryByRole('img', { name: 'to' })).not.toBeNull();
   });
 
   it('shows a placeholder when there are no transfers', () => {

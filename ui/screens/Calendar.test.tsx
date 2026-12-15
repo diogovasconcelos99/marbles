@@ -130,8 +130,8 @@ describe('Calendar', () => {
   it('names the year and the next race', () => {
     setup();
 
-    expect(screen.getByRole('heading', { name: '2027 calendar' })).toBeTruthy();
-    expect(screen.getByText('Next: Gamma Bay, Gabon, round 3 of 4')).toBeTruthy();
+    expect(screen.queryByRole('heading', { name: '2027 calendar' })).not.toBeNull();
+    expect(screen.queryByText('Next: Gamma Bay, Gabon, round 3 of 4')).not.toBeNull();
   });
 
   it("shows every round with its country, polesitter, winner and the player's grid and finish", () => {
@@ -149,7 +149,7 @@ describe('Calendar', () => {
 
     expect(screen.queryByRole('button', { name: 'Next race' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Sim to season end' })).toBeNull();
-    expect(screen.getByText('The season is complete.')).toBeTruthy();
+    expect(screen.queryByText('The season is complete.')).not.toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Next season' }));
     expect(onNextSeason).toHaveBeenCalledOnce();
   });
@@ -215,7 +215,7 @@ describe('Calendar', () => {
   it('shows a past season for reference, without the buttons that play the game', () => {
     setup(complete, false, false);
 
-    expect(screen.getByText('Raced as Ana for Alpha.')).toBeTruthy();
+    expect(screen.queryByText('Raced as Ana for Alpha.')).not.toBeNull();
     for (const name of [
       'Next race',
       'Sim to season end',
@@ -224,7 +224,7 @@ describe('Calendar', () => {
     ]) {
       expect(screen.queryByRole('button', { name })).toBeNull();
     }
-    expect(screen.getByRole('button', { name: 'Standings' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Standings' })).not.toBeNull();
   });
 
   it("shows the player's status line for the season", () => {
@@ -237,7 +237,7 @@ describe('Calendar', () => {
       year: 2027,
       currentSeason: true,
     });
-    expect(screen.getByText(line)).toBeTruthy();
+    expect(screen.queryByText(line)).not.toBeNull();
   });
 
   it('keeps every way to play on once the player has retired', () => {

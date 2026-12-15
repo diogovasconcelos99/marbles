@@ -56,7 +56,7 @@ describe('FreeAgents', () => {
   it('lists the pool in the order given, with the season it sits out', () => {
     renderView();
 
-    expect(screen.getByText(/without a seat in 2027/)).toBeTruthy();
+    expect(screen.queryByText(/without a seat in 2027/)).not.toBeNull();
     expect(tableRows('Pool')).toEqual([
       ['#', 'Driver', 'Age', 'Race', 'Quali', 'Rated', 'Last raced', 'Winters left'],
       ['1', 'Vic2× WCFrance', '36', '84.0', '83.0', '83.5', '2026, Beta', '2'],

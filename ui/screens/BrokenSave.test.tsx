@@ -9,7 +9,7 @@ describe('BrokenSave', () => {
   it('shows the reason it is given', () => {
     render(<BrokenSave reason="The saved game is damaged." onDelete={vi.fn()} />);
 
-    expect(screen.getByText('The saved game is damaged.')).toBeTruthy();
+    expect(screen.queryByText('The saved game is damaged.')).not.toBeNull();
   });
 
   it('reports delete only when the button is clicked', () => {
