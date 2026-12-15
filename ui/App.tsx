@@ -37,6 +37,7 @@ import { Rookies } from './screens/Rookies';
 import { Transfers } from './screens/Transfers';
 import { Standings } from './screens/Standings';
 import { standingsView } from './standingsView';
+import { runAction } from './storeAction';
 import { driverProfileView, historyView, recordsView, teamProfileView } from './statsView';
 import { useStoreState } from './useStoreState';
 
@@ -86,7 +87,12 @@ export function App({ store }: AppProps) {
 
   if (state.status === 'loading') return <Loading />;
   if (state.status === 'broken') {
-    return <BrokenSave reason={state.reason} onDelete={() => void store.deleteSave()} />;
+    return (
+      <BrokenSave
+        reason={state.reason}
+        onDelete={() => runAction(store, () => store.deleteSave())}
+      />
+    );
   }
 
   return (
@@ -157,25 +163,39 @@ export function App({ store }: AppProps) {
     }
 
     const choose = (driverId: string) => {
-      void store.startCareer(driverId);
-      play('calendar');
+      runAction(
+        store,
+        () => store.startCareer(driverId),
+        () => play('calendar'),
+      );
     };
     const nextRace = () => {
-      void store.nextRace();
-      setRaceRound(null);
-      play('race-result');
+      runAction(
+        store,
+        () => store.nextRace(),
+        () => {
+          setRaceRound(null);
+          play('race-result');
+        },
+      );
     };
     const openRace = (round: number) => {
       setRaceRound(round);
       setScreen('race-result');
     };
     const simToSeasonEnd = () => {
-      void store.simToSeasonEnd();
-      play('standings');
+      runAction(
+        store,
+        () => store.simToSeasonEnd(),
+        () => play('standings'),
+      );
     };
     const simSeasons = () => {
-      void store.simSeasons(DEBUG_SIM_SEASONS);
-      play('history');
+      runAction(
+        store,
+        () => store.simSeasons(DEBUG_SIM_SEASONS),
+        () => play('history'),
+      );
     };
     // A player on the market decides on their offers first; signing or sitting out starts the season.
     const nextSeason = () => {
@@ -184,19 +204,28 @@ export function App({ store }: AppProps) {
         setScreen('offers');
         return;
       }
-      void store.nextSeason();
-      play('calendar');
+      runAction(
+        store,
+        () => store.nextSeason(),
+        () => play('calendar'),
+      );
     };
     const sign = (teamId: string) => {
-      void store.nextSeason({ kind: 'sign', teamId });
-      play('calendar');
+      runAction(
+        store,
+        () => store.nextSeason({ kind: 'sign', teamId }),
+        () => play('calendar'),
+      );
     };
     const sitOut = () => {
-      void store.nextSeason(SIT_OUT);
-      play('calendar');
+      runAction(
+        store,
+        () => store.nextSeason(SIT_OUT),
+        () => play('calendar'),
+      );
     };
     // Retiring keeps the current screen: the season is over and Next season goes on from there.
-    const retire = () => void store.retire();
+    const retire = () => runAction(store, () => store.retire());
 
     switch (screen) {
       case 'menu':
