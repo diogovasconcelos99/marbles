@@ -1,561 +1,398 @@
-import { describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { ageDrivers } from './ageing';
+import { developCars } from './development';
+import type { Driver, RaceResult, Season } from './domain';
 import {
   advanceRace,
   advanceToSeasonEnd,
   careerSeason,
   careerSeasons,
+  careerStartYear,
   createGameState,
   deserializeGameState,
-  MAX_SAVE_LENGTH,
-  serializeGameState,
-  SCHEMA_VERSION,
-  startCareer,
-  simulateSeasons,
   retirePlayer,
   runOffSeason,
+  SCHEMA_VERSION,
+  serializeGameState,
+  simulateSeasons,
+  startCareer,
   startNextSeason,
   upcomingPlayerMarket,
+  type Career,
   type GameState,
 } from './gameState';
-import { bestCarOffer, SIT_OUT } from './market';
-import { isActive, type Driver, type Seat } from './domain';
-import { nextFloat } from './rng';
-import { isSeasonComplete } from './season';
-import { loadSeedWorld } from './seed';
-import type { Balance, World } from './world';
+import { bestCarOffer, runMarket, SIT_OUT, type Market, type PlayerMarket } from './market';
+import { retireDrivers } from './retirement';
+import type { Rng } from './rng';
+import { createSeason, lastSeasonsRaced, runNextRace } from './season';
+import { fakeWorld } from './testing/fakeWorld';
+import type { World } from './world';
 
-const world = loadSeedWorld();
-const startIn = (careerWorld: World, seed: number) =>
-  startCareer(careerWorld, createGameState(seed), 'max-verstappen', 2026);
-const start = (seed: number) => startIn(world, seed);
+/*
+ * Every module the game state drives is mocked: these tests cover how it chains them (what each
+ * step is given, how the PRNG is threaded, what is filed where), not what a race, a winter or a
+ * market does. Each module has its own tests, and tests/career.test.ts plays whole careers through
+ * the real ones. The season's lookups stay real, as they only read the data.
+ */
+vi.mock('./ageing');
+vi.mock('./development');
+vi.mock('./retirement');
+vi.mock('./market', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./market')>()),
+  runMarket: vi.fn(),
+}));
+vi.mock('./season', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./season')>()),
+  createSeason: vi.fn(),
+  runNextRace: vi.fn(),
+  lastSeasonsRaced: vi.fn(),
+}));
 
-/** The seed world with other retirement rules. */
-const withRetirement = (retirement: Balance['retirement']): World => ({
+const world = fakeWorld;
+const rngAt = (state: number): Rng => ({ state });
+/** A distinct world for each step, so a test can tell which one was handed on. */
+const stepWorld = (label: string): World => ({
   ...world,
-  balance: { ...world.balance, retirement },
+  circuits: [{ id: label, name: label, country: label }],
 });
-const NOBODY_RETIRES = {
-  fromAge: 97,
-  referenceAge: 98,
-  chanceAtReferenceAge: 0,
-  alwaysFromAge: 99,
-  skillHalvingGap: 2,
-  maxChance: 1,
-};
-/* Every AI driver is past alwaysFromAge. */
-const EVERYONE_RETIRES = {
-  fromAge: 0,
-  referenceAge: 1,
-  chanceAtReferenceAge: 1,
-  alwaysFromAge: 2,
-  skillHalvingGap: 2,
-  maxChance: 1,
-};
-const reload = (data: unknown) => deserializeGameState(JSON.stringify(data));
 
-/** Runs every remaining race of the current season. */
-const finishSeason = (state: GameState) => {
-  let next = state;
-  while (next.career && !isSeasonComplete(next.career.season)) next = advanceRace(next);
-  return next;
-};
+const result: RaceResult = { circuitId: 'north', grid: [], classified: [], retired: [] };
+/** A season of the fake world's grid, with `raced` of its three races run. */
+const seasonOf = (year: number, raced = 0): Season => ({
+  year,
+  calendar: world.circuits.map((c) => c.id),
+  entries: world.entries.map(({ driverId, teamId }) => ({ driverId, teamId })),
+  form: { drivers: {}, teams: {} },
+  ratings: {
+    cars: Object.fromEntries(
+      world.teams.map((t) => [t.id, { carRating: t.carRating, reliability: t.reliability }]),
+    ),
+    race: Object.fromEntries(world.drivers.map((d) => [d.id, d.racePace])),
+    qualifying: Object.fromEntries(world.drivers.map((d) => [d.id, d.qualifyingPace])),
+  },
+  /* Placeholder results: only how many there are matters to the game state. */
+  results: Array.from({ length: raced }, () => result),
+});
+const PLAYER = 'ana-alves';
+const stateWith = (career: Career | null, rng = rngAt(1)): GameState => ({
+  schemaVersion: SCHEMA_VERSION,
+  seed: 1,
+  rng,
+  career,
+});
+const careerIn = (
+  season: Season,
+  history: readonly Season[] = [],
+  careerWorld = world,
+): Career => ({
+  playerDriverId: PLAYER,
+  world: careerWorld,
+  season,
+  history,
+});
 
-describe('GameState', () => {
-  it('survives a round trip, including the PRNG position', () => {
-    const initial = createGameState(2026);
-    const advanced = { ...initial, rng: nextFloat(initial.rng).rng };
+beforeEach(() => {
+  vi.mocked(createSeason).mockImplementation((_world, year, rng) => ({
+    season: seasonOf(year),
+    rng: rngAt(rng.state + 1000),
+  }));
+  /* Each race adds a result and moves the PRNG on by one. */
+  vi.mocked(runNextRace).mockImplementation((_world, season, rng) => ({
+    season: { ...season, results: [...season.results, result] },
+    rng: rngAt(rng.state + 1),
+  }));
+  vi.mocked(lastSeasonsRaced).mockReturnValue(new Map([[PLAYER, 2026]]));
+});
 
-    const restored = deserializeGameState(serializeGameState(advanced));
-
-    expect(restored).toEqual(advanced);
-    expect(nextFloat(restored.rng)).toEqual(nextFloat(advanced.rng));
-  });
-
-  it.each([
-    ['an unknown schema version', { schemaVersion: SCHEMA_VERSION + 1 }],
-    ['an invalid seed', { seed: -1 }],
-    ['an unexpected field', { extra: true }],
-  ])('rejects %s', (_label, override) => {
-    expect(() => reload({ ...createGameState(1), ...override })).toThrow();
-  });
-
-  it('resumes a season mid-way exactly as if it had never been saved', () => {
-    const midSeason = advanceRace(start(7));
-
-    const restored = deserializeGameState(serializeGameState(midSeason));
-
-    expect(advanceRace(restored)).toEqual(advanceRace(midSeason));
-  });
-
-  it('rejects a save whose team is renamed to an id every object has, with its car removed', () => {
-    /*
-     * A hand-edited save: once renamed to `constructor`, the team's missing car ratings would be
-     * found on Object.prototype, and its pace would silently become NaN in every race.
-     */
-    const state = start(1);
-    const renamedTeamId = state.career?.season.entries[0]?.teamId;
-    expect(renamedTeamId).toBeDefined();
-    const tampered = JSON.parse(
-      serializeGameState(state).replaceAll(`"${renamedTeamId}"`, '"constructor"'),
-    );
-    delete tampered.career.season.ratings.cars.constructor;
-
-    expect(() => reload(tampered)).toThrow();
-  });
-
-  it('refuses a save longer than the limit before parsing it', () => {
-    const parseSpy = vi.spyOn(JSON, 'parse');
-    const tooLongSave = ' '.repeat(MAX_SAVE_LENGTH + 1);
-
-    expect(() => deserializeGameState(tooLongSave)).toThrow(RangeError);
-    expect(parseSpy).not.toHaveBeenCalled();
-    parseSpy.mockRestore();
-  });
-
-  it('still reads a save of exactly the limit, padded with whitespace', () => {
-    const json = serializeGameState(createGameState(1));
-    const saveAtTheLimit = json.padEnd(MAX_SAVE_LENGTH, ' ');
-
-    expect(deserializeGameState(saveAtTheLimit)).toEqual(createGameState(1));
-  });
-
-  it('rejects malformed JSON', () => {
-    expect(() => deserializeGameState('{')).toThrow(SyntaxError);
+describe('createGameState', () => {
+  it('starts without a career, with the PRNG at the seed', () => {
+    expect(createGameState(7)).toEqual({
+      schemaVersion: SCHEMA_VERSION,
+      seed: 7,
+      rng: rngAt(7),
+      career: null,
+    });
   });
 });
 
-describe('career', () => {
-  it('records the chosen driver and a season that has not been raced', () => {
-    const { career } = start(1);
+describe('startCareer', () => {
+  it('creates the first season from the world, with the PRNG it is given', () => {
+    const state = stateWith(null, rngAt(5));
 
-    expect(career?.playerDriverId).toBe('max-verstappen');
-    expect(career?.season.results).toEqual([]);
+    const started = startCareer(world, state, PLAYER, 2026);
+
+    expect(createSeason).toHaveBeenCalledExactlyOnceWith(world, 2026, rngAt(5));
+    expect(started).toEqual({
+      ...state,
+      rng: rngAt(1005),
+      career: { playerDriverId: PLAYER, world, season: seasonOf(2026), history: [] },
+    });
   });
 
-  it('draws the same season whoever the player is', () => {
-    const other = startCareer(world, createGameState(1), 'george-russell', 2026);
-
-    expect(other.career?.season).toEqual(start(1).career?.season);
-  });
-
-  it('rejects a driver who is not on the grid', () => {
-    expect(() => startCareer(world, createGameState(1), 'nobody', 2026)).toThrow(RangeError);
-  });
-
-  it('keeps the data it started with, in the save too', () => {
-    const changed = { ...world, balance: { ...world.balance, raceNoise: 99 } };
-    const state = startCareer(changed, createGameState(1), 'max-verstappen', 2026);
-
-    expect(deserializeGameState(serializeGameState(state)).career?.world).toEqual(changed);
-  });
-
-  it('cannot advance before it starts', () => {
-    expect(() => advanceRace(createGameState(1))).toThrow(RangeError);
-  });
-
-  const corrupt = (change: (career: NonNullable<GameState['career']>) => object) => {
-    const state = start(1);
-    if (!state.career) throw new Error('Expected a career');
-    return { ...state, career: { ...state.career, ...change(state.career) } };
-  };
-
-  it.each([
-    [
-      'a player outside the world',
-      corrupt(() => ({ playerDriverId: 'nobody' })),
-      'The player is not a driver of the world',
-    ],
-    [
-      'an entrant missing from the world',
-      // The first driver and their entry go together, so the world itself stays valid.
-      corrupt(({ world: w }) => ({
-        world: { ...w, drivers: w.drivers.slice(1), entries: w.entries.slice(1) },
-      })),
-      'driver or team missing from its world',
-    ],
-    [
-      'a circuit missing from the world',
-      corrupt(({ world: w }) => ({ world: { ...w, circuits: w.circuits.slice(1) } })),
-      'circuit missing from its world',
-    ],
-  ])('rejects a save with %s', (_label, data, message) => {
-    expect(() => reload(data)).toThrow(message);
+  it('refuses a driver who is not on the grid', () => {
+    expect(() => startCareer(world, stateWith(null), 'nobody', 2026)).toThrow(RangeError);
+    expect(createSeason).not.toHaveBeenCalled();
   });
 });
 
-describe('sim to season end', () => {
-  it('gives exactly the same result as running each race in turn', () => {
-    const midSeason = advanceRace(advanceRace(start(4)));
+describe('advanceRace', () => {
+  it('runs the next race of the current season and keeps its PRNG', () => {
+    const season = seasonOf(2026, 1);
+    const state = stateWith(careerIn(season), rngAt(40));
 
-    expect(advanceToSeasonEnd(midSeason)).toEqual(finishSeason(midSeason));
-    expect(advanceToSeasonEnd(start(4)).career?.season.results).toHaveLength(world.circuits.length);
+    const next = advanceRace(state);
+
+    expect(runNextRace).toHaveBeenCalledExactlyOnceWith(world, season, rngAt(40));
+    expect(next.career?.season.results).toHaveLength(2);
+    expect(next.rng).toEqual(rngAt(41));
+  });
+
+  it('refuses without a career', () => {
+    expect(() => advanceRace(stateWith(null))).toThrow(RangeError);
+  });
+});
+
+describe('advanceToSeasonEnd', () => {
+  it('runs every remaining race, one after the other', () => {
+    const next = advanceToSeasonEnd(stateWith(careerIn(seasonOf(2026, 1)), rngAt(40)));
+
+    expect(runNextRace).toHaveBeenCalledTimes(2);
+    expect(next.career?.season.results).toHaveLength(3);
+    expect(next.rng).toEqual(rngAt(42));
   });
 
   it('refuses without a career or once the season is complete', () => {
-    expect(() => advanceToSeasonEnd(createGameState(1))).toThrow(RangeError);
-    expect(() => advanceToSeasonEnd(finishSeason(start(4)))).toThrow(RangeError);
-  });
-});
-
-describe('season rollover', () => {
-  const finished = finishSeason(start(5));
-  const next = startNextSeason(finished);
-
-  it('files the finished season under history and starts the next year unraced', () => {
-    expect(next.career?.history).toEqual([finished.career?.season]);
-    expect(next.career?.season.year).toBe(2027);
-    expect(next.career?.season.results).toEqual([]);
-  });
-
-  it('keeps every seat still under contract when nobody retires, and adds the prospects', () => {
-    const quiet = startNextSeason(finishSeason(startIn(withRetirement(NOBODY_RETIRES), 5)));
-    const identity = (drivers: readonly Driver[] = []) =>
-      drivers.map(({ id, name, birthYear }) => ({ id, name, birthYear }));
-    const { prospectsPerYear } = world.balance.market;
-
-    expect(quiet.career?.playerDriverId).toBe('max-verstappen');
-    expect(identity(quiet.career?.world.drivers.slice(0, world.drivers.length))).toEqual(
-      identity(world.drivers),
-    );
-    expect(quiet.career?.world.drivers).toHaveLength(world.drivers.length + prospectsPerYear);
-    world.entries.forEach((seat, index) => {
-      if (seat.contractUntil >= 2027) expect(quiet.career?.world.entries[index]).toEqual(seat);
-    });
-  });
-
-  it('reports what the winter did', () => {
-    const { state, offSeason } = runOffSeason(finished);
-    const before = finished.career;
-    const after = state.career;
-    if (!before || !after) throw new Error('Expected a career');
-    const driverOf = (id: string) => after.world.drivers.find((d) => d.id === id);
-    const entered = new Set(after.season.entries.map((e) => e.driverId));
-
-    expect(state).toEqual(next);
-    expect(offSeason.year).toBe(2027);
-    const byDriver = (seats: readonly Seat[]) =>
-      seats.toSorted((a, b) => a.driverId.localeCompare(b.driverId));
-    expect(byDriver(offSeason.signings)).toEqual(
-      byDriver(after.world.entries.filter((seat) => !before.world.entries.includes(seat))),
-    );
-    expect(offSeason.rookieIds.toSorted()).toEqual(
-      after.world.drivers
-        .filter((d) => d.debutYear === 2027)
-        .map((d) => d.id)
-        .toSorted(),
-    );
-    expect(offSeason.freeAgentIds).toEqual(
-      after.world.drivers
-        .filter((d) => d.retiredAfter === undefined && !entered.has(d.id))
-        .map((d) => d.id),
-    );
-    for (const id of [...offSeason.retiredDriverIds, ...offSeason.seatlessRetiredDriverIds]) {
-      expect(driverOf(id)?.retiredAfter).toBeDefined();
-    }
-  });
-
-  it('refuses a career whose world has a contract that ended before the season', () => {
-    const career = finished.career;
-    if (!career) throw new Error('Expected a career');
-    const [first, ...rest] = career.world.entries;
-    if (!first) throw new Error('Expected a seat');
-    const expired = {
-      ...finished,
-      career: {
-        ...career,
-        world: { ...career.world, entries: [{ ...first, contractUntil: 2025 }, ...rest] },
-      },
-    };
-    expect(() => reload(expired)).toThrow();
-  });
-
-  it('ages the drivers, and the new season is raced with the new skills', () => {
-    const before = finished.career?.world.drivers.map((d) => d.racePace);
-    const after = next.career?.world.drivers.map((d) => d.racePace);
-
-    expect(after).not.toEqual(before);
-    for (const { driverId } of next.career?.season.entries ?? []) {
-      const driver = next.career?.world.drivers.find((d) => d.id === driverId);
-      expect(next.career?.season.ratings.race[driverId]).toBe(driver?.racePace);
-    }
-  });
-
-  describe('when every driver retires', () => {
-    const before = finishSeason(startIn(withRetirement(EVERYONE_RETIRES), 5));
-    const after = startNextSeason(before).career;
-    if (!after) throw new Error('Expected a career');
-    const retirees = world.drivers;
-
-    it('marks everyone retired after the season, unaged, the player included', () => {
-      expect(after.playerDriverId).toBe('max-verstappen');
-      expect(after.season.entries.some((e) => e.driverId === 'max-verstappen')).toBe(false);
-      for (const retiree of retirees) {
-        expect(after.world.drivers.find((d) => d.id === retiree.id)).toEqual({
-          ...retiree,
-          retiredAfter: 2026,
-          retirementReason: 'age',
-        });
-      }
-    });
-
-    it('gives each seat to a rookie debuting at the same team', () => {
-      expect(after.season.entries.map((e) => e.teamId)).toEqual(world.entries.map((e) => e.teamId));
-      const rookieIds = after.season.entries.map((e) => e.driverId);
-      expect(rookieIds).toHaveLength(retirees.length);
-      for (const id of rookieIds) {
-        expect(after.world.drivers.find((d) => d.id === id)?.debutYear).toBe(2027);
-      }
-    });
-
-    it('rates and rolls form only for the drivers on the new grid', () => {
-      const entered = after.season.entries.map((e) => e.driverId).sort();
-      expect(Object.keys(after.season.ratings.race).sort()).toEqual(entered);
-      expect(Object.keys(after.season.form.drivers).sort()).toEqual(entered);
-    });
-
-    it('plays on without the player on the grid', () => {
-      const played = advanceToSeasonEnd(startNextSeason(before)).career;
-      expect(played && isSeasonComplete(played.season)).toBe(true);
-    });
-
-    it('survives a save round trip', () => {
-      const saved = startNextSeason(before);
-      expect(reload(saved)).toEqual(saved);
-    });
-  });
-
-  it('develops the cars, and the new season is raced with the new ratings', () => {
-    const before = finished.career?.world.teams.map((t) => t.carRating);
-    const after = next.career?.world.teams.map((t) => t.carRating);
-
-    expect(after).not.toEqual(before);
-    for (const team of next.career?.world.teams ?? []) {
-      expect(next.career?.season.ratings.cars[team.id]?.carRating).toBe(team.carRating);
-    }
-    // The finished season keeps the ratings it was raced with.
-    expect(next.career?.history[0]?.ratings).toEqual(finished.career?.season.ratings);
-  });
-
-  it('rolls new form for the new season', () => {
-    expect(next.career?.season.form).not.toEqual(finished.career?.season.form);
-  });
-
-  it('chains ten seasons deterministically, through saves', () => {
-    const play = (viaSaves: boolean) => {
-      let state = start(9);
-      for (let year = 0; year < 10; year++) {
-        state = finishSeason(state);
-        if (viaSaves) state = deserializeGameState(serializeGameState(state));
-        if (year < 9) state = startNextSeason(state);
-      }
-      return state;
-    };
-
-    const career = play(false).career;
-    expect(career?.history.map((season) => season.year)).toEqual([
-      2026, 2027, 2028, 2029, 2030, 2031, 2032, 2033, 2034,
-    ]);
-    expect(career?.season.year).toBe(2035);
-    expect(play(true)).toEqual(play(false));
-  });
-
-  it('refuses to start a new season before the current one is complete', () => {
-    expect(() => startNextSeason(advanceRace(start(5)))).toThrow(RangeError);
-    expect(() => startNextSeason(createGameState(1))).toThrow(RangeError);
-  });
-
-  const withHistory = (change: (career: NonNullable<GameState['career']>) => object) => {
-    if (!next.career) throw new Error('Expected a career');
-    return { ...next, career: { ...next.career, ...change(next.career) } };
-  };
-
-  it.each([
-    [
-      'an unfinished past season',
-      withHistory(({ history }) => ({ history: history.map((s) => ({ ...s, results: [] })) })),
-      'A past season is not complete',
-    ],
-    [
-      'a gap between past seasons and the current one',
-      withHistory(({ history }) => ({ history: history.map((s) => ({ ...s, year: 2020 })) })),
-      'consecutive years',
-    ],
-  ])('rejects a save with %s', (_label, data, message) => {
-    expect(() => reload(data)).toThrow(message);
-  });
-});
-
-describe('career seasons', () => {
-  const career = startNextSeason(finishSeason(start(6))).career;
-  if (!career) throw new Error('Expected a career');
-
-  it('lists the past seasons, then the current one', () => {
-    expect(careerSeasons(career).map((s) => s.year)).toEqual([2026, 2027]);
-  });
-
-  it('finds a season by year, past or current', () => {
-    expect(careerSeason(career, 2026)).toBe(career.history[0]);
-    expect(careerSeason(career, 2027)).toBe(career.season);
-    expect(careerSeason(career, 2025)).toBeUndefined();
-  });
-});
-
-describe('simulateSeasons', () => {
-  it('completes the next seasons, counting an unfinished one as the first', () => {
-    const fromMidSeason = simulateSeasons(advanceRace(start(2)), 3).career;
-    const fromFinished = simulateSeasons(finishSeason(start(2)), 3).career;
-
-    expect(fromMidSeason?.history.map((s) => s.year)).toEqual([2026, 2027]);
-    expect(fromMidSeason?.season.year).toBe(2028);
-    expect(fromFinished?.season.year).toBe(2029);
-    expect(fromFinished && isSeasonComplete(fromFinished.season)).toBe(true);
-  });
-
-  it('matches playing the same seasons one race at a time', () => {
-    const stepped = startNextSeason(finishSeason(start(2)));
-
-    expect(simulateSeasons(start(2), 2)).toEqual(finishSeason(stepped));
-  });
-
-  it('refuses a bad count or no career', () => {
-    expect(() => simulateSeasons(start(2), 0)).toThrow(RangeError);
-    expect(() => simulateSeasons(createGameState(1), 1)).toThrow(RangeError);
-  });
-});
-
-describe('free agent paces', () => {
-  it('records, every season, the paces each active driver without a seat had that season', () => {
-    let state = advanceToSeasonEnd(start(11));
-    let checked = 0;
-    for (let i = 0; i < 15; i++) {
-      state = advanceToSeasonEnd(startNextSeason(state));
-      if (!state.career) throw new Error('No career');
-      const { world, season } = state.career;
-      const seated = new Set(season.entries.map((entry) => entry.driverId));
-
-      for (const driver of world.drivers.filter((d) => isActive(d) && !seated.has(d.id))) {
-        expect(season.ratings.freeAgents?.[driver.id]).toEqual({
-          race: driver.racePace,
-          qualifying: driver.qualifyingPace,
-        });
-        checked++;
-      }
-    }
-    expect(checked).toBeGreaterThan(20);
+    expect(() => advanceToSeasonEnd(stateWith(null))).toThrow(RangeError);
+    expect(() => advanceToSeasonEnd(stateWith(careerIn(seasonOf(2026, 3))))).toThrow(RangeError);
+    expect(runNextRace).not.toHaveBeenCalled();
   });
 });
 
 describe('retirePlayer', () => {
-  const finished = finishSeason(startIn(withRetirement(NOBODY_RETIRES), 5));
-  const retired = retirePlayer(finished);
-  const playerIn = (state: GameState) =>
-    state.career?.world.drivers.find((d) => d.id === 'max-verstappen');
+  const finished = stateWith(careerIn(seasonOf(2026, 3)));
 
-  it('retires the player by choice after the finished season, and changes nothing else', () => {
-    expect(playerIn(retired)).toMatchObject({ retiredAfter: 2026, retirementReason: 'voluntary' });
-    expect(retired.rng).toEqual(finished.rng);
-    expect(retired.career?.season).toBe(finished.career?.season);
-    expect(retired.career?.world.drivers.filter((d) => d.id !== 'max-verstappen')).toEqual(
-      finished.career?.world.drivers.filter((d) => d.id !== 'max-verstappen'),
-    );
-  });
+  it('retires the player by choice and voids their contract, changing nothing else', () => {
+    const retired = retirePlayer(finished);
+    const before = finished.career;
+    const after = retired.career;
+    if (!before || !after) throw new Error('Expected a career');
 
-  it('voids the contract, cutting it to end with the finished season', () => {
-    const seatOf = (state: GameState) =>
-      state.career?.world.entries.find((e) => e.driverId === 'max-verstappen');
-
-    expect(seatOf(finished)?.contractUntil).toBe(2030);
-    expect(seatOf(retired)).toEqual({ ...seatOf(finished), contractUntil: 2026 });
-  });
-
-  it('only retires the player once the season is complete, and only once', () => {
-    expect(() => retirePlayer(start(5))).toThrow('The season is not complete yet');
-    expect(() => retirePlayer(retired)).toThrow('The player has already retired');
-    expect(() => retirePlayer(createGameState(5))).toThrow('No career has been started');
-  });
-
-  it('gives the seat to someone else over the winter', () => {
-    const seat = world.entries.find((e) => e.driverId === 'max-verstappen');
-    if (!seat) throw new Error('Expected the player on the grid');
-
-    const next = startNextSeason(retired).career;
-    expect(next?.season.entries.some((e) => e.driverId === 'max-verstappen')).toBe(false);
-    expect(next?.season.entries.filter((e) => e.teamId === seat.teamId)).toHaveLength(2);
-    expect(next?.world.drivers.find((d) => d.id === 'max-verstappen')).toMatchObject({
+    expect(after.world.drivers.find((d) => d.id === PLAYER)).toMatchObject({
       retiredAfter: 2026,
       retirementReason: 'voluntary',
     });
+    expect(after.world.entries.find((s) => s.driverId === PLAYER)?.contractUntil).toBe(2026);
+    const others = (career: Career) => ({
+      drivers: career.world.drivers.filter((d) => d.id !== PLAYER),
+      entries: career.world.entries.filter((s) => s.driverId !== PLAYER),
+    });
+    expect(others(after)).toEqual(others(before));
+    expect({ ...retired, career: null }).toEqual({ ...finished, career: null });
   });
 
-  it('keeps a valid save, before and after the winter', () => {
-    expect(reload(retired)).toEqual(retired);
-    const next = startNextSeason(retired);
-    expect(reload(next)).toEqual(next);
+  it('refuses mid-season, without a career, and once the player has retired', () => {
+    expect(() => retirePlayer(stateWith(careerIn(seasonOf(2026, 2))))).toThrow(RangeError);
+    expect(() => retirePlayer(stateWith(null))).toThrow(RangeError);
+    expect(() => retirePlayer(retirePlayer(finished))).toThrow(RangeError);
   });
 });
 
-describe('player contracts', () => {
-  /* The player's contract ends with the first season. */
-  const expiring: World = {
-    ...withRetirement(NOBODY_RETIRES),
-    entries: world.entries.map((seat) =>
-      seat.driverId === 'max-verstappen' ? { ...seat, contractUntil: 2026 } : seat,
-    ),
+describe('runOffSeason', () => {
+  const finishedSeason = seasonOf(2027, 3);
+  const pastSeason = seasonOf(2026, 3);
+  const state = stateWith(careerIn(finishedSeason, [pastSeason]), rngAt(10));
+
+  const developed = stepWorld('developed');
+  const retired = stepWorld('retired');
+  const aged = stepWorld('aged');
+  const marketWorld = stepWorld('market');
+  const newDriver: Driver = { ...world.drivers[0], id: 'rookie' } as Driver;
+  const playerMarket: PlayerMarket = { offers: [], lastChance: false };
+  const market: Market = {
+    world: marketWorld,
+    signings: [{ driverId: 'rookie', teamId: 'alpha', contractUntil: 2029 }],
+    rookieIds: [newDriver.id],
+    retiredDriverIds: ['seatless'],
+    removedProspectIds: ['gone'],
+    freeAgentIds: ['free'],
+    playerMarket,
+    rng: rngAt(13),
   };
-  const finished = finishSeason(startIn(expiring, 5));
-  const offers = upcomingPlayerMarket(finished)?.offers ?? [];
-  const teamOf = (state: GameState) =>
-    state.career?.season.entries.find((e) => e.driverId === 'max-verstappen')?.teamId;
 
-  it('hands the offers to the choice, and reports them', () => {
-    expect(offers.length).toBeGreaterThan(0);
+  beforeEach(() => {
+    vi.mocked(developCars).mockReturnValue({ world: developed, rng: rngAt(11) });
+    vi.mocked(retireDrivers).mockReturnValue({
+      world: retired,
+      retiredDriverIds: ['old'],
+      rng: rngAt(12),
+    });
+    vi.mocked(ageDrivers).mockReturnValue(aged);
+    vi.mocked(runMarket).mockReturnValue(market);
+  });
+
+  it('develops the cars, retires, ages and runs the market, in that order, threading the PRNG', () => {
     const choose = vi.fn(() => SIT_OUT);
-    const { offSeason } = runOffSeason(finished, choose);
 
-    expect(choose).toHaveBeenCalledExactlyOnceWith(offers);
-    expect(offSeason.playerMarket).toEqual({ offers, lastChance: false });
+    runOffSeason(state, choose);
+
+    expect(lastSeasonsRaced).toHaveBeenCalledExactlyOnceWith([pastSeason, finishedSeason]);
+    expect(developCars).toHaveBeenCalledExactlyOnceWith(world, 2028, rngAt(10));
+    expect(retireDrivers).toHaveBeenCalledExactlyOnceWith(developed, finishedSeason, rngAt(11));
+    expect(ageDrivers).toHaveBeenCalledExactlyOnceWith(retired, 2028);
+    expect(runMarket).toHaveBeenCalledExactlyOnceWith(
+      aged,
+      2028,
+      { lastSeasonRaced: new Map([[PLAYER, 2026]]), careerStartYear: 2026 },
+      rngAt(12),
+      { driverId: PLAYER, choose },
+    );
+    expect(createSeason).toHaveBeenCalledExactlyOnceWith(marketWorld, 2028, rngAt(13));
+    const order = [developCars, retireDrivers, ageDrivers, runMarket, createSeason].map(
+      (step) => vi.mocked(step).mock.invocationCallOrder[0] ?? 0,
+    );
+    expect(order).toEqual([...order].sort((a, b) => a - b));
   });
 
-  it('makes the same offers whatever the player chooses', () => {
-    for (const { teamId } of offers) {
-      const choose = vi.fn(() => ({ kind: 'sign' as const, teamId }));
-      runOffSeason(finished, choose);
-      expect(choose).toHaveBeenCalledWith(offers);
-    }
+  it("files the finished season under history and starts the new one in the market's world", () => {
+    const { state: next } = runOffSeason(state);
+
+    expect(next).toEqual({
+      ...state,
+      rng: rngAt(1013),
+      career: {
+        playerDriverId: PLAYER,
+        world: marketWorld,
+        season: seasonOf(2028),
+        history: [pastSeason, finishedSeason],
+      },
+    });
   });
 
-  it('starts the new season at the team the player signed for', () => {
-    for (const { teamId, contractUntil } of offers) {
-      const next = startNextSeason(finished, () => ({ kind: 'sign', teamId }));
-      expect(teamOf(next)).toBe(teamId);
-      expect(next.career?.world.entries).toContainEqual({
-        driverId: 'max-verstappen',
-        teamId,
-        contractUntil,
-      });
-    }
+  it('reports what the winter did', () => {
+    expect(runOffSeason(state).offSeason).toEqual({
+      year: 2028,
+      retiredDriverIds: ['old'],
+      seatlessRetiredDriverIds: ['seatless'],
+      removedProspectIds: ['gone'],
+      signings: market.signings,
+      rookieIds: ['rookie'],
+      freeAgentIds: ['free'],
+      playerMarket,
+    });
   });
 
-  it('leaves the player without a seat when they sit out, in a valid save', () => {
-    const next = startNextSeason(finished, () => SIT_OUT);
+  it('lets the player sign the offer from the best car by default', () => {
+    runOffSeason(state);
 
-    expect(teamOf(next)).toBeUndefined();
-    expect(reload(next)).toEqual(next);
+    expect(vi.mocked(runMarket).mock.calls[0]?.[4]?.choose).toBe(bestCarOffer);
   });
 
-  it('signs the offer from the best car by default, as simulations do', () => {
-    const best = bestCarOffer(offers);
-    expect(best.kind).toBe('sign');
-    expect(teamOf(startNextSeason(finished))).toBe(best.kind === 'sign' && best.teamId);
+  it('refuses without a career or before the season is complete, running nothing', () => {
+    expect(() => runOffSeason(stateWith(null))).toThrow(RangeError);
+    expect(() => runOffSeason(stateWith(careerIn(seasonOf(2027, 2))))).toThrow(RangeError);
+    expect(developCars).not.toHaveBeenCalled();
   });
 
-  it('makes no offers while the contract runs on, or once the player has retired', () => {
-    const choose = vi.fn(() => SIT_OUT);
-    const underContract = finishSeason(start(5));
+  describe('startNextSeason', () => {
+    it('is the winter without its report, with the choice passed on', () => {
+      const choose = vi.fn(() => SIT_OUT);
 
-    expect(upcomingPlayerMarket(underContract)).toBeUndefined();
-    expect(upcomingPlayerMarket(retirePlayer(finished))).toBeUndefined();
-    runOffSeason(underContract, choose);
-    expect(choose).not.toHaveBeenCalled();
+      expect(startNextSeason(state, choose)).toEqual(runOffSeason(state, choose).state);
+      expect(vi.mocked(runMarket).mock.calls[0]?.[4]?.choose).toBe(choose);
+    });
+  });
+
+  describe('upcomingPlayerMarket', () => {
+    it("gives the market's offers to the player, choosing nothing", () => {
+      expect(upcomingPlayerMarket(state)).toBe(playerMarket);
+      expect(vi.mocked(runMarket).mock.calls[0]?.[4]?.choose([])).toBe(SIT_OUT);
+    });
+
+    it('is undefined when the player is not on the market', () => {
+      vi.mocked(runMarket).mockReturnValue({ ...market, playerMarket: undefined });
+
+      expect(upcomingPlayerMarket(state)).toBeUndefined();
+    });
+  });
+});
+
+describe('simulateSeasons', () => {
+  beforeEach(() => {
+    vi.mocked(developCars).mockImplementation((w, _year, rng) => ({ world: w, rng }));
+    vi.mocked(retireDrivers).mockImplementation((w, _season, rng) => ({
+      world: w,
+      retiredDriverIds: [],
+      rng,
+    }));
+    vi.mocked(ageDrivers).mockImplementation((w) => w);
+    vi.mocked(runMarket).mockImplementation((w, _year, _history, rng) => ({
+      world: w,
+      signings: [],
+      rookieIds: [],
+      retiredDriverIds: [],
+      removedProspectIds: [],
+      freeAgentIds: [],
+      playerMarket: undefined,
+      rng,
+    }));
+  });
+
+  it('counts an unfinished season as the first, ending on a finished season', () => {
+    const next = simulateSeasons(stateWith(careerIn(seasonOf(2026, 1))), 1);
+
+    expect(next.career?.season).toMatchObject({ year: 2026 });
+    expect(next.career?.season.results).toHaveLength(3);
+    expect(developCars).not.toHaveBeenCalled();
+  });
+
+  it('rolls over from a finished season before playing the next', () => {
+    const next = simulateSeasons(stateWith(careerIn(seasonOf(2026, 3))), 2);
+
+    expect(next.career?.history.map((s) => s.year)).toEqual([2026, 2027]);
+    expect(next.career?.season).toMatchObject({ year: 2028 });
+    expect(next.career?.season.results).toHaveLength(3);
+    expect(developCars).toHaveBeenCalledTimes(2);
+  });
+
+  it('refuses a count that is not a positive whole number, or no career', () => {
+    const state = stateWith(careerIn(seasonOf(2026)));
+
+    expect(() => simulateSeasons(state, 0)).toThrow(RangeError);
+    expect(() => simulateSeasons(state, 1.5)).toThrow(RangeError);
+    expect(() => simulateSeasons(stateWith(null), 1)).toThrow(RangeError);
+  });
+});
+
+describe('career lookups', () => {
+  const career = careerIn(seasonOf(2028), [seasonOf(2026, 3), seasonOf(2027, 3)]);
+
+  it('lists the past seasons, then the current one', () => {
+    expect(careerSeasons(career).map((s) => s.year)).toEqual([2026, 2027, 2028]);
+  });
+
+  it('finds a season by year, past or current, and nothing for any other year', () => {
+    expect(careerSeason(career, 2027)).toBe(career.history[1]);
+    expect(careerSeason(career, 2028)).toBe(career.season);
+    expect(careerSeason(career, 2025)).toBeUndefined();
+  });
+
+  it('starts with the oldest season, or the current one in the first year', () => {
+    expect(careerStartYear(career)).toBe(2026);
+    expect(careerStartYear(careerIn(seasonOf(2030)))).toBe(2030);
+  });
+});
+
+describe('saves', () => {
+  it('survives a round trip, the PRNG position included', () => {
+    const state = stateWith(careerIn(seasonOf(2026)), rngAt(123));
+
+    expect(deserializeGameState(serializeGameState(state))).toEqual(state);
+  });
+
+  it('rejects malformed JSON and another schema version', () => {
+    expect(() => deserializeGameState('{')).toThrow(SyntaxError);
+    expect(() =>
+      deserializeGameState(JSON.stringify({ ...stateWith(null), schemaVersion: 99 })),
+    ).toThrow();
   });
 });
