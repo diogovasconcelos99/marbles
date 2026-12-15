@@ -3,11 +3,11 @@ import type { Driver } from './domain';
 import { retireDrivers, retirementChance } from './retirement';
 import { createRng, nextFloat, type Rng } from './rng';
 import { createSeason } from './season';
-import { loadSeedWorld } from './seed';
+import { fakeWorld } from './testing/fakeWorld';
 import type { Balance, World } from './world';
 
-const seedWorld = loadSeedWorld();
-const { retirement } = seedWorld.balance;
+const baseWorld = fakeWorld;
+const { retirement } = baseWorld.balance;
 const YEAR = 2030;
 
 describe('retirementChance', () => {
@@ -59,16 +59,16 @@ describe('retireDrivers', () => {
     racePace,
     qualifyingPace: racePace,
   });
-  /** A seed-world grid of these drivers, two per team, with these retirement rules. */
+  /** A fake-world grid of these drivers, two per team, with these retirement rules. */
   const worldOf = (
     drivers: readonly Driver[],
     rules: Balance['retirement'] = retirement,
     freeAgents: readonly Driver[] = [],
   ): World => {
-    const teamIds = seedWorld.teams.map((t) => t.id);
+    const teamIds = baseWorld.teams.map((t) => t.id);
     return {
-      ...seedWorld,
-      balance: { ...seedWorld.balance, retirement: rules },
+      ...baseWorld,
+      balance: { ...baseWorld.balance, retirement: rules },
       drivers: [...drivers, ...freeAgents],
       entries: drivers.map((d, i) => ({
         driverId: d.id,

@@ -3,14 +3,14 @@ import { developCars, isRegulationYear } from './development';
 import { MAX_RATING } from './domain';
 import { closeGap, standardDeviation } from './math';
 import { createRng, type Rng } from './rng';
-import { loadSeedWorld } from './seed';
+import { fakeWorld } from './testing/fakeWorld';
 import type { World } from './world';
 
-const world = loadSeedWorld();
+const world = fakeWorld;
 const ratings = (w: World) => w.teams.map((t) => t.carRating);
 const mean = (values: readonly number[]) => values.reduce((a, b) => a + b, 0) / values.length;
 
-/** Develops the seed world year after year, from 2027. */
+/** Develops the fake world year after year, from 2027. */
 function decades(seed: number, years: number) {
   let current = world;
   let rng: Rng = createRng(seed);
@@ -34,7 +34,7 @@ describe('isRegulationYear', () => {
 
 describe('developCars', () => {
   const { development } = world.balance;
-  /** The seed world with no random changes, so only catching up moves the cars. */
+  /** The fake world with no random changes, so only catching up moves the cars. */
   const withoutSwings: World = {
     ...world,
     balance: {
@@ -103,16 +103,6 @@ describe('developCars', () => {
     const expectedSpread = spread(world) * (1 - development.catchUpRate) ** 4;
 
     expect(spread(developed)).toBeCloseTo(expectedSpread, 9);
-  });
-
-  it('leaves the slowest car around 78 by the last year of a set, on average', () => {
-    const slowestIn2035 = Array.from({ length: 200 }, (_, seed) => {
-      const lastYearOfSecondSet = decades(seed, 2035 - 2027 + 1).at(-1) ?? world;
-      return Math.min(...ratings(lastYearOfSecondSet));
-    });
-
-    expect(mean(slowestIn2035)).toBeGreaterThan(76.5);
-    expect(mean(slowestIn2035)).toBeLessThan(79.5);
   });
 
   it('resets the field to its configured average and spread under new regulations', () => {

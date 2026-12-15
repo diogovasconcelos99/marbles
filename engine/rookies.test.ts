@@ -1,19 +1,19 @@
 import { describe, expect, it } from 'vitest';
 import { arrivalAgeOdds, createProspect, driverIdFor } from './rookies';
 import { createRng } from './rng';
-import { loadSeedWorld } from './seed';
+import { fakeWorld } from './testing/fakeWorld';
 import type { Balance, Nationality, World } from './world';
 
-const seedWorld = loadSeedWorld();
+const baseWorld = fakeWorld;
 const YEAR = 2030;
 
-/** The seed world with these rookie rules and names. */
+/** The fake world with these rookie rules and names. */
 const worldWith = (
   rookies: Partial<Balance['rookies']>,
-  nationalities: readonly Nationality[] = seedWorld.nationalities,
+  nationalities: readonly Nationality[] = baseWorld.nationalities,
 ): World => ({
-  ...seedWorld,
-  balance: { ...seedWorld.balance, rookies: { ...seedWorld.balance.rookies, ...rookies } },
+  ...baseWorld,
+  balance: { ...baseWorld.balance, rookies: { ...baseWorld.balance.rookies, ...rookies } },
   nationalities,
 });
 const ONE_NAME: Nationality = {
@@ -43,7 +43,7 @@ describe('driverIdFor', () => {
 
 describe('arrivalAgeOdds', () => {
   const rookies = {
-    ...seedWorld.balance.rookies,
+    ...baseWorld.balance.rookies,
     youngestAge: 18,
     oldestAge: 21,
     oldestAgeOdds: 2.5,
@@ -119,8 +119,8 @@ describe('createProspect', () => {
 
   it('takes names only from the nationality it picked', () => {
     for (let seed = 0; seed < 50; seed++) {
-      const { driver } = createProspect(seedWorld, YEAR, new Set(), createRng(seed));
-      const nationality = seedWorld.nationalities.find((n) => n.nationality === driver.nationality);
+      const { driver } = createProspect(baseWorld, YEAR, new Set(), createRng(seed));
+      const nationality = baseWorld.nationalities.find((n) => n.nationality === driver.nationality);
       const [firstName = '', ...rest] = driver.name.split(' ');
       expect(nationality?.firstNames).toContain(firstName);
       expect(nationality?.surnames).toContain(rest.join(' '));
@@ -128,8 +128,8 @@ describe('createProspect', () => {
   });
 
   it('is reproducible from the same PRNG state', () => {
-    expect(createProspect(seedWorld, YEAR, new Set(), createRng(7))).toEqual(
-      createProspect(seedWorld, YEAR, new Set(), createRng(7)),
+    expect(createProspect(baseWorld, YEAR, new Set(), createRng(7))).toEqual(
+      createProspect(baseWorld, YEAR, new Set(), createRng(7)),
     );
   });
 });
