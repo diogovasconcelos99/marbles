@@ -26,7 +26,7 @@ import { MainMenu } from './screens/MainMenu';
 import { Offers } from './screens/Offers';
 import { offersView } from './offersView';
 import { RaceResult } from './screens/RaceResult';
-import { openProfile, type Profile } from './profileStack';
+import { openProfile, profileKey, type Profile } from './profileStack';
 import { DriverProfile } from './screens/DriverProfile';
 import { TeamProfile } from './screens/TeamProfile';
 import { History } from './screens/History';
@@ -132,6 +132,7 @@ export function App({ store }: AppProps) {
       if (profile)
         return (
           <DriverProfile
+            key={profileKey(top)}
             profile={profile}
             onTeam={openTeam}
             onDriver={openDriver}
@@ -145,7 +146,13 @@ export function App({ store }: AppProps) {
       const profile = teamProfileView(career, top.id);
       if (profile)
         return (
-          <TeamProfile profile={profile} onDriver={openDriver} onBack={back} onClose={close} />
+          <TeamProfile
+            key={profileKey(top)}
+            profile={profile}
+            onDriver={openDriver}
+            onBack={back}
+            onClose={close}
+          />
         );
     }
 
