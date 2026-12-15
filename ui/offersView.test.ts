@@ -14,6 +14,7 @@ const offer = (overrides: Partial<ContractOffer>): ContractOffer => ({
   contractUntil: 2028,
   carRating: 91.4,
   carRank: 1,
+  reliability: 0.93,
   teammateIds: [],
   ...overrides,
 });
@@ -41,7 +42,7 @@ describe('offersView', () => {
     expect(teamOfDriver).toHaveBeenCalledWith(career.season, 'bea');
   });
 
-  it("shows each offer with the team's new car, reliability and last season", () => {
+  it("shows each offer with the team's new car and reliability, and its last season", () => {
     const year = career.season.year + 1;
     const [row] = offersView(career, market([offer({ contractUntil: year + 1 })])).rows;
 
@@ -51,7 +52,7 @@ describe('offersView', () => {
       isCurrentTeam: false,
       carRating: 91.4,
       carRank: 1,
-      reliability: 0.9,
+      reliability: 0.93,
       lastPosition: 1,
       teammates: [],
       seasons: 2,
@@ -63,7 +64,19 @@ describe('offersView', () => {
   it("marks the player's current team", () => {
     const [row] = offersView(career, market([offer({ teamId: 'beta', carRank: 2 })])).rows;
 
-    expect(row).toMatchObject({ isCurrentTeam: true, lastPosition: 2, reliability: 0.85 });
+    expect(row).toMatchObject({ isCurrentTeam: true, lastPosition: 2 });
+  });
+
+  it("takes the reliability from the offer, not the finished season's world", () => {
+    const [row] = offersView(career, market([offer({ teamId: 'beta', reliability: 0.7 })])).rows;
+
+    expect(row?.reliability).toBe(0.7);
+  });
+
+  it('has no last position for a team that did not race the finished season', () => {
+    const [row] = offersView(career, market([offer({ teamId: 'newcomer' })])).rows;
+
+    expect(row?.lastPosition).toBeNull();
   });
 
   it('names the teammates who stay, with their overall pace', () => {

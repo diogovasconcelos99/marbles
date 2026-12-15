@@ -177,7 +177,7 @@ describe('runMarket', () => {
     ...seedWorld,
     teams: [
       { id: 'slow', name: 'Slow', carRating: 80, reliability: 0.9 },
-      { id: 'fast', name: 'Fast', carRating: 90, reliability: 0.9 },
+      { id: 'fast', name: 'Fast', carRating: 90, reliability: 0.95 },
     ],
     drivers,
     entries,
@@ -591,8 +591,22 @@ describe('runMarket', () => {
 
       /* Ten points below the best driver: the shortest contract, 1 season. */
       const offers: ContractOffer[] = [
-        { teamId: 'fast', contractUntil: YEAR, carRating: 90, carRank: 1, teammateIds: ['ace'] },
-        { teamId: 'slow', contractUntil: YEAR, carRating: 80, carRank: 2, teammateIds: ['mate'] },
+        {
+          teamId: 'fast',
+          contractUntil: YEAR,
+          carRating: 90,
+          carRank: 1,
+          reliability: 0.95,
+          teammateIds: ['ace'],
+        },
+        {
+          teamId: 'slow',
+          contractUntil: YEAR,
+          carRating: 80,
+          carRank: 2,
+          reliability: 0.9,
+          teammateIds: ['mate'],
+        },
       ];
       expect(choose).toHaveBeenCalledOnce();
       expect(choose).toHaveBeenCalledWith(offers);
@@ -727,6 +741,7 @@ describe('bestCarOffer', () => {
     contractUntil: YEAR,
     carRating,
     carRank: 1,
+    reliability: 0.9,
     teammateIds: [],
   });
 
