@@ -1,7 +1,18 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { Entry, RaceResult, Season } from './domain';
+import { carAndDriverPace } from './race';
 import { careerStats, expectedPositions, noDriverStats } from './stats';
+import { constructorStandings, driverStandings, type Standing } from './standings';
 import type { PointsSystem, World } from './world';
+
+/*
+ * The standings and the race model are mocked: these tests cover what the stats count from the
+ * results and how they total them, not how points, countback or pace are worked out
+ * (standings.test.ts and race.test.ts do that). The season lookups stay real, as they only read
+ * the entries.
+ */
+vi.mock('./standings');
+vi.mock('./race');
 
 const points: PointsSystem = { race: [10, 6, 4, 3] };
 
@@ -43,14 +54,47 @@ const seasons = [
   season(2027, [race(['carl', 'ana', 'bea', 'dan']), race(['carl', 'bea', 'ana'], ['dan'])]),
   season(2028, [race(['carl', 'dan'], ['ana', 'bea'])], 3),
 ];
+
+const row = (id: string, position: number, points: number): Standing => ({
+  id,
+  position,
+  points,
+  finishes: [],
+});
+/* The tables the standings give for each season of these tests, as the points table would. */
+const driverTables: Record<number, Standing[]> = {
+  2026: [row('ana', 1, 20), row('bea', 2, 10), row('carl', 3, 10), row('dan', 4, 3)],
+  /* A points tie between Ana and Bea, which the standings settle in Ana's favour. */
+  2027: [row('carl', 1, 20), row('ana', 2, 10), row('bea', 3, 10), row('dan', 4, 3)],
+  2028: [row('carl', 1, 10), row('dan', 2, 6), row('ana', 3, 0), row('bea', 4, 0)],
+};
+const teamTables: Record<number, Standing[]> = {
+  2026: [row('alpha', 1, 30), row('beta', 2, 13)],
+  2027: [row('beta', 1, 23), row('alpha', 2, 20)],
+  2028: [row('beta', 1, 16), row('alpha', 2, 0)],
+};
+/* The standings see only a season's entries and results, so the tables are found by results. */
+const yearOf = new Map(seasons.map((s) => [s.results, s.year]));
+const tables = (byYear: Record<number, Standing[]>) => (s: Pick<Season, 'results'>) =>
+  byYear[yearOf.get(s.results) ?? 0] ?? [];
+const useSeasonTables = () => {
+  vi.mocked(driverStandings).mockImplementation(tables(driverTables));
+  vi.mocked(constructorStandings).mockImplementation(tables(teamTables));
+};
+/* Set once, not per test: the shared stats below are worked out when the file loads. */
+useSeasonTables();
+
 const stats = careerStats(seasons, points);
 
 describe('careerStats on an inconsistent season', () => {
   it('refuses a champion who is not entered, instead of crediting no team', () => {
     /* Results that name a driver missing from the entries, which a valid season never does. */
     const broken = { ...season(2026, [race(['ana'])], 1), entries: entries.slice(1) };
+    vi.mocked(driverStandings).mockReturnValue([row('ana', 1, 10)]);
+    vi.mocked(constructorStandings).mockReturnValue([row('alpha', 1, 10)]);
 
     expect(() => careerStats([broken], points)).toThrow(RangeError);
+    useSeasonTables();
   });
 });
 
@@ -163,7 +207,7 @@ describe('careerStats', () => {
       // Every race counts in qualifying, retirements included: behind Bea only in 2027's second.
       qualifyingAhead: 4,
       qualifyingBehind: 1,
-      // 2027 is a points tie that Ana wins on countback (two seconds against one).
+      // 2027 is a points tie that the standings settle in Ana's favour.
       seasonsAhead: 2,
       seasonsBehind: 0,
     });
@@ -203,10 +247,23 @@ describe('careerStats', () => {
 
   it('counts back-to-back titles', () => {
     const first = seasons[0] as Season;
+    /* The same season twice, so the same champions twice. */
+    vi.mocked(driverStandings).mockReturnValue(driverTables[2026] ?? []);
+    vi.mocked(constructorStandings).mockReturnValue(teamTables[2026] ?? []);
     const repeat = careerStats([first, { ...first, year: 2027 }], points);
+    useSeasonTables();
 
     expect(repeat.drivers.get('ana')?.mostConsecutiveTitles).toBe(2);
     expect(repeat.teams.get('alpha')?.mostConsecutiveTitles).toBe(2);
+  });
+
+  it('asks the standings for every season, with the points table', () => {
+    careerStats(seasons, points);
+
+    for (const season of seasons) {
+      expect(driverStandings).toHaveBeenCalledWith(season, points);
+      expect(constructorStandings).toHaveBeenCalledWith(season, points);
+    }
   });
 
   it('is empty without seasons', () => {
@@ -222,23 +279,42 @@ describe('expectedPositions', () => {
   const world = {
     balance: { weights: { car: 0.7, driver: 0.3 } },
   } as unknown as World;
+  /* Paces the race model gives each car: Ana 87.6, Bea 87, Carl 85.7, Dan 74. */
+  const paces: Record<string, number> = { ana: 87.6, bea: 87, carl: 85.7, dan: 74 };
 
-  it("ranks by the season's own car and driver ratings, including season form", () => {
-    const formed: Season = {
-      ...season(2026, []),
-      form: { drivers: { ana: 12 }, teams: { beta: 0 } },
-    };
+  it('ranks drivers by the race pace the race model gives their car, fastest first', () => {
+    vi.mocked(carAndDriverPace).mockImplementation((_w, _s, entry) => paces[entry.driverId] ?? 0);
+    const raced = season(2026, []);
 
-    const { drivers, teams } = expectedPositions(world, formed);
+    const { drivers } = expectedPositions(world, raced);
 
-    // Ana 90*.7+82*.3 = 87.6, Bea 87, Carl 85.7, Dan 74.
     expect([...drivers]).toEqual([
       ['ana', 1],
       ['bea', 2],
       ['carl', 3],
       ['dan', 4],
     ]);
-    expect(teams.get('alpha')).toBe(1);
+    for (const entry of raced.entries) {
+      expect(carAndDriverPace).toHaveBeenCalledWith(world.balance.weights, raced, entry, 'race');
+    }
+  });
+
+  it("ranks teams by their drivers' paces added up, ties going to the lower id", () => {
+    vi.mocked(carAndDriverPace).mockImplementation((_w, _s, entry) => paces[entry.driverId] ?? 0);
+
+    const { teams } = expectedPositions(world, season(2026, []));
+
+    /* Alpha 174.6 against Beta 159.7. */
+    expect([...teams]).toEqual([
+      ['alpha', 1],
+      ['beta', 2],
+    ]);
+
+    vi.mocked(carAndDriverPace).mockReturnValue(80);
+    expect([...expectedPositions(world, season(2026, [])).teams]).toEqual([
+      ['alpha', 1],
+      ['beta', 2],
+    ]);
   });
 });
 
