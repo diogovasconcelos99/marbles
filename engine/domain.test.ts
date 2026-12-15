@@ -5,6 +5,7 @@ import {
   isActive,
   isProspect,
   isRookieIn,
+  MAX_NAME_LENGTH,
   MAX_RATING,
   MIN_RATING,
   overallPace,
@@ -159,6 +160,17 @@ describe('domain schemas', () => {
   it('needs a nationality', () => {
     const driver = { ...ALICE, racePace: 80, qualifyingPace: 80 };
     expect(driverSchema.safeParse(without(driver, 'nationality')).success).toBe(false);
+  });
+
+  it('accepts a name up to the longest allowed and rejects a longer one', () => {
+    const driver = { ...ALICE, racePace: 80, qualifyingPace: 80 };
+    const longestName = 'A'.repeat(MAX_NAME_LENGTH);
+
+    expect(driverSchema.safeParse({ ...driver, name: longestName }).success).toBe(true);
+    expect(driverSchema.safeParse({ ...driver, name: `${longestName}A` }).success).toBe(false);
+    expect(driverSchema.safeParse({ ...driver, nationality: `${longestName}A` }).success).toBe(
+      false,
+    );
   });
 
   it('has a debut year, a prospect year or both, never neither', () => {

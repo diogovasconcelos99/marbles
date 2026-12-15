@@ -264,7 +264,17 @@ export function serializeGameState(state: GameState): string {
   return JSON.stringify(state);
 }
 
-/** Throws on malformed JSON, another schema version or an invalid shape. */
+/**
+ * Longest save text that is read, in characters. A season adds about 55,000, so this allows careers
+ * of roughly 900 seasons. Anything longer is refused before parsing, so a huge save fails at once
+ * instead of freezing the page while it parses.
+ */
+export const MAX_SAVE_LENGTH = 50_000_000;
+
+/** Throws on a save that is too long, malformed JSON, another schema version or an invalid shape. */
 export function deserializeGameState(json: string): GameState {
+  if (json.length > MAX_SAVE_LENGTH) {
+    throw new RangeError(`The save is longer than ${MAX_SAVE_LENGTH} characters`);
+  }
   return gameStateSchema.parse(JSON.parse(json));
 }

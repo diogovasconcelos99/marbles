@@ -6,6 +6,7 @@ import {
   careerSeasons,
   createGameState,
   deserializeGameState,
+  MAX_SAVE_LENGTH,
   serializeGameState,
   SCHEMA_VERSION,
   startCareer,
@@ -100,6 +101,22 @@ describe('GameState', () => {
     delete tampered.career.season.ratings.cars.constructor;
 
     expect(() => reload(tampered)).toThrow();
+  });
+
+  it('refuses a save longer than the limit before parsing it', () => {
+    const parseSpy = vi.spyOn(JSON, 'parse');
+    const tooLongSave = ' '.repeat(MAX_SAVE_LENGTH + 1);
+
+    expect(() => deserializeGameState(tooLongSave)).toThrow(RangeError);
+    expect(parseSpy).not.toHaveBeenCalled();
+    parseSpy.mockRestore();
+  });
+
+  it('still reads a save of exactly the limit, padded with whitespace', () => {
+    const json = serializeGameState(createGameState(1));
+    const saveAtTheLimit = json.padEnd(MAX_SAVE_LENGTH, ' ');
+
+    expect(deserializeGameState(saveAtTheLimit)).toEqual(createGameState(1));
   });
 
   it('rejects malformed JSON', () => {
