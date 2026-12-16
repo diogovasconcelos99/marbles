@@ -82,8 +82,8 @@ describe('format', () => {
   });
 
   it('says when a driver was generated and debuted', () => {
-    expect(debutLine(2027, 2028)).toBe('Generated in 2027, debut in 2028.');
-    expect(debutLine(2027, null)).toBe('Generated in 2027.');
+    expect(debutLine(2027, 2028)).toBe('Prospect since 2027, debut in 2028.');
+    expect(debutLine(2027, null)).toBe('Prospect since 2027.');
     expect(debutLine(null, 2019)).toBe('Debut in 2019.');
     expect(debutLine(null, null)).toBe('');
   });

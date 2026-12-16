@@ -68,14 +68,15 @@ export const RETIREMENT_DETAILS: Readonly<Record<RetirementReason, string>> = {
 };
 
 /**
- * When a driver entered the game and first raced: "Generated in 2027, debut in 2028." for a
- * generated driver, "Generated in 2027." while they still wait, "Debut in 2019." for a seed driver.
+ * When a driver entered the game and first raced: "Prospect since 2027, debut in 2028." for a
+ * driver who joined as a prospect, "Prospect since 2027." while they still wait, "Debut in 2019."
+ * for a seed driver who had already raced.
  */
 export function debutLine(prospectSince: number | null, debutYear: number | null): string {
   if (prospectSince !== null) {
     return debutYear === null
-      ? `Generated in ${prospectSince}.`
-      : `Generated in ${prospectSince}, debut in ${debutYear}.`;
+      ? `Prospect since ${prospectSince}.`
+      : `Prospect since ${prospectSince}, debut in ${debutYear}.`;
   }
   return debutYear === null ? '' : `Debut in ${debutYear}.`;
 }

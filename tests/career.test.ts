@@ -22,7 +22,7 @@ import {
   upcomingPlayerMarket,
   type GameState,
 } from '../engine/career';
-import { isActive, type Driver } from '../engine/driver';
+import { isActive, isProspect, type Driver } from '../engine/driver';
 import { bestCarOffer, SIT_OUT, type Seat } from '../engine/market';
 import { isSeasonComplete } from '../engine/season';
 import { nextFloat } from '../engine/shared';
@@ -289,7 +289,8 @@ describe('season rollover', () => {
     const before = finishSeason(startIn(withRetirement(EVERYONE_RETIRES), 5));
     const after = startNextSeason(before).career;
     if (!after) throw new Error('Expected a career');
-    const retirees = world.drivers;
+    /* A prospect never retires before their debut, so only the drivers who have raced retire. */
+    const retirees = world.drivers.filter((driver) => !isProspect(driver));
 
     it('marks everyone retired after the season, unaged, the player included', () => {
       expect(after.playerDriverId).toBe('max-verstappen');
@@ -306,7 +307,7 @@ describe('season rollover', () => {
     it('gives each seat to a rookie debuting at the same team', () => {
       expect(after.season.entries.map((e) => e.teamId)).toEqual(world.entries.map((e) => e.teamId));
       const rookieIds = after.season.entries.map((e) => e.driverId);
-      expect(rookieIds).toHaveLength(retirees.length);
+      expect(rookieIds).toHaveLength(world.entries.length);
       for (const id of rookieIds) {
         expect(after.world.drivers.find((d) => d.id === id)?.debutYear).toBe(2027);
       }
