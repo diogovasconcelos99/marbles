@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { driverIdFor } from '../driver';
+import { driverIdFor, isProspect } from '../driver';
 import { standardDeviation } from '../shared';
 import { loadSeedWorld } from './seed';
 import { worldSchema, type World } from './world';
@@ -7,19 +7,30 @@ import { worldSchema, type World } from './world';
 const world = loadSeedWorld();
 
 describe('seed world', () => {
-  it('has 11 teams, 22 drivers and 23 circuits', () => {
+  it('has 11 teams, 23 drivers and 23 circuits', () => {
     expect(world.teams).toHaveLength(11);
-    expect(world.drivers).toHaveLength(22);
+    expect(world.drivers).toHaveLength(23);
     expect(world.circuits).toHaveLength(23);
   });
 
-  it('puts every driver on the grid, two per team', () => {
+  it('puts every driver but the prospects on the grid, two per team', () => {
     expect(world.entries.map((e) => e.driverId).sort()).toEqual(
-      world.drivers.map((d) => d.id).sort(),
+      world.drivers
+        .filter((d) => !isProspect(d))
+        .map((d) => d.id)
+        .sort(),
     );
     for (const team of world.teams) {
       expect(world.entries.filter((e) => e.teamId === team.id)).toHaveLength(2);
     }
+  });
+});
+
+describe('seed prospects', () => {
+  it('has Rafael Câmara waiting in the pool since 2026', () => {
+    const prospects = world.drivers.filter((d) => isProspect(d));
+    expect(prospects.map((d) => d.id)).toEqual(['rafael-camara']);
+    expect(prospects[0]?.prospectSince).toBe(2026);
   });
 });
 

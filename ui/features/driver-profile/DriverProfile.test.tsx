@@ -189,7 +189,7 @@ describe('DriverProfile', () => {
       />,
     );
 
-    expect(screen.queryByText(/Generated in 2027, debut in 2028\./)).not.toBeNull();
+    expect(screen.queryByText(/Prospect since 2027, debut in 2028\./)).not.toBeNull();
   });
 
   it('shows a season without a seat as "No team", with the debug paces when recorded', () => {

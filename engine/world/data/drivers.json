@@ -196,5 +196,14 @@
     "debutYear": 2013,
     "racePace": 75.4,
     "qualifyingPace": 78.7
+  },
+  {
+    "id": "rafael-camara",
+    "name": "Rafael Câmara",
+    "nationality": "Brazil",
+    "birthYear": 2005,
+    "prospectSince": 2026,
+    "racePace": 80.0,
+    "qualifyingPace": 81.1
   }
 ]

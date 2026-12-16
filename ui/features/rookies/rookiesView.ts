@@ -19,7 +19,7 @@ export interface RookieRow extends CareerTotals {
   readonly nationality: string;
   /** The first season raced. Null for a prospect still waiting for a seat. */
   readonly debutYear: number | null;
-  /** For a generated driver, the season they joined the pool for. Null for seed drivers. */
+  /** For a driver who joined as a prospect, the season they joined the pool for. Null otherwise. */
   readonly prospectSince: number | null;
   /** Age in the debut season, or in the current one while still waiting. */
   readonly age: number;
