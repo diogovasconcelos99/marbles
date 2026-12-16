@@ -80,7 +80,7 @@ export const fakeSeason = (
   year,
   calendar: ['north', 'south', 'east'],
   entries: [ana, bea, carl, dan],
-  form: { drivers: { ana: 1.5, bea: -0.5, carl: 0, dan: 2 }, teams: { alpha: 1, beta: -2 } },
+  form: { drivers: { ana: 1.5, bea: -0.5, carl: 0, dan: 2 } },
   ratings: {
     cars: {
       alpha: { carRating: 90, reliability: 0.9 },

@@ -79,9 +79,11 @@ function StandingsTable({
               Rel
             </th>
           )}
-          <th scope="col" className={table.debug} title="Debug: season form offset">
-            Form
-          </th>
+          {drivers && (
+            <th scope="col" className={table.debug} title="Debug: driver season form offset">
+              Form
+            </th>
+          )}
           <th scope="col" className={table.debug} title="Debug: position on pace alone">
             Exp
           </th>
@@ -116,7 +118,7 @@ function StandingsTable({
             {drivers && <td className={table.debug}>{rating(row.debug.qualifying ?? 0)}</td>}
             <td className={table.debug}>{rating(row.debug.race)}</td>
             {!drivers && <td className={table.debug}>{percent(row.debug.reliability ?? 0)}</td>}
-            <td className={table.debug}>{signed(row.debug.form)}</td>
+            {drivers && <td className={table.debug}>{signed(row.debug.form ?? 0)}</td>}
             <td className={table.debug}>{row.debug.expected}</td>
             <td>{row.points}</td>
           </tr>

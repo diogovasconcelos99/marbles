@@ -14,7 +14,7 @@ import {
 import { type Entry } from './schema';
 
 const world = fakeWorld;
-const noForm: Season['form'] = { drivers: {}, teams: {} };
+const noForm: Season['form'] = { drivers: {} };
 
 /** The entries and ratings a season of `from` would record. */
 const seasonOf = (from: World) => createSeason(from, 2026, createRng(1)).season;
@@ -110,12 +110,12 @@ describe('carAndDriverPace', () => {
     );
   });
 
-  it('adds season form to both car and driver', () => {
-    const form = { drivers: { average: 2 }, teams: { 'fast-car': 1 } };
+  it("adds the driver's season form to the driver's pace only", () => {
+    const form = { drivers: { average: 2 } };
     const { car, driver } = duel.balance.weights;
 
     expect(carAndDriverPace(duel.balance.weights, { form, ratings }, average, 'race')).toBeCloseTo(
-      car * 91 + driver * 62,
+      car * 90 + driver * 62,
     );
   });
 
@@ -262,9 +262,11 @@ describe('simulateRace', () => {
   });
 
   it('applies season form', () => {
-    const form = { drivers: {}, teams: { delta: 100 } };
+    const last = seasonEntries.at(-1);
+    if (last === undefined) throw new Error('The fake world has no entries');
+    const form = { drivers: { [last.driverId]: 1000 } };
     const { result } = simulateRace(race({ form }, certain()));
-    expect(result.classified[0]?.teamId).toBe('delta');
+    expect(result.classified[0]?.driverId).toBe(last.driverId);
   });
 
   it('retires cars according to reliability, without shifting the PRNG', () => {

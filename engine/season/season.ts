@@ -21,20 +21,19 @@ export function createSeason(world: World, year: number, rng: Rng): SeasonStep {
     );
 
   /*
-   * Only drivers on the grid get a form, in world order, so retired drivers draw nothing. Driver
-   * and team ids are kept apart, so a driver can never share an id with a team's car.
+   * Only drivers on the grid get a form, in world order, so retired drivers draw nothing. Cars
+   * have no form: a car's pace is its rating alone.
    */
   const enteredDrivers = new Set(world.entries.map((e) => e.driverId));
   const enteredTeams = new Set(world.entries.map((e) => e.teamId));
   const onGrid = world.drivers.filter((d) => enteredDrivers.has(d.id));
-  const teams = rollForm(world.teams);
   const drivers = rollForm(onGrid);
 
   const season: Season = {
     year,
     calendar: world.circuits.map((circuit) => circuit.id),
     entries: world.entries.map(({ driverId, teamId }) => ({ driverId, teamId })),
-    form: { drivers, teams },
+    form: { drivers },
     ratings: {
       cars: Object.fromEntries(
         world.teams

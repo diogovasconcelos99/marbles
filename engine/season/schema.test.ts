@@ -8,7 +8,7 @@ const season: Season = {
   year: 2026,
   calendar: ['north-ring', 'south-park'],
   entries: [alice, bruno],
-  form: { drivers: { alice: 1.5, bruno: -2 }, teams: { red: 0, blue: 3 } },
+  form: { drivers: { alice: 1.5, bruno: -2 } },
   ratings: {
     cars: { red: { carRating: 90, reliability: 0.9 }, blue: { carRating: 80, reliability: 0.95 } },
     race: { alice: 88, bruno: 84 },

@@ -39,13 +39,12 @@ beforeEach(() => {
 });
 
 describe('createSeason', () => {
-  it('starts with the whole calendar ahead and form for every team and driver on the grid', () => {
+  it('starts with the whole calendar ahead and form for every driver on the grid', () => {
     const { season } = createSeason(world, 2026, createRng(1));
 
     expect(season.year).toBe(2026);
     expect(season.calendar).toEqual(world.circuits.map((c) => c.id));
     expect(season.results).toEqual([]);
-    expect(Object.keys(season.form.teams)).toEqual(world.teams.map((t) => t.id));
     expect(Object.keys(season.form.drivers)).toEqual(world.entries.map((e) => e.driverId));
   });
 
@@ -130,7 +129,7 @@ describe('createSeason', () => {
     const flat = { ...world, balance: { ...world.balance, seasonForm: 0 } };
     const { season } = createSeason(flat, 2026, createRng(1));
 
-    const offsets = [...Object.values(season.form.teams), ...Object.values(season.form.drivers)];
+    const offsets = Object.values(season.form.drivers);
     expect(offsets.every((offset) => Math.abs(offset) === 0)).toBe(true);
   });
 });
