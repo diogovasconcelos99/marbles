@@ -3,6 +3,7 @@ import { constructorStandings, overallPace, teamOfDriver, type ContractOffer } f
 import { namesOf } from './names';
 import { offersView } from './offersView';
 import { fakeCareer, fakeNames } from './testing/fakeCareer';
+import { stubById } from './testing/engineStubs';
 
 vi.mock('../engine');
 vi.mock('./names');
@@ -20,6 +21,7 @@ const offer = (overrides: Partial<ContractOffer>): ContractOffer => ({
 });
 
 beforeEach(() => {
+  stubById();
   vi.mocked(namesOf).mockReturnValue(fakeNames);
   vi.mocked(teamOfDriver).mockReturnValue('beta');
   vi.mocked(overallPace).mockReturnValue(87.5);

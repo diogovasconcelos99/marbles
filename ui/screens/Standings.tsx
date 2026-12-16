@@ -1,6 +1,6 @@
 import { DriverLink } from '../components/DriverLink';
 import { DriverMarkers } from '../components/DriverMarkers';
-import { RetireButton } from '../components/RetireButton';
+import { SeasonEndActions } from '../components/SeasonEndActions';
 import { SeasonPicker } from '../components/SeasonPicker';
 import { Screen } from '../components/Screen';
 import { TeamLink } from '../components/TeamLink';
@@ -152,14 +152,13 @@ export function Standings({
             Calendar
           </button>
           {currentYear && complete && (
-            <>
-              {canRetire && (
-                <RetireButton driverName={driverName} onRetire={onRetire} busy={busy} />
-              )}
-              <button type="button" onClick={onNextSeason} disabled={busy}>
-                Next season
-              </button>
-            </>
+            <SeasonEndActions
+              driverName={driverName}
+              canRetire={canRetire}
+              onRetire={onRetire}
+              onNextSeason={onNextSeason}
+              busy={busy}
+            />
           )}
         </>
       }

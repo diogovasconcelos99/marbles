@@ -1,3 +1,8 @@
+import {
+  CAREER_TOTALS_COLUMNS,
+  CareerTotalsCells,
+  CareerTotalsHeaders,
+} from '../components/CareerTotalsColumns';
 import { DriverLink } from '../components/DriverLink';
 import { Screen } from '../components/Screen';
 import { TeamLink } from '../components/TeamLink';
@@ -57,28 +62,13 @@ export function Rookies({ rows, onDriver, onTeam, onBack }: RookiesProps) {
             >
               Quali
             </th>
-            <th scope="col" className={table.number}>
-              Seasons
-            </th>
-            <th scope="col" className={table.number}>
-              Starts
-            </th>
-            <th scope="col" className={table.number}>
-              Wins
-            </th>
-            <th scope="col" className={table.number}>
-              Pod
-            </th>
-            <th scope="col" className={table.number}>
-              Poles
-            </th>
-            <th scope="col">Titles</th>
+            <CareerTotalsHeaders />
           </tr>
         </thead>
         <tbody>
           {rows.length === 0 ? (
             <tr>
-              <td colSpan={12} className={table.empty}>
+              <td colSpan={6 + CAREER_TOTALS_COLUMNS} className={table.empty}>
                 No rookies yet
               </td>
             </tr>
@@ -101,12 +91,7 @@ export function Rookies({ rows, onDriver, onTeam, onBack }: RookiesProps) {
                 </td>
                 <td className={table.debug}>{rating(row.racePace)}</td>
                 <td className={table.debug}>{rating(row.qualifyingPace)}</td>
-                <td className={table.number}>{row.seasons}</td>
-                <td className={table.number}>{row.starts}</td>
-                <td className={table.number}>{row.wins}</td>
-                <td className={table.number}>{row.podiums}</td>
-                <td className={table.number}>{row.poles}</td>
-                <td>{row.titles}</td>
+                <CareerTotalsCells totals={row} />
               </tr>
             ))
           )}

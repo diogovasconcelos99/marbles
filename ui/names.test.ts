@@ -2,12 +2,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { teamOfDriver } from '../engine';
 import { namesOf } from './names';
 import { fakeCareer } from './testing/fakeCareer';
+import { stubById } from './testing/engineStubs';
 
 vi.mock('../engine');
 
 const career = fakeCareer();
 
 beforeEach(() => {
+  stubById();
   vi.mocked(teamOfDriver).mockImplementation((_season, driverId) =>
     driverId === 'bea' ? 'beta' : undefined,
   );

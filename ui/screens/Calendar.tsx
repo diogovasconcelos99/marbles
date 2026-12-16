@@ -1,7 +1,7 @@
 import type { CalendarRound } from '../calendarView';
 import { playerStatusLine } from '../format';
 import { DriverLink } from '../components/DriverLink';
-import { RetireButton } from '../components/RetireButton';
+import { SeasonEndActions } from '../components/SeasonEndActions';
 import { SeasonPicker } from '../components/SeasonPicker';
 import { Screen } from '../components/Screen';
 import { Table } from '../components/Table';
@@ -127,14 +127,13 @@ export function Calendar({
               </button>
             </>
           ) : (
-            <>
-              {canRetire && (
-                <RetireButton driverName={driverName} onRetire={onRetire} busy={busy} />
-              )}
-              <button type="button" onClick={onNextSeason} disabled={busy}>
-                Next season
-              </button>
-            </>
+            <SeasonEndActions
+              driverName={driverName}
+              canRetire={canRetire}
+              onRetire={onRetire}
+              onNextSeason={onNextSeason}
+              busy={busy}
+            />
           )}
         </>
       }

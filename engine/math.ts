@@ -132,3 +132,25 @@ export function compareIds(a: string, b: string): number {
   if (a === b) return 0;
   return a < b ? -1 : 1;
 }
+
+/* Each list's index by id, built on first lookup. Lists are never changed in place. */
+const indexes = new WeakMap<readonly { readonly id: string }[], ReadonlyMap<string, unknown>>();
+
+/**
+ * The item with this id, or undefined. The first lookup in a list indexes it, so later ones
+ * cost nothing: the engine's lists are replaced, never changed in place, so the index cannot go
+ * stale. Where two items share an id, the first counts, as with `find`.
+ */
+export function byId<Item extends { readonly id: string }>(
+  items: readonly Item[],
+  id: string,
+): Item | undefined {
+  let index = indexes.get(items);
+  if (!index) {
+    const built = new Map<string, Item>();
+    for (const item of items) if (!built.has(item.id)) built.set(item.id, item);
+    indexes.set(items, built);
+    index = built;
+  }
+  return index.get(id) as Item | undefined;
+}

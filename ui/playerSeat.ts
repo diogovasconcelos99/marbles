@@ -1,4 +1,4 @@
-import { isActive, isSeasonComplete, type Career, type Season } from '../engine';
+import { byId, isActive, isSeasonComplete, type Career, type Season } from '../engine';
 import { namesOf } from './names';
 
 export interface PlayerSeat {
@@ -20,7 +20,7 @@ export interface PlayerSeat {
  */
 export function playerSeat(career: Career, season: Season = career.season): PlayerSeat {
   const names = namesOf({ world: career.world, season });
-  const driver = career.world.drivers.find(({ id }) => id === career.playerDriverId);
+  const driver = byId(career.world.drivers, career.playerDriverId);
   const retiredAfter = driver?.retiredAfter;
   return {
     driverName: names.driver(career.playerDriverId),

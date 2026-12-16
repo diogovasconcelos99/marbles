@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   average,
+  byId,
   clamp,
   closeGap,
   compareIds,
@@ -132,5 +133,31 @@ describe('portablePow2', () => {
     expect(portablePow2(-1e9)).toBe(0);
     expect(portablePow2(1e9)).toBe(Infinity);
     expect(portablePow2(NaN)).toBeNaN();
+  });
+});
+
+describe('byId', () => {
+  const items = [
+    { id: 'a', value: 1 },
+    { id: 'b', value: 2 },
+    { id: 'a', value: 3 },
+  ];
+
+  it('finds the item with the id, the first one when two share it, as find does', () => {
+    expect(byId(items, 'b')).toBe(items[1]);
+    expect(byId(items, 'a')).toBe(items[0]);
+  });
+
+  it('is undefined for an id that is not there', () => {
+    expect(byId(items, 'z')).toBeUndefined();
+    expect(byId([], 'a')).toBeUndefined();
+  });
+
+  it('indexes each list on its own, so a new list is never answered from an old one', () => {
+    const first = [{ id: 'a', value: 1 }];
+    const replaced = [{ id: 'a', value: 2 }];
+
+    expect(byId(first, 'a')?.value).toBe(1);
+    expect(byId(replaced, 'a')?.value).toBe(2);
   });
 });

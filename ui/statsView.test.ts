@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   ageIn,
   careerSeasons,
+  careerStartYear,
   driversOfTeam,
   expectedPositions,
   isProspect,
@@ -27,6 +28,7 @@ import {
   fakeTeamSeason,
   fakeTeamStats,
 } from './testing/fakeStats';
+import { stubById } from './testing/engineStubs';
 
 vi.mock('../engine');
 vi.mock('./names');
@@ -39,6 +41,11 @@ const lineUps: Record<string, string[]> = { alpha: ['ana', 'bea'], beta: ['carl'
 const carRanks: Record<number, number> = { 80: 2, 87: 2, 88: 2, 90: 1 };
 
 beforeEach(() => {
+  stubById();
+  /* The career starts with the first season careerSeasons gives, as the engine's does. */
+  vi.mocked(careerStartYear).mockImplementation(
+    (career) => vi.mocked(careerSeasons)(career)[0]?.year ?? career.season.year,
+  );
   vi.mocked(namesOf).mockReturnValue(fakeNames);
   vi.mocked(careerSeasons).mockReturnValue([pastSeason, currentSeason]);
   vi.mocked(teamOfDriver).mockImplementation((_season, driverId) => teams[driverId]);

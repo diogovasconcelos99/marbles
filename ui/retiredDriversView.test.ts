@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ageIn, noDriverStats, type Driver } from '../engine';
+import { careerTotalsOf } from './careerTotals';
 import { namesOf } from './names';
 import { retiredDriversView } from './retiredDriversView';
 import { statsOf } from './statsCache';
@@ -7,6 +8,7 @@ import { fakeCareer, fakeNames, fakeWorld } from './testing/fakeCareer';
 import { fakeCareerStats, fakeDriverSeason, fakeDriverStats } from './testing/fakeStats';
 
 vi.mock('../engine');
+vi.mock('./careerTotals');
 vi.mock('./names');
 vi.mock('./statsCache');
 
@@ -35,7 +37,11 @@ const career = fakeCareer({
   },
 });
 
+/* Obviously fake totals, so the tests show the view takes them from careerTotalsOf. */
+const fakeTotals = { seasons: 91, starts: 92, wins: 93, podiums: 94, poles: 95, titles: 96 };
+
 beforeEach(() => {
+  vi.mocked(careerTotalsOf).mockReturnValue(fakeTotals);
   vi.mocked(namesOf).mockReturnValue(fakeNames);
   /* An obviously fake age, so the test shows the view takes it from the engine. */
   vi.mocked(ageIn).mockImplementation((_driver, year) => year - 2000);
@@ -44,12 +50,6 @@ beforeEach(() => {
     fakeCareerStats({
       drivers: [
         fakeDriverStats('zoe', {
-          seasons: 2,
-          starts: 6,
-          wins: 3,
-          podiums: 4,
-          poles: 2,
-          titles: 1,
           bySeason: [
             fakeDriverSeason({ year: 2025, teamId: 'alpha', racePace: 85, qualifyingPace: 86 }),
             fakeDriverSeason({ year: 2026, teamId: 'beta', racePace: 84, qualifyingPace: 83 }),
@@ -80,15 +80,11 @@ describe('retiredDriversView', () => {
       lastTeamName: 'Team beta',
       racePace: 84,
       qualifyingPace: 83,
-      seasons: 2,
-      starts: 6,
-      wins: 3,
-      podiums: 4,
-      poles: 2,
-      titles: 1,
+      ...fakeTotals,
       isPlayer: false,
     });
     expect(ageIn).toHaveBeenCalledWith(expect.objectContaining({ id: 'zoe' }), 2026);
+    expect(careerTotalsOf).toHaveBeenCalledWith(vi.mocked(statsOf)(career).drivers.get('zoe'));
   });
 
   it('marks the player, once their driver has retired', () => {
@@ -105,10 +101,9 @@ describe('retiredDriversView', () => {
     const xia = retiredDriversView(career).find((row) => row.driverId === 'xia');
 
     expect(noDriverStats).toHaveBeenCalledWith('xia');
+    expect(careerTotalsOf).toHaveBeenCalledWith(fakeDriverStats('xia'));
     expect(xia).toMatchObject({
       reason: 'seatless',
-      seasons: 0,
-      starts: 0,
       lastSeason: null,
       lastTeamId: '',
       lastTeamName: '',

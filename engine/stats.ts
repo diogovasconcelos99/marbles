@@ -349,14 +349,20 @@ export function careerStats(seasons: readonly Season[], points: PointsSystem): C
     }
   }
 
+  /* For each completed season in order, whether it was a title: built once per driver or team. */
   const driverTitles = (id: string) => champions.map((c) => c.driverId === id);
   const teamTitles = (id: string) => champions.map((c) => c.constructorId === id);
+  const titleTotals = (titleSeasons: readonly boolean[]) => ({
+    titles: titleSeasons.filter(Boolean).length,
+    mostConsecutiveTitles: longestRun(titleSeasons),
+  });
 
   const driverStats = new Map<string, DriverStats>();
   for (const [id, seasonsRaced] of driverLines) {
     const lines = seasonsRaced.map((s) => s.line);
     const finishes = seasonsRaced.flatMap((s) => s.finishes);
     const gridPositions = seasonsRaced.flatMap((s) => s.gridPositions);
+    const { titles, mostConsecutiveTitles } = titleTotals(driverTitles(id));
     driverStats.set(id, {
       id,
       seasons: lines.length,
@@ -366,7 +372,7 @@ export function careerStats(seasons: readonly Season[], points: PointsSystem): C
       pointsFinishes: sumBy(seasonsRaced, (s) => s.scored),
       dnfs: sumBy(lines, (l) => l.dnfs),
       points: sumBy(lines, (l) => l.points),
-      titles: driverTitles(id).filter(Boolean).length,
+      titles,
       bestFinish: finishes.length > 0 ? Math.min(...finishes) : null,
       avgFinish: finishes.length > 0 ? average(finishes) : null,
       poles: sumBy(lines, (l) => l.poles),
@@ -376,7 +382,7 @@ export function careerStats(seasons: readonly Season[], points: PointsSystem): C
       teamIds: [...new Set(lines.map((l) => l.teamId))],
       headToHead: lines.reduce((total, l) => addHeadToHead(total, l.headToHead), NO_H2H),
       longestWinStreak: longestRun(seasonsRaced.flatMap((s) => s.wonRace)),
-      mostConsecutiveTitles: longestRun(driverTitles(id)),
+      mostConsecutiveTitles,
       bySeason: lines,
     });
   }
@@ -393,8 +399,7 @@ export function careerStats(seasons: readonly Season[], points: PointsSystem): C
       dnfs: sumBy(lines, (l) => l.dnfs),
       poles: sumBy(lines, (l) => l.poles),
       points: sumBy(lines, (l) => l.points),
-      titles: teamTitles(id).filter(Boolean).length,
-      mostConsecutiveTitles: longestRun(teamTitles(id)),
+      ...titleTotals(teamTitles(id)),
       bySeason: lines,
     });
   }

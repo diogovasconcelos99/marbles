@@ -10,6 +10,7 @@ import {
   seatSchema,
   teamSchema,
 } from './domain';
+import { byId } from './math';
 
 /** Tuning knobs of the race model. */
 export const balanceSchema = z
@@ -275,11 +276,12 @@ export const worldSchema = z
        * A retired driver keeps a seat only until the winter opens it, and only on a contract that
        * ends with their last season, as after the player retires by choice.
        */
-      const retiredAfter = world.drivers.find((driver) => driver.id === driverId)?.retiredAfter;
+      const driver = byId(world.drivers, driverId);
+      const retiredAfter = driver?.retiredAfter;
       if (retiredAfter !== undefined && contractUntil > retiredAfter) {
         report('Retired driver entered', ['entries', index, 'driverId']);
       }
-      if (world.drivers.some((driver) => driver.id === driverId && isProspect(driver))) {
+      if (driver && isProspect(driver)) {
         report('A prospect holds a seat without a debut year', ['entries', index, 'driverId']);
       }
       entered.add(driverId);

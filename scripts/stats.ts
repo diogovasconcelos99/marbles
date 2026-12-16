@@ -1,12 +1,5 @@
 /** Aggregates many simulated seasons into the numbers used to judge balance. */
-import {
-  constructorStandings,
-  createRng,
-  driverStandings,
-  SEED_YEAR,
-  simulateSeason,
-  type World,
-} from '../engine';
+import { careerStats, createRng, SEED_YEAR, simulateSeason, type World } from '../engine';
 
 /**
  * The Milestone 1 balance target for independent 2026 seasons: enough different champions, and no
@@ -61,36 +54,22 @@ export interface Summary {
 }
 
 export function summarise(world: World, seasons: number, firstSeed: number): Summary {
-  const totals = new Map(
-    world.entries.map(({ driverId, teamId }) => [
+  /*
+   * Titles, points, wins, poles, DNFs and the teammate head-to-head come from the engine's own
+   * stats, one season at a time so the seasons never have to be kept. Finishing places and places
+   * gained are counted here, as the engine's stats do not total them.
+   */
+  const newPlaces = () => ({ positions: 0, finishes: 0, placesGained: 0 });
+  const driverTotals = new Map(
+    world.entries.map(({ driverId }) => [
       driverId,
-      {
-        teamId,
-        titles: 0,
-        points: 0,
-        wins: 0,
-        poles: 0,
-        positions: 0,
-        finishes: 0,
-        placesGained: 0,
-        ahead: 0,
-        behind: 0,
-      },
+      { titles: 0, points: 0, wins: 0, poles: 0, ahead: 0, behind: 0, ...newPlaces() },
     ]),
   );
   const teamTotals = new Map(
     world.teams.map((team) => [
       team.id,
-      {
-        titles: 0,
-        points: 0,
-        wins: 0,
-        poles: 0,
-        positions: 0,
-        finishes: 0,
-        placesGained: 0,
-        dnfs: 0,
-      },
+      { titles: 0, points: 0, wins: 0, poles: 0, dnfs: 0, ...newPlaces() },
     ]),
   );
   let races = 0;
@@ -101,88 +80,77 @@ export function summarise(world: World, seasons: number, firstSeed: number): Sum
 
   for (let i = 0; i < seasons; i++) {
     const { season } = simulateSeason(world, SEED_YEAR, createRng((firstSeed + i) >>> 0));
+    const stats = careerStats([season], world.points);
 
-    for (const row of driverStandings(season, world.points)) {
-      const total = totals.get(row.id);
-      if (!total) continue;
-      total.titles += row.position === 1 ? 1 : 0;
-      total.points += row.points;
-      total.wins += row.finishes[0] ?? 0;
+    for (const [id, total] of driverTotals) {
+      const driver = stats.drivers.get(id);
+      if (!driver) continue;
+      total.titles += driver.titles;
+      total.points += driver.points;
+      total.wins += driver.wins;
+      total.poles += driver.poles;
+      total.ahead += driver.headToHead.racesAhead;
+      total.behind += driver.headToHead.racesBehind;
+    }
+    for (const [id, total] of teamTotals) {
+      const team = stats.teams.get(id);
+      if (!team) continue;
+      total.titles += team.titles;
+      total.points += team.points;
+      total.wins += team.wins;
+      total.poles += team.poles;
+      total.dnfs += team.dnfs;
     }
 
-    for (const row of constructorStandings(season, world.points)) {
-      const total = teamTotals.get(row.id);
-      if (!total) continue;
-      total.titles += row.position === 1 ? 1 : 0;
-      total.points += row.points;
-    }
-
-    for (const { grid, classified, retired } of season.results) {
+    for (const { grid, classified } of season.results) {
       races += 1;
-      const winningTeam = teamTotals.get(classified[0]?.teamId ?? '');
-      if (winningTeam) winningTeam.wins += 1;
-      const poleTeam = teamTotals.get(grid[0]?.teamId ?? '');
-      if (poleTeam) poleTeam.poles += 1;
-      for (const { teamId } of retired) {
-        const total = teamTotals.get(teamId);
-        if (total) total.dnfs += 1;
-      }
       const winnerStart = grid.findIndex((car) => car.driverId === classified[0]?.driverId);
       if (winnerStart === 0) poleWins += 1;
       if (winnerStart === 0 || winnerStart === 1) frontRowWins += 1;
-      const poleSitter = totals.get(grid[0]?.driverId ?? '');
-      if (poleSitter) poleSitter.poles += 1;
       classified.forEach(({ driverId, teamId }, index) => {
         const placesGained = grid.findIndex((car) => car.driverId === driverId) - index;
         placesMoved += Math.abs(placesGained);
         finishes += 1;
-        const team = teamTotals.get(teamId);
-        if (team) {
-          team.placesGained += placesGained;
-          team.positions += index + 1;
-          team.finishes += 1;
+        for (const total of [driverTotals.get(driverId), teamTotals.get(teamId)]) {
+          if (!total) continue;
+          total.placesGained += placesGained;
+          total.positions += index + 1;
+          total.finishes += 1;
         }
-
-        const total = totals.get(driverId);
-        if (!total) return;
-        total.placesGained += placesGained;
-        total.positions += index + 1;
-        total.finishes += 1;
-        classified.forEach((other, otherIndex) => {
-          if (other.teamId !== teamId || other.driverId === driverId) return;
-          if (index < otherIndex) total.ahead += 1;
-          else total.behind += 1;
-        });
       });
     }
   }
 
-  const drivers = [...totals]
-    .map(([id, total]) => ({
+  const averages = (total: { titles: number; points: number; wins: number; poles: number }) => ({
+    titleShare: total.titles / seasons,
+    avgPoints: total.points / seasons,
+    avgWins: total.wins / seasons,
+    avgPoles: total.poles / seasons,
+  });
+  const places = (total: ReturnType<typeof newPlaces>) => ({
+    avgFinish: total.finishes > 0 ? total.positions / total.finishes : null,
+    avgPlacesGained: total.finishes > 0 ? total.placesGained / total.finishes : null,
+  });
+  const byTitlesThenPoints = (a: DriverStats | TeamStats, b: DriverStats | TeamStats) =>
+    b.titleShare - a.titleShare || b.avgPoints - a.avgPoints;
+
+  const drivers = [...driverTotals]
+    .map(([id, total]): DriverStats => ({
       id,
-      titleShare: total.titles / seasons,
-      avgPoints: total.points / seasons,
-      avgWins: total.wins / seasons,
-      avgPoles: total.poles / seasons,
-      avgFinish: total.finishes > 0 ? total.positions / total.finishes : null,
-      avgPlacesGained: total.finishes > 0 ? total.placesGained / total.finishes : null,
+      ...averages(total),
+      ...places(total),
       aheadOfTeammate: total.ahead / seasons,
       behindTeammate: total.behind / seasons,
     }))
-    .sort((a, b) => b.titleShare - a.titleShare || b.avgPoints - a.avgPoints);
-
+    .sort(byTitlesThenPoints);
   const teams = [...teamTotals]
-    .map(([id, total]) => ({
+    .map(([id, total]): TeamStats => ({
       id,
-      titleShare: total.titles / seasons,
-      avgPoints: total.points / seasons,
-      avgWins: total.wins / seasons,
-      avgPoles: total.poles / seasons,
-      avgFinish: total.finishes > 0 ? total.positions / total.finishes : null,
-      avgPlacesGained: total.finishes > 0 ? total.placesGained / total.finishes : null,
+      ...averages(total),
+      ...places(total),
       avgDnfs: total.dnfs / seasons,
     }))
-    .sort((a, b) => b.titleShare - a.titleShare || b.avgPoints - a.avgPoints);
+    .sort(byTitlesThenPoints);
 
   return {
     drivers,

@@ -1,4 +1,5 @@
 import {
+  byId,
   constructorStandings,
   overallPace,
   teamOfDriver,
@@ -69,7 +70,7 @@ export function offersView(career: Career, { offers, lastChance }: PlayerMarket)
       reliability: offer.reliability,
       lastPosition: constructors.find(({ id }) => id === offer.teamId)?.position ?? null,
       teammates: offer.teammateIds.map((driverId) => {
-        const driver = world.drivers.find(({ id }) => id === driverId);
+        const driver = byId(world.drivers, driverId);
         if (!driver) throw new RangeError(`Unknown teammate ${driverId}`);
         return { driverId, name: names.driver(driverId), overallPace: overallPace(driver) };
       }),

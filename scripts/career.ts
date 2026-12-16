@@ -7,6 +7,7 @@ import {
   advanceToSeasonEnd,
   ageIn,
   average,
+  byId,
   careerSeasons,
   careerStats,
   compareIds,
@@ -225,7 +226,7 @@ export function summariseCareer(world: World, seasonCount: number, seed: number)
     histories.set(id, history);
   };
 
-  const driverOf = (driverId: string) => career.world.drivers.find((d) => d.id === driverId);
+  const driverOf = (driverId: string) => byId(career.world.drivers, driverId);
   const seasonOf = (year: number) => seasons.find((season) => season.year === year);
   const lastRacedBy = lastSeasonsRaced(seasons);
   /* The team each driver last raced for before `year`, and whether that was the season before. */
@@ -249,7 +250,7 @@ export function summariseCareer(world: World, seasonCount: number, seed: number)
       record(racePacesByDriver, driverId, season.year, racePace);
       record(qualifyingPacesByDriver, driverId, season.year, qualifyingPace);
       record(ratingsByTeam, teamId, season.year, season.ratings.cars[teamId]?.carRating ?? 0);
-      const driver = career.world.drivers.find((d) => d.id === driverId);
+      const driver = byId(career.world.drivers, driverId);
       return {
         driverId,
         racePace,
@@ -306,7 +307,7 @@ export function summariseCareer(world: World, seasonCount: number, seed: number)
       [...pacesByDriver].map(([driverId, paceByYear]): DriverPaceHistory => {
         const history = [...paceByYear].map(([year, pace]) => ({ year, pace }));
         const peak = history.reduce((best, entry) => (entry.pace > best.pace ? entry : best));
-        const driver = career.world.drivers.find((d) => d.id === driverId);
+        const driver = byId(career.world.drivers, driverId);
         return {
           driverId,
           paceByYear,
