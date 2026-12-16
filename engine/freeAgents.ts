@@ -3,7 +3,7 @@
  * They are the drivers who sat the season out and the prospects who have not been signed yet.
  * Drivers whose contract ends with this season join it in the winter.
  */
-import { careerSeason, careerSeasons, careerStartYear, type Career } from './gameState';
+import { careerSeason, careerSeasons, careerStartYear, type Career } from './career';
 import { isActive, type Driver } from './domain';
 import { ratedPace, seatlessWintersLeft } from './market';
 import { compareIds } from './math';

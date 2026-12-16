@@ -7,8 +7,6 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   advanceRace,
   advanceToSeasonEnd,
-  careerSeason,
-  careerSeasons,
   createGameState,
   deserializeGameState,
   MAX_SAVE_LENGTH,
@@ -22,6 +20,7 @@ import {
   upcomingPlayerMarket,
   type GameState,
 } from '../engine/gameState';
+import { careerSeason, careerSeasons } from '../engine/career';
 import { bestCarOffer, SIT_OUT } from '../engine/market';
 import { isActive, type Driver, type Seat } from '../engine/domain';
 import { nextFloat } from '../engine/rng';

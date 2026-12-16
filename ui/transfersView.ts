@@ -2,6 +2,7 @@ import { ageIn, careerSeason, type Career, type DriverSeason } from '../engine';
 import { carRankIn } from './carRank';
 import { namesOf } from './names';
 import { statsOf } from './statsCache';
+import { compareNames } from './sorting';
 
 export interface TransferRow {
   readonly driverId: string;
@@ -76,5 +77,5 @@ export function transfersView(career: Career): TransferRow[] {
         ];
       });
     })
-    .sort((a, b) => b.year - a.year || a.name.localeCompare(b.name));
+    .sort((a, b) => b.year - a.year || compareNames(a.name, b.name));
 }

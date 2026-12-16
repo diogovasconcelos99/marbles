@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { tableRows } from '../testing/tables';
+import { rowWidths, tableRows } from '../testing/tables';
 import type { RecordTable } from '../statsView';
 import { Records } from './Records';
 
@@ -34,6 +34,8 @@ describe('Records', () => {
     ]);
     expect(tableRows('One-twos')).toEqual([['1', 'Alpha', '4']]);
     expect(tableRows('Consecutive titles')).toEqual([['None yet']]);
+    /* The placeholder spans as many columns as a record does. */
+    expect(rowWidths('Consecutive titles')).toEqual([rowWidths('Wins')[0]]);
   });
 
   it('opens drivers and teams, and goes back', () => {

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Driver, Entry, Season } from './domain';
 import { freeAgentsOf } from './freeAgents';
-import type { Career } from './gameState';
+import type { Career } from './career';
 import { ratedPace, seatlessWintersLeft } from './market';
 import type { World } from './world';
 

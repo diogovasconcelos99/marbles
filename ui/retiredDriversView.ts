@@ -2,6 +2,7 @@ import { ageIn, noDriverStats, type Career, type RetirementReason } from '../eng
 import { careerTotalsOf, type CareerTotals } from './careerTotals';
 import { namesOf } from './names';
 import { statsOf } from './statsCache';
+import { compareNames } from './sorting';
 
 /** A retired driver, with their career totals (see CareerTotals). */
 export interface RetiredDriverRow extends CareerTotals {
@@ -63,5 +64,5 @@ export function retiredDriversView(career: Career): RetiredDriverRow[] {
         },
       ];
     })
-    .sort((a, b) => b.retiredAfter - a.retiredAfter || a.name.localeCompare(b.name));
+    .sort((a, b) => b.retiredAfter - a.retiredAfter || compareNames(a.name, b.name));
 }

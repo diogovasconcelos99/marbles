@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { FreeAgentRow, FreeAgentsView } from '../freeAgentsView';
-import { tableRows } from '../testing/tables';
+import { rowWidths, tableRows } from '../testing/tables';
 import { FreeAgents } from './FreeAgents';
 
 afterEach(cleanup);
@@ -85,6 +85,8 @@ describe('FreeAgents', () => {
     renderView({ year: 2027, rows: [] });
 
     expect(tableRows('Pool').slice(1)).toEqual([['No free agents']]);
+    const [headerWidth, ...widths] = rowWidths('Pool');
+    expect(widths).toEqual(widths.map(() => headerWidth));
   });
 
   it('opens drivers and teams, and goes back', () => {
