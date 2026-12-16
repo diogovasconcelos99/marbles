@@ -19,6 +19,7 @@ import { carRankIn } from './carRank';
 import { decimal, NO_VALUE, percent, position, rating, versus } from './format';
 import { namesOf } from './names';
 import { statsOf } from './statsCache';
+import { compareNames } from './sorting';
 
 /** A label and its value, as shown in a profile's facts tables. */
 export type Fact = readonly [label: string, value: string];
@@ -302,7 +303,7 @@ export function recordsView(career: Career): RecordTable[] {
           kind === 'driver' ? item.id === career.playerDriverId : playerTeamIds.has(item.id),
       }))
       .filter((row) => row.value > 0)
-      .sort((a, b) => b.value - a.value || a.name.localeCompare(b.name))
+      .sort((a, b) => b.value - a.value || compareNames(a.name, b.name))
       .slice(0, RECORD_ROWS),
   });
 

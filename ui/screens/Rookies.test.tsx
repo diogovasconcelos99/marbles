@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { RookieRow } from '../rookiesView';
-import { tableRows } from '../testing/tables';
+import { rowWidths, tableRows } from '../testing/tables';
 import { Rookies } from './Rookies';
 
 afterEach(cleanup);
@@ -99,6 +99,8 @@ describe('Rookies', () => {
     renderRows([]);
 
     expect(tableRows('Debuts').slice(1)).toEqual([['No rookies yet']]);
+    const [headerWidth, ...widths] = rowWidths('Debuts');
+    expect(widths).toEqual(widths.map(() => headerWidth));
   });
 
   it('opens drivers and teams, and goes back', () => {

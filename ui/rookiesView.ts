@@ -10,6 +10,7 @@ import {
 import { careerTotalsOf, type CareerTotals } from './careerTotals';
 import { namesOf } from './names';
 import { statsOf } from './statsCache';
+import { compareNames } from './sorting';
 
 /** A rookie, with their career totals (see CareerTotals). */
 export interface RookieRow extends CareerTotals {
@@ -70,6 +71,6 @@ export function rookiesView(career: Career): RookieRow[] {
       (a, b) =>
         Number(b.debutYear === null) - Number(a.debutYear === null) ||
         (b.debutYear ?? b.prospectSince ?? 0) - (a.debutYear ?? a.prospectSince ?? 0) ||
-        a.name.localeCompare(b.name),
+        compareNames(a.name, b.name),
     );
 }

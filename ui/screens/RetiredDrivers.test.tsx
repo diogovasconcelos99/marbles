@@ -2,7 +2,7 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { RetiredDriverRow } from '../retiredDriversView';
-import { tableRows } from '../testing/tables';
+import { rowWidths, tableRows } from '../testing/tables';
 import { RetiredDrivers } from './RetiredDrivers';
 
 afterEach(cleanup);
@@ -116,6 +116,8 @@ describe('RetiredDrivers', () => {
     renderRows([]);
 
     expect(tableRows('Retired').slice(1)).toEqual([['No retired drivers yet']]);
+    const [headerWidth, ...widths] = rowWidths('Retired');
+    expect(widths).toEqual(widths.map(() => headerWidth));
   });
 
   it('opens drivers and teams, and goes back', () => {

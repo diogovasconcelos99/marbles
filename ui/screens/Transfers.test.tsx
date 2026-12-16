@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { tableRows } from '../testing/tables';
+import { rowWidths, tableRows } from '../testing/tables';
 import type { TransferRow } from '../transfersView';
 import { Transfers } from './Transfers';
 
@@ -97,6 +97,8 @@ describe('Transfers', () => {
     renderRows([]);
 
     expect(tableRows('Transfers').slice(1)).toEqual([['No transfers yet']]);
+    const [headerWidth, ...widths] = rowWidths('Transfers');
+    expect(widths).toEqual(widths.map(() => headerWidth));
   });
 
   it('opens drivers and both teams, and goes back', () => {

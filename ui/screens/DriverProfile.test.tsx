@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { tableRows } from '../testing/tables';
+import { rowWidths, tableRows } from '../testing/tables';
 import type { DriverProfileView } from '../statsView';
 import { DriverProfile } from './DriverProfile';
 
@@ -215,6 +215,9 @@ describe('DriverProfile', () => {
     expect(rows[0]).toEqual(['2029', '27', 'No team', '-', '-', '']);
     expect(rows[1]).toEqual(['2028', '26', 'No team', '79.4', '81.2', '']);
     expect(rows).toHaveLength(4);
+    /* Seasons without a seat line up with the seasons raced and the headers. */
+    const [headerWidth, ...widths] = rowWidths('Season by season');
+    expect(widths).toEqual(widths.map(() => headerWidth));
   });
 
   it('says when the driver is a prospect who has never raced', () => {

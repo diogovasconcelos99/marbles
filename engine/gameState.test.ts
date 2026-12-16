@@ -5,9 +5,6 @@ import type { Driver, RaceResult, Season } from './domain';
 import {
   advanceRace,
   advanceToSeasonEnd,
-  careerSeason,
-  careerSeasons,
-  careerStartYear,
   createGameState,
   deserializeGameState,
   retirePlayer,
@@ -18,9 +15,9 @@ import {
   startCareer,
   startNextSeason,
   upcomingPlayerMarket,
-  type Career,
   type GameState,
 } from './gameState';
+import type { Career } from './career';
 import { bestCarOffer, runMarket, SIT_OUT, type Market, type PlayerMarket } from './market';
 import { retireDrivers } from './retirement';
 import type { Rng } from './rng';
@@ -360,25 +357,6 @@ describe('simulateSeasons', () => {
     expect(() => simulateSeasons(state, 0)).toThrow(RangeError);
     expect(() => simulateSeasons(state, 1.5)).toThrow(RangeError);
     expect(() => simulateSeasons(stateWith(null), 1)).toThrow(RangeError);
-  });
-});
-
-describe('career lookups', () => {
-  const career = careerIn(seasonOf(2028), [seasonOf(2026, 3), seasonOf(2027, 3)]);
-
-  it('lists the past seasons, then the current one', () => {
-    expect(careerSeasons(career).map((s) => s.year)).toEqual([2026, 2027, 2028]);
-  });
-
-  it('finds a season by year, past or current, and nothing for any other year', () => {
-    expect(careerSeason(career, 2027)).toBe(career.history[1]);
-    expect(careerSeason(career, 2028)).toBe(career.season);
-    expect(careerSeason(career, 2025)).toBeUndefined();
-  });
-
-  it('starts with the oldest season, or the current one in the first year', () => {
-    expect(careerStartYear(career)).toBe(2026);
-    expect(careerStartYear(careerIn(seasonOf(2030)))).toBe(2030);
   });
 });
 

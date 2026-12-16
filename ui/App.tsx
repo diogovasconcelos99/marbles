@@ -1,16 +1,9 @@
 import { useReducer } from 'react';
-import {
-  careerSeason,
-  careerSeasons,
-  loadSeedWorld,
-  SEED_YEAR,
-  SIT_OUT,
-  upcomingPlayerMarket,
-} from '../engine';
+import { careerSeason, careerSeasons, SIT_OUT, upcomingPlayerMarket } from '../engine';
 import { calendarView } from './calendarView';
 import { freeAgentsView } from './freeAgentsView';
 import { SaveWarning } from './components/SaveWarning';
-import { teamOptions } from './driverOptions';
+import type { TeamOption } from './driverOptions';
 import type { GameStore } from './gameStore';
 import { playerSeat } from './playerSeat';
 import { raceResultView } from './raceResultView';
@@ -46,10 +39,10 @@ import { useStoreState } from './useStoreState';
 const DEBUG_SIM_SEASONS = 10;
 
 // The grid offered on Choose driver. An existing career uses its own copy of the world instead.
-const teams = teamOptions(loadSeedWorld(), SEED_YEAR);
-
 interface AppProps {
   readonly store: GameStore;
+  /** The grid a new career starts from, offered on Choose driver. */
+  readonly teams: readonly TeamOption[];
 }
 
 /**
@@ -57,7 +50,7 @@ interface AppProps {
  * only state kept here, and its rules live in `navigation.ts`. Screens receive data and callbacks,
  * and never navigate on their own.
  */
-export function App({ store }: AppProps) {
+export function App({ store, teams }: AppProps) {
   const state = useStoreState(store);
   const [navigation, dispatch] = useReducer(navigate, START);
   const { screen, profiles, viewedYear, raceRound } = navigation;
