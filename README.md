@@ -150,6 +150,20 @@ A save is the serialized `GameState`, including a copy of the world it started w
 development `schemaVersion` stays at 1 and saves are not migrated: after a change to the shape of
 `GameState` or of the world data, an older save shows the "Saved game unavailable" screen.
 
+## Releasing
+
+The game is hosted on Cloudflare Pages, and only releases deploy it. To release, run the
+**Release** workflow (`.github/workflows/release.yml`) from the Actions tab on `main`, with a
+version such as `v0.1.0`. Its `build` job runs `npm run check` and `npm run build`, then creates
+the GitHub Release and its tag, with the build attached as a zip. Its `deploy` job then uploads
+that same build to the `parc-ferme` Pages project's production branch. If only the deploy fails,
+re-run that job. Pushes to `main` and pull requests only run CI.
+
+The workflow needs a repository secret, `CLOUDFLARE_API_TOKEN` (a Cloudflare API token with the
+**Account › Cloudflare Pages › Edit** permission), and a repository variable,
+`CLOUDFLARE_ACCOUNT_ID`. The first release creates the Pages project. `public/_headers` sets the site's security headers, including its
+Content-Security-Policy.
+
 ## Roadmap
 
 See [ROADMAP.md](./ROADMAP.md).

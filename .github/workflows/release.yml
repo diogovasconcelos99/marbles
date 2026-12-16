@@ -1,0 +1,124 @@
+name: Release
+
+# Run by hand from the Actions tab, on main. The build job checks and builds main, then creates the
+# GitHub Release and its tag with the build attached. The deploy job then uploads that same build to
+# Cloudflare Pages. Nothing else deploys: pushes to main and pull requests only run CI.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version to release, such as v0.1.0'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+# One release at a time. A newer run waits for the one in progress instead of cancelling it.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+env:
+  PAGES_PROJECT: parc-ferme
+  WRANGLER_VERSION: 4.174.0
+  RELEASE_VERSION: ${{ inputs.version }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the release and its tag
+    steps:
+      - name: Check the version and branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ "$GITHUB_REF" != 'refs/heads/main' ]; then
+            echo "::error::Releases are made from main, not $GITHUB_REF." && exit 1
+          fi
+          if ! [[ "$RELEASE_VERSION" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "::error::The version must look like v1.2.3, not '$RELEASE_VERSION'." && exit 1
+          fi
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$RELEASE_VERSION" --silent 2>/dev/null; then
+            echo "::error::The tag $RELEASE_VERSION already exists." && exit 1
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - run: npm run check
+      - run: npm run build
+
+      # The deploy job uses this artifact, so the site gets exactly the files attached to the release.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: dist/
+          if-no-files-found: error
+
+      - name: Create the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          (cd dist && zip --quiet --recurse-paths "../parc-ferme-$RELEASE_VERSION.zip" .)
+          gh release create "$RELEASE_VERSION" "parc-ferme-$RELEASE_VERSION.zip" \
+            --target "$GITHUB_SHA" \
+            --title "$RELEASE_VERSION" \
+            --generate-notes
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ steps.deploy.outputs.site_url }}
+    steps:
+      # No checkout here, so no .nvmrc: keep this in step with it.
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: site
+          path: dist/
+
+      # The Pages project is a Direct Upload project, created here on the first release.
+      - name: Create the Pages project if it does not exist
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          projects_url="https://api.cloudflare.com/client/v4/accounts/$CLOUDFLARE_ACCOUNT_ID/pages/projects"
+          status=$(curl --silent --output /dev/null --write-out '%{http_code}' \
+            --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "$projects_url/$PAGES_PROJECT")
+          case "$status" in
+            200) echo "Pages project $PAGES_PROJECT exists." ;;
+            404)
+              echo "Creating Pages project $PAGES_PROJECT."
+              curl --silent --show-error --fail-with-body --request POST \
+                --header "Authorization: Bearer $CLOUDFLARE_API_TOKEN" \
+                --header 'Content-Type: application/json' \
+                --data "{\"name\":\"$PAGES_PROJECT\",\"production_branch\":\"main\"}" \
+                "$projects_url" > /dev/null
+              ;;
+            *) echo "::error::Looking up the Pages project returned HTTP $status." && exit 1 ;;
+          esac
+
+      # --branch=main is the project's production branch, so this replaces the live site.
+      - name: Deploy to Cloudflare Pages
+        id: deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx --yes "wrangler@$WRANGLER_VERSION" pages deploy dist \
+            --project-name="$PAGES_PROJECT" \
+            --branch=main \
+            --commit-hash="$GITHUB_SHA" \
+            --commit-message="Release $RELEASE_VERSION" | tee deploy.log
+          site_url=$(grep --only-matching --max-count=1 'https://[^ ]*\.pages\.dev' deploy.log || true)
+          echo "site_url=$site_url" >> "$GITHUB_OUTPUT"
