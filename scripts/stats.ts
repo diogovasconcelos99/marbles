@@ -24,6 +24,12 @@ export interface DriverStats {
   /** Average races per season ahead of and behind the teammate, when both finished. */
   readonly aheadOfTeammate: number;
   readonly behindTeammate: number;
+  /**
+   * Average races per season starting ahead of and behind the teammate on the grid, when both set
+   * a qualifying time.
+   */
+  readonly qualifyingAheadOfTeammate: number;
+  readonly qualifyingBehindTeammate: number;
 }
 
 export interface TeamStats {
@@ -63,7 +69,17 @@ export function summarise(world: World, seasons: number, firstSeed: number): Sum
   const driverTotals = new Map(
     world.entries.map(({ driverId }) => [
       driverId,
-      { titles: 0, points: 0, wins: 0, poles: 0, ahead: 0, behind: 0, ...newPlaces() },
+      {
+        titles: 0,
+        points: 0,
+        wins: 0,
+        poles: 0,
+        ahead: 0,
+        behind: 0,
+        qualifyingAhead: 0,
+        qualifyingBehind: 0,
+        ...newPlaces(),
+      },
     ]),
   );
   const teamTotals = new Map(
@@ -91,6 +107,8 @@ export function summarise(world: World, seasons: number, firstSeed: number): Sum
       total.poles += driver.poles;
       total.ahead += driver.headToHead.racesAhead;
       total.behind += driver.headToHead.racesBehind;
+      total.qualifyingAhead += driver.headToHead.qualifyingAhead;
+      total.qualifyingBehind += driver.headToHead.qualifyingBehind;
     }
     for (const [id, total] of teamTotals) {
       const team = stats.teams.get(id);
@@ -141,6 +159,8 @@ export function summarise(world: World, seasons: number, firstSeed: number): Sum
       ...places(total),
       aheadOfTeammate: total.ahead / seasons,
       behindTeammate: total.behind / seasons,
+      qualifyingAheadOfTeammate: total.qualifyingAhead / seasons,
+      qualifyingBehindTeammate: total.qualifyingBehind / seasons,
     }))
     .sort(byTitlesThenPoints);
   const teams = [...teamTotals]

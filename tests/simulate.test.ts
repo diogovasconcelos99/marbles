@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   careerSeasons,
+  careerStats,
   constructorStandings,
   createGameState,
   createRng,
@@ -54,6 +55,20 @@ describe('season summary', () => {
         gains.length === 0 ? null : gains.reduce((sum, gain) => sum + gain, 0) / gains.length;
 
       expect(driver.avgPlacesGained).toBe(expected);
+    }
+  });
+
+  it("takes each driver's race and qualifying head-to-head with their teammate from the engine's stats", () => {
+    const oneSeason = summarise(world, 1, 7);
+    const { season } = simulateSeason(world, 2026, createRng(7));
+    const stats = careerStats([season], world.points);
+
+    for (const driver of oneSeason.drivers) {
+      const headToHead = stats.drivers.get(driver.id)?.headToHead;
+      expect(driver.aheadOfTeammate).toBe(headToHead?.racesAhead);
+      expect(driver.behindTeammate).toBe(headToHead?.racesBehind);
+      expect(driver.qualifyingAheadOfTeammate).toBe(headToHead?.qualifyingAhead);
+      expect(driver.qualifyingBehindTeammate).toBe(headToHead?.qualifyingBehind);
     }
   });
 

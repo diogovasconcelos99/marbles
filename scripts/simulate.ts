@@ -79,7 +79,8 @@ function printIndependentSeasons(world: World) {
       { header: 'Poles', align: 'right' },
       { header: 'Avg finish', align: 'right' },
       { header: 'Places +/-', align: 'right' },
-      { header: 'vs teammate', align: 'right' },
+      { header: 'Quali h2h', align: 'right' },
+      { header: 'Race h2h', align: 'right' },
     ],
     rows: drivers.map((d) => {
       const driver = driverOf(d.id);
@@ -94,6 +95,7 @@ function printIndependentSeasons(world: World) {
           decimal(d.avgPoles),
           average(d.avgFinish),
           placesGained(d.avgPlacesGained),
+          `${decimal(d.qualifyingAheadOfTeammate)}-${decimal(d.qualifyingBehindTeammate)}`,
           `${decimal(d.aheadOfTeammate)}-${decimal(d.behindTeammate)}`,
         ],
       };
