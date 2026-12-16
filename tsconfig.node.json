@@ -1,0 +1,15 @@
+{
+  // Tooling config and tests, which run in Node.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "lib": ["ES2023"],
+    "types": ["node"]
+  },
+  "include": [
+    "*.config.ts",
+    "scripts/**/*.ts",
+    "tests/**/*.ts",
+    "engine/**/*.test.ts",
+    "engine/testing/**/*.ts"
+  ]
+}

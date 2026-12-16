@@ -1,0 +1,187 @@
+# Roadmap
+
+Development plan for **Parc Fermé**, a browser-based motorsport career simulator.
+
+Each milestone ends with something playable or testable, and each one adds a layer without forcing a rewrite of the previous one. Tick items off as they are completed.
+
+## Guiding principles
+
+- **Simulation first, UI second.** The engine is a pure TypeScript library with no DOM or framework dependencies: `state + action -> new state`.
+- **Determinism.** All randomness goes through a seeded PRNG. The same seed must always produce the same season.
+- **Data over code.** Rulesets, calendars, teams and ratings live in JSON, validated by a schema (e.g. Zod). Adding a series or an era should be a data change, not a code change.
+- **Serializable state.** `GameState` is a plain object. Saving is JSON in IndexedDB, with no backend.
+- **Versioned saves.** Every breaking change to the state shape ships with a migration function.
+- **Real names, no logos.** The default data is based on the 2026 season and stays isolated in `engine/world/data/`, so it can be swapped without code changes. Ratings are our own estimates.
+- **Time-boxed balancing.** Balance work never finishes. Set a "good enough" bar per milestone and move on.
+
+---
+
+## Milestone 0: Foundations
+
+**Goal:** a repo where tests run and the architecture boundary is enforced.
+
+- [x] Vite + TypeScript + Vitest project
+- [x] Linting, formatting and CI running tests on every push
+- [x] Folder structure with a hard boundary: `/engine` (pure TS) and `/ui`
+- [x] Seeded PRNG utility
+- [x] Versioned, serializable `GameState` type
+
+**Done when:** `npm test` runs in CI and a trivial deterministic test passes.
+
+---
+
+## Milestone 1: Headless season simulator
+
+**Goal:** simulate full seasons with no UI.
+
+- [x] Domain types: `Driver`, `Team`, `Circuit`, `Season`, `RaceResult`
+- [x] 2026 seed data in JSON (11 teams, 22 drivers, 23 circuits)
+- [x] Race simulator: `driver skill + car rating + noise`, plus a reliability roll
+- [x] Points system and standings calculator
+- [x] Season loop: calendar, results, final standings
+- [x] Unit tests and snapshot tests for seasons
+
+**Done when:** a script simulates 100 seasons, the champion distribution looks plausible (no dominant outliers), and the same seed gives identical results.
+
+---
+
+## Milestone 2: Playable single season
+
+**Goal:** the first UI, and a full season you can play in the browser.
+
+- [x] Screens: main menu, choose driver, calendar, race result, standings
+- [x] "Next race" loop, with the UI as a pure view of a single state store
+- [x] Save/load via IndexedDB, with a `schemaVersion` field
+- [x] Basic error handling for corrupted or outdated saves
+
+**Done when:** you can play a full season, close the tab, and resume exactly where you left off.
+
+---
+
+## Milestone 3: Career loop
+
+**Goal:** seasons chain together into a coherent multi-year world.
+
+- [x] End-of-season rollover
+- [x] Driver ageing, progression and retirement
+- [x] New rookies entering the world each year (prospects join a free-agent pool; teams sign the ones they want)
+- [x] Contract system for AI drivers: contracts and their lengths, being dropped or signed
+- [x] Contract system for the player: offers when the contract runs out (own team included), being dropped or signed. The player follows the same market rules as AI drivers: with no seat they sit out a year as a free agent and try again
+- [x] Simple driver market (AI teams)
+- [x] Transfers screen: every driver who moved to a new team during the career
+- [x] Team strength changing year to year (development, regulation shake-ups every 5 years; budgets later)
+- [x] Player retirement: the player follows the same retirement rules as AI drivers (age, too many winters without a seat), and can also choose to retire at the end of a season
+- [x] After the player retires, the career keeps simulating season after season until the player starts a new career from the main menu
+
+**Done when:** you can play 10+ consecutive seasons and the world still feels coherent.
+
+> **Boundary:** career code depends only on `RaceResult`, never on how a race is simulated, so Milestone 4 can replace the race model without touching it.
+
+---
+
+## Milestone 4: Race strategy
+
+**Goal:** the player makes decisions during the race, not just between races.
+
+- [ ] Stint-based race model: a race is a sequence of stints, each with a tyre compound and a length in laps
+- [ ] Tyre compounds and pit rules defined as data in the ruleset (pace, wear rate, drop-off, pit-stop time loss)
+- [ ] Decision points: starting tyre, pit windows, and room for events (safety car, weather) later
+- [ ] Race as a resumable `RaceState`: `state + action -> new state`, seeded and deterministic
+- [ ] AI strategies (e.g. one-stop vs. two-stop, matched to the circuit)
+- [ ] Quick-sim path that skips the decisions, producing the same `RaceResult` shape
+- [ ] Race UI for the decision points
+- [ ] Saving and resuming in the middle of a race: the save stores the race seed plus the decisions made so far, and loading replays them to return to the same decision point (no restarting a race to try another strategy)
+
+**Done when:** the player's strategy calls visibly change race outcomes, the same seed and strategy give identical results, and a race can be skipped with a quick sim.
+
+> **Go/no-go checkpoint.** If the career loop with race strategy is not fun, nothing after it will save the project. Evaluate before investing in eras and real data.
+
+---
+
+## Milestone 5: Depth in decisions
+
+**Goal:** turn the simulation into a game with real trade-offs.
+
+- [ ] Qualifying, with a simple strategy choice (e.g. aggressive vs. conservative)
+- [ ] Driver traits and driving style affecting different circuit types
+- [ ] Contract negotiation: the player negotiates the terms of the offers they get, starting with contract length
+- [ ] Crashes and injuries, with a realism toggle
+- [ ] Reputation and press (optional)
+
+**Done when:** the player faces meaningful choices rather than just clicking "next".
+
+---
+
+## Milestone 6: Feeder categories and multiple series
+
+**Goal:** prove the architecture generalizes.
+
+- [ ] Generalize `Ruleset` and series definitions as data (points, grid size, calendar)
+- [ ] Add 2 to 3 lower categories
+- [ ] Promotion and relegation between categories
+
+**Done when:** adding a new category is a data change, not a code change.
+
+---
+
+## Milestone 7: Real data and eras
+
+**Goal:** historical depth.
+
+- [ ] Import and normalize historical results (check the licence of each source)
+- [ ] Derive driver and car ratings (e.g. an Elo-style model)
+- [ ] Era selector, with rules, points systems and safety levels varying by decade
+- [ ] Optional fictional-names data layer
+- [ ] Revisit the disclaimer and legal positioning
+
+**Done when:** you can start in a chosen year and the grid and rules feel right for that era.
+
+---
+
+## Milestone 8: Team principal mode
+
+**Goal:** a second way to play, reusing the same engine.
+
+- [ ] New action layer: hiring, engine supplier, development budget
+- [ ] Owner expectations and end-of-year accountability
+- [ ] Shared simulation with driver mode
+
+**Done when:** both modes share the engine and differ only in the actions available to the player.
+
+---
+
+## Milestone 9: Polish and release
+
+- [ ] Internationalization (i18n)
+- [ ] Audio and animations
+- [ ] Onboarding and tutorial
+- [ ] PWA support and offline play
+- [ ] Performance pass
+- [ ] Lighter autosaves: every race rewrites the whole career, about 55 KB per season (5 MB after 100 seasons). Store completed seasons apart from the current one so a race only rewrites the current season, keep less per race result, and consider compressing saves
+- [ ] Optional: scenario mode, achievements, shareable career summaries
+- [ ] Final public name, domain and trademark check
+- [ ] Choose and add a licence
+
+---
+
+## Milestone 10: Multiplayer
+
+**Goal:** several players share one career, each racing as their own driver on the same grid.
+
+- [ ] Decide the model: same-device turns first, then online (turn by turn, or everyone live at once)
+- [ ] Several player drivers in one career, each with their own offers, decisions and stats
+- [ ] Turn flow: a race or a winter only runs once every player has made their decisions
+- [ ] One shared career: since the engine is deterministic, a career can be rebuilt from its seed plus every player's decisions, which is all that needs syncing
+- [ ] Online play needs a backend (accounts, hosting a career, syncing turns), which changes the "local saves, no backend" principle; keep the engine unaware of it
+
+**Done when:** two players can race a full season against each other on the same grid, and the same seed and decisions give identical results on every player's screen.
+
+---
+
+## Cross-cutting checklist
+
+- [x] Snapshot-test seasons so balance changes show up as diffs
+- [ ] Validate all JSON data against a schema
+- [ ] Write a save migration for every breaking state change
+- [ ] Keep the engine free of DOM and framework imports
+- [ ] Keep the README and this roadmap up to date

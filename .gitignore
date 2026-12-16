@@ -1,0 +1,27 @@
+# Dependencies installed by `npm ci` / `npm install`. Rebuilt from package-lock.json,
+# and full of platform-specific binaries, so never committed.
+node_modules/
+
+# Production build output from `npm run build` (vite build). Regenerated on every build.
+dist/
+
+# Test coverage reports, written by `vitest run --coverage` once coverage is enabled.
+coverage/
+
+# Log files, such as npm-debug.log written when an npm command crashes.
+*.log
+
+# Local environment files (.env, .env.local, ...), which may hold secrets or machine-specific
+# settings. Vite reads these automatically. To commit a template such as .env.example, add
+# `!.env.example` below this line.
+.env*
+
+# Folder metadata created by macOS Finder.
+.DS_Store
+
+# Thumbnail cache created by Windows Explorer.
+Thumbs.db
+
+# Runtime files written by the GitHub Copilot App Modernization extension for VS Code.
+# Not part of the project, and they would otherwise be checked by Prettier and ESLint.
+.github/modernize/

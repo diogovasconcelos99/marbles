@@ -1,0 +1,18 @@
+/* Wide enough for the widest tables at a common laptop width; narrower windows scroll the table. */
+.screen {
+  max-width: 72rem;
+  margin: 0 auto;
+  padding: 2rem 1rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 2rem;
+}
+
+/* Focus moves here on each new screen. It is not a control, so it gets no focus ring. */
+.title:focus {
+  outline: none;
+}

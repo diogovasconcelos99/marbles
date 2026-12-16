@@ -1,0 +1,145 @@
+/*
+ * Wraps every table (see Table.tsx). A table wider than the screen scrolls sideways in here, since
+ * its cells never wrap.
+ */
+.scroll {
+  overflow-x: auto;
+  margin-bottom: 2rem;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table caption {
+  text-align: left;
+  font-weight: 600;
+  font-size: 1.25rem;
+  padding-bottom: 0.5rem;
+}
+
+.table th,
+.table td {
+  padding: 0.35rem 0.5rem;
+  text-align: left;
+  /* Values never wrap: a name with its markers, "By choice", "2030, Aston Martin" stay whole. */
+  white-space: nowrap;
+}
+
+.table th:first-child,
+.table td:first-child,
+.table th:last-child,
+.table td:last-child {
+  text-align: right;
+}
+
+/* A wide table with many columns: tighter cells, so it needs less sideways scrolling. */
+.table.dense th,
+.table.dense td {
+  padding-left: 0.4rem;
+  padding-right: 0.4rem;
+}
+
+/*
+ * A placeholder cell spanning the rest of its row, such as "None yet" in an empty table or "No
+ * team" for a season without a seat. It can be a row's last cell, so it would otherwise be
+ * right-aligned.
+ */
+.table td.empty {
+  text-align: left;
+}
+
+/* A second, quieter line inside a cell. */
+.detail {
+  display: block;
+  font-size: 0.85em;
+  font-weight: normal;
+  opacity: 0.7;
+}
+
+.table .number {
+  text-align: right;
+}
+
+.table tbody tr:nth-child(odd) {
+  background: #1c1f24;
+}
+
+.highlight td {
+  background: #2c3e5c;
+  font-weight: 600;
+}
+
+/* A name that opens a profile: a real button, styled to read as text. */
+.link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: inherit;
+  text-decoration: underline dotted;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.link:hover {
+  text-decoration-style: solid;
+}
+
+/* Debug columns: visible while the game is balanced, quieter than the real stats. */
+.table .debug {
+  color: #9aa3ad;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* Their headers sit on the left, like the other text headers; the values stay right-aligned. */
+.table th.debug {
+  text-align: left;
+}
+
+.table .number {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Text that must stay on one line, such as a driver's name in a list of names. */
+.nowrap {
+  white-space: nowrap;
+}
+
+/* Fixed width, so the value before it lines up from "(1st)" to "(11th)". */
+.rank {
+  display: inline-block;
+  min-width: 5ch;
+  text-align: left;
+}
+
+/* An arrow icon between two values, such as the old and new team of a transfer. */
+.arrow {
+  vertical-align: -0.125em;
+  margin: 0 0.4em;
+  opacity: 0.7;
+}
+
+/* A short label-and-value table, sized to its content. */
+.table.compact {
+  width: auto;
+  min-width: 24rem;
+}
+
+.table th[scope='row'] {
+  text-align: left;
+}
+
+/* A short tag after a name, such as a rookie or champion mark. */
+.marker {
+  margin-left: 0.4em;
+  padding: 0 0.3em;
+  border: 1px solid currentColor;
+  border-radius: 0.25em;
+  font-size: 0.75em;
+  font-weight: 600;
+  opacity: 0.8;
+}

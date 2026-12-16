@@ -1,0 +1,117 @@
+[
+  {
+    "id": "albert-park",
+    "name": "Albert Park Circuit",
+    "country": "Australia"
+  },
+  {
+    "id": "shanghai",
+    "name": "Shanghai International Circuit",
+    "country": "China"
+  },
+  {
+    "id": "suzuka",
+    "name": "Suzuka Circuit",
+    "country": "Japan"
+  },
+  {
+    "id": "miami",
+    "name": "Miami International Autodrome",
+    "country": "United States"
+  },
+  {
+    "id": "gilles-villeneuve",
+    "name": "Circuit Gilles Villeneuve",
+    "country": "Canada"
+  },
+  {
+    "id": "monaco",
+    "name": "Circuit de Monaco",
+    "country": "Monaco"
+  },
+  {
+    "id": "barcelona-catalunya",
+    "name": "Circuit de Barcelona-Catalunya",
+    "country": "Spain"
+  },
+  {
+    "id": "red-bull-ring",
+    "name": "Red Bull Ring",
+    "country": "Austria"
+  },
+  {
+    "id": "silverstone",
+    "name": "Silverstone Circuit",
+    "country": "United Kingdom"
+  },
+  {
+    "id": "spa-francorchamps",
+    "name": "Circuit de Spa-Francorchamps",
+    "country": "Belgium"
+  },
+  {
+    "id": "hungaroring",
+    "name": "Hungaroring",
+    "country": "Hungary"
+  },
+  {
+    "id": "zandvoort",
+    "name": "Circuit Zandvoort",
+    "country": "Netherlands"
+  },
+  {
+    "id": "monza",
+    "name": "Autodromo Nazionale Monza",
+    "country": "Italy"
+  },
+  {
+    "id": "madring",
+    "name": "Madring",
+    "country": "Spain"
+  },
+  {
+    "id": "baku",
+    "name": "Baku City Circuit",
+    "country": "Azerbaijan"
+  },
+  {
+    "id": "sepang",
+    "name": "Sepang International Circuit",
+    "country": "Malaysia"
+  },
+  {
+    "id": "marina-bay",
+    "name": "Marina Bay Street Circuit",
+    "country": "Singapore"
+  },
+  {
+    "id": "circuit-of-the-americas",
+    "name": "Circuit of the Americas",
+    "country": "United States"
+  },
+  {
+    "id": "hermanos-rodriguez",
+    "name": "Autódromo Hermanos Rodríguez",
+    "country": "Mexico"
+  },
+  {
+    "id": "interlagos",
+    "name": "Autódromo José Carlos Pace",
+    "country": "Brazil"
+  },
+  {
+    "id": "las-vegas",
+    "name": "Las Vegas Strip Circuit",
+    "country": "United States"
+  },
+  {
+    "id": "lusail",
+    "name": "Lusail International Circuit",
+    "country": "Qatar"
+  },
+  {
+    "id": "yas-marina",
+    "name": "Yas Marina Circuit",
+    "country": "United Arab Emirates"
+  }
+]

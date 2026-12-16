@@ -1,0 +1,10 @@
+name: Parc Fermé CodeQL config
+
+# Build output, dependencies and test code are not shipped, so alerts there are noise.
+paths-ignore:
+  - dist
+  - node_modules
+  - coverage
+  - tests
+  - '**/*.test.ts'
+  - '**/*.test.tsx'

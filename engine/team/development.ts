@@ -1,0 +1,79 @@
+/**
+ * Car development between seasons. Under one set of regulations every car improves each winter
+ * by closing part of its gap to the top rating, so worse cars gain more and the field tightens
+ * year after year, with a small seeded change on top. New regulations reset the field: the order
+ * shuffles, the average goes back to its configured value and the field spreads out wide again,
+ * below a lower cap than usual.
+ * Reliability does not change yet.
+ */
+import {
+  MAX_RATING,
+  average,
+  clamp,
+  closeGap,
+  nextGaussian,
+  standardDeviation,
+  type Rng,
+} from '../shared';
+import type { World } from '../world';
+
+/**
+ * Moves and stretches `ratings` so their average becomes `targetAverage` and their standard
+ * deviation becomes `targetSpread`, keeping their order and relative gaps.
+ */
+function rescale(
+  ratings: readonly number[],
+  targetAverage: number,
+  targetSpread: number,
+): number[] {
+  const currentAverage = average(ratings);
+  const currentSpread = standardDeviation(ratings);
+  const stretch = currentSpread > 0 ? targetSpread / currentSpread : 1;
+  return ratings.map((rating) => targetAverage + (rating - currentAverage) * stretch);
+}
+
+/** True when `year` is the first season raced under new regulations. */
+export function isRegulationYear(world: World, year: number): boolean {
+  const { firstRegulationYear, regulationEvery } = world.balance.development;
+  return year >= firstRegulationYear && (year - firstRegulationYear) % regulationEvery === 0;
+}
+
+/** The world with every car developed for the season raced in `year`. */
+export function developCars(world: World, year: number, rng: Rng): { world: World; rng: Rng } {
+  const {
+    yearlySwing,
+    regulationSwing,
+    catchUpRate,
+    newRegulationsAverage,
+    newRegulationsSpread,
+    newRegulationsMaxRating,
+    minCarRating,
+  } = world.balance.development;
+  const newRegulations = isRegulationYear(world, year);
+  const lastYearRatings = world.teams.map((team) => team.carRating);
+
+  /*
+   * 1. Under the same rules, every car closes part of its gap to the top rating. New rules wipe
+   *    that progress out, so they start from last year's order instead.
+   * 2. Every car also changes by a random amount, more before new regulations.
+   */
+  const changedRatings = lastYearRatings.map((rating) => {
+    const randomChange = nextGaussian(rng);
+    rng = randomChange.rng;
+    const developed = newRegulations ? rating : closeGap(rating, MAX_RATING, catchUpRate);
+    return developed + randomChange.value * (newRegulations ? regulationSwing : yearlySwing);
+  });
+
+  /* 3. New regulations also put the field's average and spread back to their starting values. */
+  const newRatings = newRegulations
+    ? rescale(changedRatings, newRegulationsAverage, newRegulationsSpread)
+    : changedRatings;
+
+  /* New regulations start below their own, lower cap, so every car has room to develop. */
+  const maxRating = newRegulations ? newRegulationsMaxRating : MAX_RATING;
+  const teams = world.teams.map((team, index) => ({
+    ...team,
+    carRating: clamp(newRatings[index] ?? team.carRating, minCarRating, maxRating),
+  }));
+  return { world: { ...world, teams }, rng };
+}

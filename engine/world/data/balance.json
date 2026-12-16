@@ -1,0 +1,62 @@
+{
+  "weights": {
+    "car": 0.7,
+    "driver": 0.3
+  },
+  "raceNoise": 2,
+  "qualifyingNoise": 1.5,
+  "qualifyingFailureShare": 0.2,
+  "overtakingMargin": 1.5,
+  "seasonForm": 2.5,
+  "development": {
+    "yearlySwing": 1,
+    "regulationSwing": 4,
+    "firstRegulationYear": 2031,
+    "regulationEvery": 5,
+    "catchUpRate": 0.1,
+    "newRegulationsAverage": 81.5,
+    "newRegulationsSpread": 9,
+    "newRegulationsMaxRating": 95,
+    "minCarRating": 60
+  },
+  "ageing": {
+    "growthReferenceAge": 18,
+    "growthAtReferenceAge": 3.5,
+    "peakFromAge": 27,
+    "declineFromAge": 33,
+    "declineReferenceAge": 48,
+    "declineAtReferenceAge": 2.5,
+    "growthReferenceGap": 20
+  },
+  "retirement": {
+    "fromAge": 33,
+    "referenceAge": 49,
+    "chanceAtReferenceAge": 0.8,
+    "alwaysFromAge": 50,
+    "skillHalvingGap": 2,
+    "maxChance": 0.95
+  },
+  "market": {
+    "projectionSeasons": 3,
+    "loyaltyBonus": 2.5,
+    "switchMargin": 2,
+    "candidateNoise": 1,
+    "prospectsPerYear": 4,
+    "seatlessOffSeasonsToRetire": 3
+  },
+  "contracts": {
+    "maxYears": 5,
+    "skillRange": 8,
+    "peakAge": 30,
+    "ageSpread": 5,
+    "lengthNoise": 0.4
+  },
+  "rookies": {
+    "youngestAge": 18,
+    "oldestAge": 21,
+    "oldestAgeOdds": 2.5,
+    "racePaceAverage": 78,
+    "racePaceSpread": 5.5,
+    "qualifyingPaceOffset": 3
+  }
+}

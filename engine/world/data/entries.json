@@ -1,0 +1,112 @@
+[
+  {
+    "driverId": "george-russell",
+    "teamId": "mercedes",
+    "contractUntil": 2027
+  },
+  {
+    "driverId": "kimi-antonelli",
+    "teamId": "mercedes",
+    "contractUntil": 2027
+  },
+  {
+    "driverId": "charles-leclerc",
+    "teamId": "ferrari",
+    "contractUntil": 2030
+  },
+  {
+    "driverId": "lewis-hamilton",
+    "teamId": "ferrari",
+    "contractUntil": 2027
+  },
+  {
+    "driverId": "max-verstappen",
+    "teamId": "red-bull",
+    "contractUntil": 2030
+  },
+  {
+    "driverId": "isack-hadjar",
+    "teamId": "red-bull",
+    "contractUntil": 2027
+  },
+  {
+    "driverId": "lando-norris",
+    "teamId": "mclaren",
+    "contractUntil": 2030
+  },
+  {
+    "driverId": "oscar-piastri",
+    "teamId": "mclaren",
+    "contractUntil": 2028
+  },
+  {
+    "driverId": "liam-lawson",
+    "teamId": "racing-bulls",
+    "contractUntil": 2027
+  },
+  {
+    "driverId": "arvid-lindblad",
+    "teamId": "racing-bulls",
+    "contractUntil": 2027
+  },
+  {
+    "driverId": "pierre-gasly",
+    "teamId": "alpine",
+    "contractUntil": 2028
+  },
+  {
+    "driverId": "franco-colapinto",
+    "teamId": "alpine",
+    "contractUntil": 2027
+  },
+  {
+    "driverId": "esteban-ocon",
+    "teamId": "haas",
+    "contractUntil": 2026
+  },
+  {
+    "driverId": "oliver-bearman",
+    "teamId": "haas",
+    "contractUntil": 2027
+  },
+  {
+    "driverId": "nico-hulkenberg",
+    "teamId": "audi",
+    "contractUntil": 2027
+  },
+  {
+    "driverId": "gabriel-bortoleto",
+    "teamId": "audi",
+    "contractUntil": 2027
+  },
+  {
+    "driverId": "alexander-albon",
+    "teamId": "williams",
+    "contractUntil": 2027
+  },
+  {
+    "driverId": "carlos-sainz",
+    "teamId": "williams",
+    "contractUntil": 2028
+  },
+  {
+    "driverId": "fernando-alonso",
+    "teamId": "aston-martin",
+    "contractUntil": 2027
+  },
+  {
+    "driverId": "lance-stroll",
+    "teamId": "aston-martin",
+    "contractUntil": 2027
+  },
+  {
+    "driverId": "sergio-perez",
+    "teamId": "cadillac",
+    "contractUntil": 2029
+  },
+  {
+    "driverId": "valtteri-bottas",
+    "teamId": "cadillac",
+    "contractUntil": 2027
+  }
+]
