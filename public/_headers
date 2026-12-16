@@ -1,0 +1,10 @@
+# Response headers for every page, read by Cloudflare Pages when it serves dist/.
+# Vite copies this file from public/ into the build. The dev server ignores it, so its inline
+# hot-reload scripts keep working under `npm run dev`.
+#
+# The build only loads its own /assets files, so everything is limited to 'self'. frame-ancestors,
+# base-uri and form-action fall outside default-src, so they are set on their own.
+/*
+  Content-Security-Policy: default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
