@@ -168,6 +168,61 @@ describe('careerStats', () => {
         qualifyingBehind: 0,
       });
     });
+
+    it('leaves out of the qualifying head-to-head any race where either teammate set no time', () => {
+      const withFailures = careerStats(
+        [
+          season(
+            2026,
+            [
+              /* Dan sets no time and starts behind Carl: no comparison for either. */
+              { ...race(['carl', 'ana', 'bea', 'dan']), qualifyingFailures: [car('dan')] },
+              /* Carl sets no time and starts behind Dan: no comparison either. */
+              {
+                ...race(['dan', 'ana', 'bea', 'carl']),
+                qualifyingFailures: [car('carl')],
+              },
+              /* Both pairs set a time: Ana starts ahead of Bea, Carl ahead of Dan. */
+              race(['ana', 'bea', 'carl', 'dan']),
+            ],
+            3,
+          ),
+        ],
+        points,
+      );
+
+      /* Only the third race counts for Carl and Dan; all three count for Ana. */
+      expect(withFailures.drivers.get('carl')?.headToHead).toMatchObject({
+        qualifyingAhead: 1,
+        qualifyingBehind: 0,
+      });
+      expect(withFailures.drivers.get('dan')?.headToHead).toMatchObject({
+        qualifyingAhead: 0,
+        qualifyingBehind: 1,
+      });
+      expect(withFailures.drivers.get('ana')?.headToHead).toMatchObject({
+        qualifyingAhead: 3,
+        qualifyingBehind: 0,
+      });
+    });
+
+    it('still counts the race head-to-head after a qualifying failure', () => {
+      const withFailure = careerStats(
+        [
+          season(
+            2026,
+            [{ ...race(['dan', 'ana', 'bea', 'carl']), qualifyingFailures: [car('carl')] }],
+            1,
+          ),
+        ],
+        points,
+      );
+
+      expect(withFailure.drivers.get('dan')?.headToHead).toMatchObject({
+        racesAhead: 1,
+        qualifyingAhead: 0,
+      });
+    });
   });
 
   it('totals a driver across seasons', () => {

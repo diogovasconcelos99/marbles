@@ -86,6 +86,18 @@ describe('domain schemas', () => {
     expect(seasonSchema.parse(season)).toEqual(season);
   });
 
+  it.each([
+    ['no qualifying failures', []],
+    ['a car without a qualifying time at the back of the grid', [bruno]],
+    ['every car without a qualifying time', [alice, bruno]],
+  ])('accepts a result with %s', (_label, qualifyingFailures) => {
+    const withFailures = {
+      ...season,
+      results: [{ ...result([alice, bruno]), qualifyingFailures }],
+    };
+    expect(seasonSchema.safeParse(withFailures).success).toBe(true);
+  });
+
   it.each<[string, Partial<Season>]>([
     ['a driver entered twice', { entries: [alice, { ...alice, teamId: 'blue' }], results: [] }],
     ['a result at the wrong circuit', { calendar: ['south-park', 'north-ring'] }],
@@ -98,6 +110,18 @@ describe('domain schemas', () => {
     ['a driver in the wrong team', { results: [result([alice, { ...bruno, teamId: 'red' }])] }],
     ['a car missing from the grid', { results: [result([alice, bruno], [], [alice])] }],
     ['a car on the grid twice', { results: [result([alice, bruno], [], [alice, alice])] }],
+    [
+      'a qualifying failure that is not at the back of the grid',
+      { results: [{ ...result([alice, bruno]), qualifyingFailures: [alice] }] },
+    ],
+    [
+      'qualifying failures out of grid order',
+      { results: [{ ...result([alice, bruno]), qualifyingFailures: [bruno, alice] }] },
+    ],
+    [
+      'more qualifying failures than cars',
+      { results: [{ ...result([alice, bruno]), qualifyingFailures: [alice, bruno, bruno] }] },
+    ],
   ])('rejects %s', (_label, override) => {
     expect(seasonSchema.safeParse({ ...season, ...override }).success).toBe(false);
   });

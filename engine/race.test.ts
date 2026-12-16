@@ -35,6 +35,7 @@ const race = (overrides: Partial<RaceInput> = {}, from: World = world): RaceInpu
   ...session(overrides, from),
   circuitId: 'monza',
   grid: seasonOf(from).entries,
+  qualifyingFailures: [],
   ...overrides,
 });
 
@@ -156,11 +157,20 @@ describe('simulateQualifying', () => {
     );
   });
 
+  it('reports the cars without a time, which are the back of the grid', () => {
+    const allFail = simulateQualifying(session({}, certain(0, { qualifyingFailureShare: 1 })));
+    const noFailures = simulateQualifying(session({}, certain(1)));
+
+    expect(allFail.failures).toEqual(allFail.grid);
+    expect(noFailures.failures).toEqual([]);
+  });
+
   it('scales the failure chance by qualifyingFailureShare', () => {
     const neverFails = certain(0, { qualifyingFailureShare: 0 });
-    const { grid } = simulateQualifying(session({}, neverFails));
+    const { grid, failures } = simulateQualifying(session({}, neverFails));
 
     expect(grid).toEqual(simulateQualifying(session({}, certain(1))).grid);
+    expect(failures).toEqual([]);
   });
 
   it('draws the same randomness whether cars fail or not', () => {
@@ -213,6 +223,23 @@ describe('simulateRace', () => {
     };
 
     expect(result.grid).toEqual(grid);
+    expect(seasonSchema.safeParse(season).success).toBe(true);
+  });
+
+  it('records the qualifying failures it is given, in a result valid for a season', () => {
+    const grid = [...seasonEntries].reverse();
+    const qualifyingFailures = grid.slice(-2);
+    const { result } = simulateRace(race({ grid, qualifyingFailures }));
+    const season = {
+      year: 2026,
+      calendar: ['monza'],
+      entries: seasonEntries,
+      form: noForm,
+      ratings: race().ratings,
+      results: [result],
+    };
+
+    expect(result.qualifyingFailures).toEqual(qualifyingFailures);
     expect(seasonSchema.safeParse(season).success).toBe(true);
   });
 

@@ -115,6 +115,11 @@ export function playerStatusLine({
 /** Marks a driver in their first season. */
 export const ROOKIE_MARK = 'R';
 
+/** Marks a car that set no time in qualifying, after a mechanical failure. */
+export const NO_QUALIFYING_TIME_MARK = 'NT';
+
+export const NO_QUALIFYING_TIME_TITLE = 'No time in qualifying: mechanical failure';
+
 /** "Champion" for one title, "3-time champion" for more. */
 export function championTitle(titles: number): string {
   return titles === 1 ? 'Champion' : `${titles}-time champion`;

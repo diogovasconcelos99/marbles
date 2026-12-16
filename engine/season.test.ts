@@ -23,13 +23,17 @@ vi.mock('./race');
 const world = fakeWorld;
 
 beforeEach(() => {
-  /* Qualifying reverses the entries; each session moves the PRNG on by a recognisable step. */
+  /*
+   * Qualifying reverses the entries, and the first entry, now last on the grid, sets no time.
+   * Each session moves the PRNG on by a recognisable step.
+   */
   vi.mocked(simulateQualifying).mockImplementation(({ entries, rng }) => ({
     grid: [...entries].reverse(),
+    failures: entries.slice(0, 1),
     rng: { state: rng.state + 100 },
   }));
-  vi.mocked(simulateRace).mockImplementation(({ circuitId, grid, rng }) => ({
-    result: { circuitId, grid, classified: [...grid], retired: [] },
+  vi.mocked(simulateRace).mockImplementation(({ circuitId, grid, qualifyingFailures, rng }) => ({
+    result: { circuitId, grid, classified: [...grid], retired: [], qualifyingFailures },
     rng: { state: rng.state + 1 },
   }));
 });
@@ -134,7 +138,7 @@ describe('createSeason', () => {
 describe('runNextRace', () => {
   const start = createSeason(world, 2026, createRng(1));
 
-  it('qualifies with the season as raced, then races the next circuit from that grid', () => {
+  it('qualifies with the season as raced, then races the next circuit from that grid and its failures', () => {
     const { season } = start;
     const rng = createRng(7);
 
@@ -148,6 +152,7 @@ describe('runNextRace', () => {
       rng,
     });
     const grid = [...season.entries].reverse();
+    const qualifyingFailures = season.entries.slice(0, 1);
     expect(simulateRace).toHaveBeenCalledExactlyOnceWith({
       balance: world.balance,
       entries: season.entries,
@@ -155,10 +160,11 @@ describe('runNextRace', () => {
       ratings: season.ratings,
       circuitId: season.calendar[0],
       grid,
+      qualifyingFailures,
       rng: { state: rng.state + 100 },
     });
     expect(step.season.results).toEqual([
-      { circuitId: season.calendar[0], grid, classified: grid, retired: [] },
+      { circuitId: season.calendar[0], grid, classified: grid, retired: [], qualifyingFailures },
     ]);
     expect(step.rng).toEqual({ state: rng.state + 101 });
   });

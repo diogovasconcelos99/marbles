@@ -149,6 +149,21 @@ export const seatSchema = z
   .strictObject({ driverId: id, teamId: id, contractUntil: z.number().int() })
   .readonly();
 
+/* The cars without a qualifying time start last, so they must be the grid's tail, in its order. */
+function failuresAreBackOfGrid({
+  grid,
+  qualifyingFailures = [],
+}: {
+  readonly grid: readonly { readonly driverId: string }[];
+  readonly qualifyingFailures?: readonly { readonly driverId: string }[] | undefined;
+}): boolean {
+  const backOfGrid = grid.slice(grid.length - qualifyingFailures.length);
+  return (
+    qualifyingFailures.length <= grid.length &&
+    qualifyingFailures.every((car, index) => car.driverId === backOfGrid[index]?.driverId)
+  );
+}
+
 export const raceResultSchema = z
   .strictObject({
     circuitId: id,
@@ -158,6 +173,11 @@ export const raceResultSchema = z
     classified: z.array(entrySchema).readonly(),
     /** Cars that did not finish. They have no position. */
     retired: z.array(entrySchema).readonly(),
+    /**
+     * Cars whose qualifying ended in a mechanical failure, so they set no time: the back of the
+     * grid, in grid order. Missing in results recorded before it was kept.
+     */
+    qualifyingFailures: z.array(entrySchema).readonly().optional(),
   })
   .readonly();
 
@@ -230,6 +250,13 @@ export const seasonSchema = z
       }
       if (!listsEveryEntrantOnce(result.grid)) {
         report('Grid must list every entry exactly once', ['results', round, 'grid']);
+      }
+      if (!failuresAreBackOfGrid(result)) {
+        report('Qualifying failures must be the back of the grid, in grid order', [
+          'results',
+          round,
+          'qualifyingFailures',
+        ]);
       }
     });
   })

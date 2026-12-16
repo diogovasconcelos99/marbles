@@ -4,7 +4,7 @@ import { TeamLink } from '../components/TeamLink';
 import type { RaceResultView } from '../raceResultView';
 import { Table } from '../components/Table';
 import table from '../components/Table.module.css';
-import { placesChange } from '../format';
+import { NO_QUALIFYING_TIME_MARK, NO_QUALIFYING_TIME_TITLE, placesChange } from '../format';
 
 interface RaceResultProps {
   readonly race: RaceResultView;
@@ -55,6 +55,11 @@ export function RaceResult({ race, onCalendar, onStandings, onDriver, onTeam }: 
               <td>{row.position ?? 'DNF'}</td>
               <td>
                 <DriverLink driverId={row.driverId} name={row.driverName} onDriver={onDriver} />
+                {row.noQualifyingTime && (
+                  <span className={table.marker} title={NO_QUALIFYING_TIME_TITLE}>
+                    {NO_QUALIFYING_TIME_MARK}
+                  </span>
+                )}
               </td>
               <td>
                 <TeamLink teamId={row.teamId} name={row.teamName} onTeam={onTeam} />
