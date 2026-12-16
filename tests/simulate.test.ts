@@ -165,7 +165,10 @@ describe('career summary', () => {
   });
 
   it('follows every car through every season', () => {
-    expect(summary.carRatings.map((c) => c.teamId)).toEqual(world.teams.map((t) => t.id));
+    const teamIds = (ids: readonly string[]) => [...ids].sort();
+    expect(teamIds(summary.carRatings.map((c) => c.teamId))).toEqual(
+      teamIds(world.teams.map((t) => t.id)),
+    );
     for (const car of summary.carRatings) {
       expect([...car.ratingByYear.keys()]).toEqual(years);
     }

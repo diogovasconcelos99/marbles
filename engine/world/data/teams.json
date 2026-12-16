@@ -26,37 +26,37 @@
   {
     "id": "racing-bulls",
     "name": "Racing Bulls",
-    "carRating": 83.5,
+    "carRating": 84.2,
     "reliability": 0.87
   },
   {
     "id": "alpine",
     "name": "Alpine",
-    "carRating": 82.9,
+    "carRating": 83.3,
     "reliability": 0.89
-  },
-  {
-    "id": "haas",
-    "name": "Haas",
-    "carRating": 79.0,
-    "reliability": 0.85
   },
   {
     "id": "audi",
     "name": "Audi",
-    "carRating": 81.8,
+    "carRating": 81.4,
+    "reliability": 0.85
+  },
+  {
+    "id": "haas",
+    "name": "Haas",
+    "carRating": 79.4,
     "reliability": 0.85
   },
   {
     "id": "williams",
     "name": "Williams",
-    "carRating": 75.8,
+    "carRating": 76.8,
     "reliability": 0.74
   },
   {
     "id": "aston-martin",
     "name": "Aston Martin",
-    "carRating": 68.7,
+    "carRating": 69.3,
     "reliability": 0.48
   },
   {
