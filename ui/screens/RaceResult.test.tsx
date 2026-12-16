@@ -24,6 +24,7 @@ const race: RaceResultView = {
       teamName: 'Alpha',
       points: 25,
       isPlayer: false,
+      noQualifyingTime: false,
     },
     {
       position: 2,
@@ -35,6 +36,7 @@ const race: RaceResultView = {
       teamName: 'Beta',
       points: 18,
       isPlayer: true,
+      noQualifyingTime: true,
     },
     {
       position: null,
@@ -46,6 +48,7 @@ const race: RaceResultView = {
       teamName: 'Alpha',
       points: 0,
       isPlayer: false,
+      noQualifyingTime: false,
     },
   ],
 };
@@ -73,8 +76,17 @@ describe('RaceResult', () => {
     setup();
 
     expect(rowCells('Ana')).toEqual(['1', 'Ana', 'Alpha', '3', '+2', '25']);
-    expect(rowCells('Bruno')).toEqual(['2', 'Bruno', 'Beta', '2', '0', '18']);
+    expect(rowCells('Bruno')).toEqual(['2', 'BrunoNT', 'Beta', '2', '0', '18']);
     expect(rowCells('Carla')).toEqual(['DNF', 'Carla', 'Alpha', '1', '-', '0']);
+  });
+
+  it('marks only the drivers who set no time in qualifying, explaining the mark', () => {
+    setup();
+
+    const marks = screen.getAllByText('NT');
+    expect(marks).toHaveLength(1);
+    expect(marks[0]?.title).toBe('No time in qualifying: mechanical failure');
+    expect(screen.getByRole('row', { name: /Bruno/ }).contains(marks[0] ?? null)).toBe(true);
   });
 
   it.each([

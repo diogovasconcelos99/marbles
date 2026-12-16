@@ -1,7 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { namesOf } from './names';
 import { raceResultView } from './raceResultView';
-import { fakeCareer, fakeNames, pastSeason } from './testing/fakeCareer';
+import {
+  ana,
+  bea,
+  carl,
+  dan,
+  fakeCareer,
+  fakeNames,
+  fakeRace,
+  fakeSeason,
+  pastSeason,
+} from './testing/fakeCareer';
 
 vi.mock('./names');
 
@@ -30,6 +40,7 @@ describe('raceResultView', () => {
           teamName: 'Team beta',
           points: 10,
           isPlayer: false,
+          noQualifyingTime: false,
         },
         {
           position: 2,
@@ -41,6 +52,7 @@ describe('raceResultView', () => {
           teamName: 'Team alpha',
           points: 6,
           isPlayer: false,
+          noQualifyingTime: false,
         },
         {
           position: null,
@@ -52,6 +64,7 @@ describe('raceResultView', () => {
           teamName: 'Team alpha',
           points: 0,
           isPlayer: true,
+          noQualifyingTime: false,
         },
         {
           position: null,
@@ -63,9 +76,27 @@ describe('raceResultView', () => {
           teamName: 'Team beta',
           points: 0,
           isPlayer: false,
+          noQualifyingTime: false,
         },
       ],
     });
+  });
+
+  it('marks the cars that set no time in qualifying, and only those', () => {
+    const race = {
+      ...fakeRace('north', [carl, dan, bea, ana], [carl, ana, dan, bea]),
+      qualifyingFailures: [bea, ana],
+    };
+    const season = fakeSeason(2027, [race]);
+
+    const rows = raceResultView(fakeCareer({ season }), 1)?.rows ?? [];
+
+    expect(rows.map((row) => [row.driverId, row.noQualifyingTime])).toEqual([
+      ['carl', false],
+      ['ana', true],
+      ['dan', false],
+      ['bea', true],
+    ]);
   });
 
   it('counts places lost as negative', () => {

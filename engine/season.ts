@@ -101,6 +101,7 @@ export function runNextRace(world: World, season: Season, rng: Rng): SeasonStep 
     ...session,
     circuitId,
     grid: qualifying.grid,
+    qualifyingFailures: qualifying.failures,
     rng: qualifying.rng,
   });
   return {

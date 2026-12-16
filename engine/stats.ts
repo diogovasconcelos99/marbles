@@ -15,7 +15,10 @@ export interface HeadToHead {
   /** Races where both cars finished, split by who finished ahead. */
   readonly racesAhead: number;
   readonly racesBehind: number;
-  /** Every race, split by who started ahead on the grid. */
+  /**
+   * Races where both cars set a qualifying time, split by who started ahead on the grid. A
+   * mechanical failure in qualifying is not a qualifying defeat.
+   */
   readonly qualifyingAhead: number;
   readonly qualifyingBehind: number;
   /** Completed seasons, split by who finished higher in the drivers' standings. */
@@ -181,7 +184,10 @@ function driverSeason(
     const index = result.classified.findIndex((car) => car.driverId === driverId);
     const gridIndex = result.grid.findIndex((car) => car.driverId === driverId);
     gridPositions.push(gridIndex + 1);
+    /* Results recorded before qualifying failures were kept have none. */
+    const setNoTime = new Set((result.qualifyingFailures ?? []).map((car) => car.driverId));
     for (const teammate of teammates) {
+      if (setNoTime.has(driverId) || setNoTime.has(teammate)) continue;
       const otherGrid = result.grid.findIndex((car) => car.driverId === teammate);
       if (otherGrid < 0) continue;
       if (gridIndex < otherGrid) qualifyingAhead += 1;

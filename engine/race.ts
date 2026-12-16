@@ -17,6 +17,8 @@ export interface SessionInput {
 export interface QualifyingOutcome {
   /** Every entry in starting order: index 0 is on pole. Cars without a time start last. */
   readonly grid: readonly Entry[];
+  /** The cars that failed and set no time: the back of the grid, in grid order. */
+  readonly failures: readonly Entry[];
   readonly rng: Rng;
 }
 
@@ -24,6 +26,8 @@ export interface RaceInput extends SessionInput {
   readonly circuitId: string;
   /** Every entry in starting order, from qualifying. */
   readonly grid: readonly Entry[];
+  /** The cars that set no time in qualifying, recorded in the result. */
+  readonly qualifyingFailures: readonly Entry[];
 }
 
 export interface RaceOutcome {
@@ -108,11 +112,9 @@ const fastestFirst = (cars: readonly RolledCar[]) =>
  */
 export function simulateQualifying(input: SessionInput): QualifyingOutcome {
   const { cars, rng } = rollSession(input, input.entries, 'qualifying', input.rng);
-  const grid = [
-    ...fastestFirst(cars.filter((car) => car.ran)),
-    ...fastestFirst(cars.filter((car) => !car.ran)),
-  ];
-  return { grid, rng };
+  const failures = fastestFirst(cars.filter((car) => !car.ran));
+  const grid = [...fastestFirst(cars.filter((car) => car.ran)), ...failures];
+  return { grid, failures, rng };
 }
 
 /**
@@ -143,10 +145,10 @@ export function finishingOrder(
 
 /**
  * The race: cars start in grid order, each with its race pace plus noise, and a reliability roll
- * decides who finishes. Faster cars pass slower ones only by more than the overtaking margin.
+ * decides who finishes. The qualifying failures are passed through to the result. Faster cars pass slower ones only by more than the overtaking margin.
  */
 export function simulateRace(input: RaceInput): RaceOutcome {
-  const { grid, entries, circuitId, balance } = input;
+  const { grid, qualifyingFailures, entries, circuitId, balance } = input;
   const gridIds = new Set(grid.map((entry) => entry.driverId));
   if (grid.length !== entries.length || entries.some((entry) => !gridIds.has(entry.driverId))) {
     throw new RangeError('The grid must hold every entry exactly once');
@@ -158,5 +160,5 @@ export function simulateRace(input: RaceInput): RaceOutcome {
     balance.overtakingMargin,
   );
   const retired = cars.filter((car) => !car.ran).map(({ entry }) => entry);
-  return { result: { circuitId, grid, classified, retired }, rng };
+  return { result: { circuitId, grid, classified, retired, qualifyingFailures }, rng };
 }

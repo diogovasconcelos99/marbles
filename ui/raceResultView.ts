@@ -14,6 +14,8 @@ export interface ResultRow {
   readonly teamName: string;
   readonly points: number;
   readonly isPlayer: boolean;
+  /** True when a mechanical failure in qualifying left the car without a time. */
+  readonly noQualifyingTime: boolean;
 }
 
 export interface RaceResultView {
@@ -40,6 +42,8 @@ export function raceResultView(
   if (!result) return null;
 
   const names = namesOf({ world, season });
+  /* Results recorded before qualifying failures were kept have none. */
+  const withoutTime = new Set((result.qualifyingFailures ?? []).map((car) => car.driverId));
   const row = (entry: { driverId: string; teamId: string }, position: number | null): ResultRow => {
     const grid = result.grid.findIndex((car) => car.driverId === entry.driverId) + 1;
     return {
@@ -52,6 +56,7 @@ export function raceResultView(
       teamName: names.team(entry.teamId),
       points: position === null ? 0 : (world.points.race[position - 1] ?? 0),
       isPlayer: entry.driverId === playerDriverId,
+      noQualifyingTime: withoutTime.has(entry.driverId),
     };
   };
 
