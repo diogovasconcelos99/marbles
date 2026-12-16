@@ -7,6 +7,7 @@ import { bestCarOffer, runMarket, SIT_OUT, type ChooseOffer, type PlayerMarket }
 import { createRng, isUint32 } from './rng';
 import { createSeason, isSeasonComplete, lastSeasonsRaced, runNextRace } from './season';
 import { worldSchema, type World } from './world';
+import { byId } from './math';
 
 /**
  * Stays at 1 during early development: a save with an older shape is rejected, not migrated.
@@ -115,9 +116,21 @@ export function startCareer(
   return { ...state, career: { playerDriverId, world, season, history: [] }, rng };
 }
 
-export function advanceRace(state: GameState): GameState {
+/* The guards every career action starts with; each throws the RangeError that refuses it. */
+function careerOf(state: GameState): Career {
   if (!state.career) throw new RangeError('No career has been started');
-  const { career } = state;
+  return state.career;
+}
+
+/** Checks that the career's current season is complete, and returns the career. */
+function requireCompleteSeason(state: GameState): Career {
+  const career = careerOf(state);
+  if (!isSeasonComplete(career.season)) throw new RangeError('The season is not complete yet');
+  return career;
+}
+
+export function advanceRace(state: GameState): GameState {
+  const career = careerOf(state);
   const { season, rng } = runNextRace(career.world, career.season, state.rng);
   return { ...state, career: { ...career, season }, rng };
 }
@@ -127,8 +140,9 @@ export function advanceRace(state: GameState): GameState {
  * each race draws from the same PRNG stream either way.
  */
 export function advanceToSeasonEnd(state: GameState): GameState {
-  if (!state.career) throw new RangeError('No career has been started');
-  if (isSeasonComplete(state.career.season)) throw new RangeError('The season is already complete');
+  if (isSeasonComplete(careerOf(state).season)) {
+    throw new RangeError('The season is already complete');
+  }
 
   let next = state;
   while (next.career && !isSeasonComplete(next.career.season)) next = advanceRace(next);
@@ -142,10 +156,8 @@ export function advanceToSeasonEnd(state: GameState): GameState {
  * goes on without them.
  */
 export function retirePlayer(state: GameState): GameState {
-  if (!state.career) throw new RangeError('No career has been started');
-  const { career } = state;
-  if (!isSeasonComplete(career.season)) throw new RangeError('The season is not complete yet');
-  const player = career.world.drivers.find(({ id }) => id === career.playerDriverId);
+  const career = requireCompleteSeason(state);
+  const player = byId(career.world.drivers, career.playerDriverId);
   if (!player || !isActive(player)) throw new RangeError('The player has already retired');
 
   const drivers = career.world.drivers.map((driver) =>
@@ -195,9 +207,7 @@ export function runOffSeason(
   state: GameState,
   choose: ChooseOffer = bestCarOffer,
 ): { state: GameState; offSeason: OffSeason } {
-  if (!state.career) throw new RangeError('No career has been started');
-  const { career } = state;
-  if (!isSeasonComplete(career.season)) throw new RangeError('The season is not complete yet');
+  const career = requireCompleteSeason(state);
 
   const year = career.season.year + 1;
   const lastSeasonRaced = lastSeasonsRaced(careerSeasons(career));
@@ -255,7 +265,7 @@ export function upcomingPlayerMarket(state: GameState): PlayerMarket | undefined
  * season. Meant for debugging and balancing.
  */
 export function simulateSeasons(state: GameState, count: number): GameState {
-  if (!state.career) throw new RangeError('No career has been started');
+  careerOf(state); // Refuses without a career.
   if (!Number.isInteger(count) || count < 1) throw new RangeError('Expected a positive count');
 
   let next = state;

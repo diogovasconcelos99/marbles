@@ -1,4 +1,5 @@
 import {
+  byId,
   constructorStandings,
   driverStandings,
   expectedPositions,
@@ -74,7 +75,7 @@ export function standingsView(career: Career, season: Season = career.season): S
   const teamLine = (id: string) =>
     stats.teams.get(id)?.bySeason.find((line) => line.year === season.year);
   const markersOf = (driverId: string): DriverMarkers => {
-    const driver = world.drivers.find((d) => d.id === driverId);
+    const driver = byId(world.drivers, driverId);
     return {
       rookie: driver !== undefined && isRookieIn(driver, season.year),
       titles: stats.champions.filter(

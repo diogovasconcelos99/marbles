@@ -1,8 +1,10 @@
 import { ageIn, noDriverStats, type Career, type RetirementReason } from '../engine';
+import { careerTotalsOf, type CareerTotals } from './careerTotals';
 import { namesOf } from './names';
 import { statsOf } from './statsCache';
 
-export interface RetiredDriverRow {
+/** A retired driver, with their career totals (see CareerTotals). */
+export interface RetiredDriverRow extends CareerTotals {
   readonly driverId: string;
   readonly name: string;
   readonly nationality: string;
@@ -22,13 +24,6 @@ export interface RetiredDriverRow {
   /** Debug: the race and qualifying pace they last raced with. */
   readonly racePace: number;
   readonly qualifyingPace: number;
-  /** Career totals, counting the career's seasons only. */
-  readonly seasons: number;
-  readonly starts: number;
-  readonly wins: number;
-  readonly podiums: number;
-  readonly poles: number;
-  readonly titles: number;
   /** The driver the player played as. */
   readonly isPlayer: boolean;
 }
@@ -63,12 +58,7 @@ export function retiredDriversView(career: Career): RetiredDriverRow[] {
            */
           racePace: lastRaced?.racePace ?? driver.racePace,
           qualifyingPace: lastRaced?.qualifyingPace ?? driver.qualifyingPace,
-          seasons: totals.seasons,
-          starts: totals.starts,
-          wins: totals.wins,
-          podiums: totals.podiums,
-          poles: totals.poles,
-          titles: totals.titles,
+          ...careerTotalsOf(totals),
           isPlayer: driver.id === career.playerDriverId,
         },
       ];

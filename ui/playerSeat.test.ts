@@ -3,11 +3,13 @@ import { isActive, isSeasonComplete } from '../engine';
 import { namesOf } from './names';
 import { playerSeat } from './playerSeat';
 import { fakeCareer, fakeNames, fakeWorld, pastSeason } from './testing/fakeCareer';
+import { stubById } from './testing/engineStubs';
 
 vi.mock('../engine');
 vi.mock('./names');
 
 beforeEach(() => {
+  stubById();
   vi.mocked(namesOf).mockReturnValue(fakeNames);
   vi.mocked(isActive).mockImplementation((driver) => driver.retiredAfter === undefined);
   vi.mocked(isSeasonComplete).mockReturnValue(false);

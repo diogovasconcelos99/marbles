@@ -9,7 +9,7 @@
  * from consecutive seeds and only their retirements, rookies and grid are summed up.
  */
 import { parseArgs, styleText } from 'node:util';
-import { loadSeedWorld, type World } from '../engine';
+import { byId, loadSeedWorld, type World } from '../engine';
 import { decimal, NO_VALUE, percent, signed } from '../ui/format';
 import { nameOf } from '../ui/names';
 import {
@@ -63,8 +63,8 @@ function printIndependentSeasons(world: World) {
     seasons,
     seed,
   );
-  const driverOf = (driverId: string) => world.drivers.find((driver) => driver.id === driverId);
-  const teamOf = (teamId: string) => world.teams.find((team) => team.id === teamId);
+  const driverOf = (driverId: string) => byId(world.drivers, driverId);
+  const teamOf = (teamId: string) => byId(world.teams, teamId);
 
   console.log(`\n${seasons} seasons from seed ${seed}`);
 

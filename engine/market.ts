@@ -10,7 +10,7 @@
  */
 import { ageIn, projectedOverallPace } from './ageing';
 import { isActive, isProspect, overallPace, type Driver, type Seat } from './domain';
-import { clamp, compareIds, portableExp, rankAmong, square } from './math';
+import { byId, clamp, compareIds, portableExp, rankAmong, square } from './math';
 import { nextGaussian, type Rng } from './rng';
 import { createProspect } from './rookies';
 import type { Balance, World } from './world';
@@ -358,7 +358,7 @@ export function runMarket(
       return wanted.includes(playerCandidate) ? [sign(playerCandidate.driver, teamId)] : [];
     });
     const offers = offerSeats.map(({ teamId, contractUntil }): ContractOffer => {
-      const team = world.teams.find(({ id }) => id === teamId);
+      const team = byId(world.teams, teamId);
       if (!team) throw new RangeError(`Unknown team ${teamId}`);
       return {
         teamId,

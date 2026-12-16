@@ -18,6 +18,7 @@ import {
   fakeTeamSeason,
   fakeTeamStats,
 } from './testing/fakeStats';
+import { stubById } from './testing/engineStubs';
 
 vi.mock('../engine');
 vi.mock('./names');
@@ -27,6 +28,7 @@ const career = fakeCareer();
 const teams: Record<string, string> = { ana: 'alpha', bea: 'alpha', carl: 'beta', dan: 'beta' };
 
 beforeEach(() => {
+  stubById();
   vi.mocked(namesOf).mockReturnValue(fakeNames);
   vi.mocked(teamOfDriver).mockImplementation((_season, driverId) => teams[driverId]);
   vi.mocked(isSeasonComplete).mockReturnValue(false);

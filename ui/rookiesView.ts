@@ -1,16 +1,18 @@
 import {
   ageIn,
-  careerSeasons,
+  careerStartYear,
   isActive,
   isProspect,
   noDriverStats,
   type Career,
   type Driver,
 } from '../engine';
+import { careerTotalsOf, type CareerTotals } from './careerTotals';
 import { namesOf } from './names';
 import { statsOf } from './statsCache';
 
-export interface RookieRow {
+/** A rookie, with their career totals (see CareerTotals). */
+export interface RookieRow extends CareerTotals {
   readonly driverId: string;
   readonly name: string;
   readonly nationality: string;
@@ -26,13 +28,6 @@ export interface RookieRow {
   /** Debug: the race and qualifying pace they debuted with, or have now while still waiting. */
   readonly racePace: number;
   readonly qualifyingPace: number;
-  /** Career totals, counting the career's seasons only. */
-  readonly seasons: number;
-  readonly starts: number;
-  readonly wins: number;
-  readonly podiums: number;
-  readonly poles: number;
-  readonly titles: number;
   /** The last season before they retired, once retired. */
   readonly retiredAfter: number | null;
 }
@@ -45,7 +40,7 @@ export interface RookieRow {
 export function rookiesView(career: Career): RookieRow[] {
   const stats = statsOf(career);
   const names = namesOf(career);
-  const firstYear = careerSeasons(career)[0]?.year ?? career.season.year;
+  const firstYear = careerStartYear(career);
   const waiting = (driver: Driver) => isProspect(driver) && isActive(driver);
   const debutedInCareer = (driver: Driver) =>
     driver.debutYear !== undefined && driver.debutYear >= firstYear;
@@ -67,12 +62,7 @@ export function rookiesView(career: Career): RookieRow[] {
         debutTeamName: debutTeamId ? names.team(debutTeamId) : '',
         racePace: debut?.racePace ?? driver.racePace,
         qualifyingPace: debut?.qualifyingPace ?? driver.qualifyingPace,
-        seasons: totals.seasons,
-        starts: totals.starts,
-        wins: totals.wins,
-        podiums: totals.podiums,
-        poles: totals.poles,
-        titles: totals.titles,
+        ...careerTotalsOf(totals),
         retiredAfter: driver.retiredAfter ?? null,
       };
     })

@@ -1,6 +1,8 @@
 import {
   ageIn,
+  byId,
   careerSeasons,
+  careerStartYear,
   driversOfTeam,
   expectedPositions,
   isProspect,
@@ -105,7 +107,7 @@ export interface DriverProfileView {
 
 export function driverProfileView(career: Career, driverId: string): DriverProfileView | null {
   const allStats = statsOf(career);
-  const driver = career.world.drivers.find((d) => d.id === driverId);
+  const driver = byId(career.world.drivers, driverId);
   if (!driver) return null;
   /* A driver who has not raced yet, such as a prospect, has a profile with nothing in it. */
   const stats = allStats.drivers.get(driverId) ?? noDriverStats(driverId);
@@ -218,7 +220,7 @@ function seasonsInWorld(
   racedSeasons: readonly DriverSeason[],
 ): ({ kind: 'raced'; year: number; season: DriverSeason } | { kind: 'seatless'; year: number })[] {
   const racedByYear = new Map(racedSeasons.map((line) => [line.year, line]));
-  const careerStart = careerSeasons(career)[0]?.year ?? career.season.year;
+  const careerStart = careerStartYear(career);
   const first = Math.max(careerStart, driver.prospectSince ?? driver.debutYear ?? careerStart);
   const last = Math.min(driver.retiredAfter ?? career.season.year, career.season.year);
   const years = new Set(racedByYear.keys());
