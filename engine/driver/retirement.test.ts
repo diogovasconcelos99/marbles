@@ -97,7 +97,7 @@ describe('retireDrivers', () => {
       year: YEAR,
       calendar: ['north'],
       entries: world.entries.map(({ driverId, teamId }) => ({ driverId, teamId })),
-      form: { drivers: {}, teams: {} },
+      form: { drivers: {} },
       ratings: {
         cars: Object.fromEntries(
           world.teams.map((t) => [t.id, { carRating: t.carRating, reliability: t.reliability }]),

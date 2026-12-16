@@ -41,8 +41,8 @@ folder in brackets is the engine context that owns the term (see [ARCHITECTURE.m
   History is kept season by season. `[season]`
 - **Calendar**: the circuits of a season, in race order. `[season]`
 - **Round**: one race of the calendar, by its position in it. `[season]`
-- **Form**: a seeded offset, in rating points, that each driver and team carries for a whole
-  season. `[season]`
+- **Form**: a seeded offset, in rating points, that each driver on the grid carries for a whole
+  season. Cars have none. `[season]`
 - **Season ratings**: the car ratings and paces a season is raced with, recorded when it starts,
   so past seasons keep their own. `[season]`
 

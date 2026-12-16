@@ -23,7 +23,7 @@ const season = (year: number, entries: readonly Entry[]): Season => ({
   year,
   calendar: ['north'],
   entries,
-  form: { drivers: {}, teams: {} },
+  form: { drivers: {} },
   ratings: { cars: {}, race: {}, qualifying: {} },
   results: [],
 });

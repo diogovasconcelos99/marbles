@@ -49,9 +49,14 @@ describe('season snapshots', () => {
 
   // The Milestone 1 target, asserted rather than only recorded: updating snapshots cannot skip it.
   it('meets the balance target', () => {
-    const champions = summarise(world, 2000, 0).drivers.filter((d) => d.titleShare > 0);
+    const summary = summarise(world, 2000, 0);
+    const champions = summary.drivers.filter((d) => d.titleShare > 0);
+    const constructorChampions = summary.teams.filter((team) => team.titleShare > 0);
 
     expect(champions.length).toBeGreaterThanOrEqual(BALANCE_TARGET.minChampions);
     expect(champions[0]?.titleShare).toBeLessThanOrEqual(BALANCE_TARGET.maxTitleShare);
+    expect(constructorChampions.length).toBeGreaterThanOrEqual(
+      BALANCE_TARGET.minConstructorChampions,
+    );
   }, 60_000);
 });

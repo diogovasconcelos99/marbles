@@ -36,7 +36,7 @@ const season = (year: number, results: RaceResult[], rounds = 2): Season => ({
   year,
   calendar: Array<string>(rounds).fill('ring'),
   entries,
-  form: { drivers: {}, teams: {} },
+  form: { drivers: {} },
   ratings: {
     cars: { alpha: { carRating: 90, reliability: 1 }, beta: { carRating: 80, reliability: 0.9 } },
     race: { ana: 70, bea: 80, carl: 99, dan: 60 },

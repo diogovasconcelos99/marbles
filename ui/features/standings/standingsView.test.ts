@@ -130,7 +130,7 @@ describe('standingsView', () => {
         poles: 1,
         podiums: 3,
         dnfs: 1,
-        debug: { race: 80, reliability: 0.85, form: -2, expected: 2 },
+        debug: { race: 80, reliability: 0.85, expected: 2 },
         isPlayer: false,
       },
       {
@@ -142,7 +142,7 @@ describe('standingsView', () => {
         poles: 1,
         podiums: 4,
         dnfs: 1,
-        debug: { race: 90, reliability: 0.9, form: 1, expected: 1 },
+        debug: { race: 90, reliability: 0.9, expected: 1 },
         isPlayer: true,
       },
     ]);

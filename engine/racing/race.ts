@@ -40,7 +40,7 @@ type PaceInputs = Pick<Season, 'form' | 'ratings'>;
 
 /**
  * A car's pace in a session before noise and reliability: the weighted car rating and the
- * driver's pace for that session, each with its season form. Qualifying, the race and the
+ * driver's pace for that session with the driver's season form. Qualifying, the race and the
  * expected positions all use this, so they agree.
  */
 export function carAndDriverPace(
@@ -53,8 +53,7 @@ export function carAndDriverPace(
   const driverPace = ratings[session][driverId];
   if (driverPace === undefined) throw new RangeError(`No ratings for ${driverId} at ${teamId}`);
   return (
-    weights.car * (car.carRating + (form.teams[teamId] ?? 0)) +
-    weights.driver * (driverPace + (form.drivers[driverId] ?? 0))
+    weights.car * car.carRating + weights.driver * (driverPace + (form.drivers[driverId] ?? 0))
   );
 }
 

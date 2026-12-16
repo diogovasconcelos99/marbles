@@ -60,7 +60,7 @@ const seasonOf = (year: number, raced = 0): Season => ({
   year,
   calendar: world.circuits.map((c) => c.id),
   entries: world.entries.map(({ driverId, teamId }) => ({ driverId, teamId })),
-  form: { drivers: {}, teams: {} },
+  form: { drivers: {} },
   ratings: {
     cars: Object.fromEntries(
       world.teams.map((t) => [t.id, { carRating: t.carRating, reliability: t.reliability }]),

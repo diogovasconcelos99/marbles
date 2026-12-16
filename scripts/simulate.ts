@@ -142,13 +142,20 @@ function printIndependentSeasons(world: World) {
 
   // Milestone 1 balance target.
   const champions = drivers.filter((d) => d.titleShare > 0).length;
+  const constructorChampions = teams.filter((t) => t.titleShare > 0).length;
   const top = drivers[0]?.titleShare ?? 0;
-  const { minChampions, maxTitleShare } = BALANCE_TARGET;
-  const met = champions >= minChampions && top <= maxTitleShare;
+  const { minChampions, minConstructorChampions, maxTitleShare } = BALANCE_TARGET;
+  const met =
+    champions >= minChampions &&
+    constructorChampions >= minConstructorChampions &&
+    top <= maxTitleShare;
   console.log(
-    `\nBalance target (${minChampions}+ champions, none above ${percent(maxTitleShare)}): ` +
+    `\nBalance target (${minChampions}+ driver champions, ` +
+      `${minConstructorChampions}+ constructor champions, ` +
+      `no driver above ${percent(maxTitleShare, 1)}): ` +
       `${met ? 'MET' : 'NOT MET'} ` +
-      `(${champions} champions, top share ${percent(top, 1)})`,
+      `(${champions} driver champions, ${constructorChampions} constructor champions, ` +
+      `top driver share ${percent(top, 1)})`,
   );
 }
 

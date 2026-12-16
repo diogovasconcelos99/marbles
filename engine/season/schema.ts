@@ -19,7 +19,7 @@ export const seasonSchema = z
     /** Circuit ids in race order. A circuit may appear more than once. */
     calendar: z.array(id).min(1).readonly(),
     entries: z.array(entrySchema).min(1).readonly(),
-    form: z.strictObject({ drivers: formSchema, teams: formSchema }).readonly(),
+    form: z.strictObject({ drivers: formSchema }).readonly(),
     /**
      * The ratings the season is raced with, recorded when it starts. The world's ratings change
      * between seasons, so past seasons keep their own here. Keyed by id.
