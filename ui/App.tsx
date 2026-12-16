@@ -1,10 +1,11 @@
 import { useReducer } from 'react';
-import { careerSeason, careerSeasons, SIT_OUT, upcomingPlayerMarket } from '../engine';
+import { careerSeason, careerSeasons, SIT_OUT } from '../engine';
 import { calendarView } from './calendarView';
 import { freeAgentsView } from './freeAgentsView';
 import { SaveWarning } from './components/SaveWarning';
 import type { TeamOption } from './driverOptions';
 import type { GameStore } from './gameStore';
+import { playerMarketOf } from './playerMarketCache';
 import { playerSeat } from './playerSeat';
 import { raceResultView } from './raceResultView';
 import { retiredDriversView } from './retiredDriversView';
@@ -153,7 +154,7 @@ export function App({ store, teams }: AppProps) {
     };
     // A player on the market decides on their offers first; signing or sitting out starts the season.
     const nextSeason = () => {
-      if (game && upcomingPlayerMarket(game)) {
+      if (game && playerMarketOf(game)) {
         dispatch({ kind: 'open-offers' });
         return;
       }
@@ -268,7 +269,7 @@ export function App({ store, teams }: AppProps) {
         );
       }
       case 'offers': {
-        const playerMarket = game && upcomingPlayerMarket(game);
+        const playerMarket = game && playerMarketOf(game);
         if (!career || !playerMarket) return null;
         return (
           <Offers
