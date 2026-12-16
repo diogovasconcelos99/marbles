@@ -1,27 +1,17 @@
 /*
- * Public API of the engine: what the UI, the scripts and the integration tests use. Everything
- * else stays internal to the engine, whose own tests import from each module directly.
+ * Public API of the engine: what the UI and the scripts use. It re-exports from the contexts'
+ * own public APIs (each folder's index.ts); everything else stays internal to the engine. See
+ * ARCHITECTURE.md for the contexts and the direction their dependencies run in.
  */
-export { ageIn } from './ageing';
-export { careerSeason, careerSeasons, careerStartYear, type Career } from './career';
-export { developCars, isRegulationYear } from './development';
-export {
-  isActive,
-  isProspect,
-  isRookieIn,
-  overallPace,
-  type Driver,
-  type Entry,
-  type RaceResult,
-  type RetirementReason,
-  type Season,
-} from './domain';
-export { freeAgentsOf } from './freeAgents';
 export {
   advanceRace,
   advanceToSeasonEnd,
+  careerSeason,
+  careerSeasons,
+  careerStartYear,
   createGameState,
   deserializeGameState,
+  freeAgentsOf,
   retirePlayer,
   runOffSeason,
   serializeGameState,
@@ -29,22 +19,45 @@ export {
   startCareer,
   startNextSeason,
   upcomingPlayerMarket,
+  type Career,
   type GameState,
   type OffSeason,
-} from './gameState';
+} from './career';
+export {
+  ageIn,
+  isActive,
+  isProspect,
+  isRookieIn,
+  overallPace,
+  type Driver,
+  type RetirementReason,
+} from './driver';
 export { SIT_OUT, type ContractOffer, type PlayerChoice, type PlayerMarket } from './market';
-export { average, byId, compareIds, rankAmong, standardDeviation } from './math';
-
-export { createRng, type Rng } from './rng';
+export {
+  constructorStandings,
+  driverStandings,
+  type Entry,
+  type RaceResult,
+  type Standing,
+} from './racing';
 export {
   driversOfTeam,
   isSeasonComplete,
   lastSeasonsRaced,
   simulateSeason,
   teamOfDriver,
+  type Season,
 } from './season';
-export { loadSeedWorld, SEED_YEAR } from './seed';
-export { constructorStandings, driverStandings, type Standing } from './standings';
+export {
+  average,
+  byId,
+  compareIds,
+  createRng,
+  rankAmong,
+  standardDeviation,
+  type Rng,
+} from './shared';
+export { developCars, isRegulationYear } from './team';
 export {
   careerStats,
   expectedPositions,
@@ -57,4 +70,4 @@ export {
   type TeamSeason,
   type TeamStats,
 } from './stats';
-export { type World } from './world';
+export { SEED_YEAR, loadSeedWorld, type World } from './world';

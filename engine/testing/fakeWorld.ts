@@ -4,7 +4,8 @@
  * test: a test that cares about a value sets it itself. The seed data has its own tests
  * (`world.test.ts`, the snapshots and the simulate checks).
  */
-import type { Driver, Seat } from '../domain';
+import type { Driver } from '../driver';
+import type { Seat } from '../market';
 import { worldSchema, type Balance, type World } from '../world';
 
 /** The first season of the fake world, like the seed data's. */

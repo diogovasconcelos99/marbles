@@ -10,8 +10,8 @@
  */
 import { parseArgs, styleText } from 'node:util';
 import { byId, loadSeedWorld, type World } from '../engine';
-import { decimal, NO_VALUE, percent, signed } from '../ui/format';
-import { nameOf } from '../ui/names';
+import { decimal, NO_VALUE, percent, signed } from '../ui/shared/format';
+import { nameOf } from '../ui/shared/names';
 import {
   STAR_RACE_PACE,
   summariseCareer,

@@ -11,7 +11,7 @@ Each milestone ends with something playable or testable, and each one adds a lay
 - **Data over code.** Rulesets, calendars, teams and ratings live in JSON, validated by a schema (e.g. Zod). Adding a series or an era should be a data change, not a code change.
 - **Serializable state.** `GameState` is a plain object. Saving is JSON in IndexedDB, with no backend.
 - **Versioned saves.** Every breaking change to the state shape ships with a migration function.
-- **Real names, no logos.** The default data is based on the 2026 season and stays isolated in `engine/data/`, so it can be swapped without code changes. Ratings are our own estimates.
+- **Real names, no logos.** The default data is based on the 2026 season and stays isolated in `engine/world/data/`, so it can be swapped without code changes. Ratings are our own estimates.
 - **Time-boxed balancing.** Balance work never finishes. Set a "good enough" bar per milestone and move on.
 
 ---
