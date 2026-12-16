@@ -1,0 +1,104 @@
+# Glossary
+
+The game's vocabulary. Code, comments and screens use these words with these meanings, and the
+folder in brackets is the engine context that owns the term (see [ARCHITECTURE.md](ARCHITECTURE.md)).
+
+## The game
+
+- **Career**: one playthrough. The world it started from, the season being played and the
+  completed seasons before it. `[career]`
+- **Game state**: the career (none until the player picks a driver) plus the seed and state of
+  its random numbers: what is saved and what the UI drives. `[career]`
+- **Player**: the driver the person plays as, picked from the grid at the start. They follow the
+  same market and retirement rules as every other driver. `[career]`
+- **World**: the static data a season is built from: teams, drivers, circuits, seats, balance,
+  points and names. It changes only between seasons. `[world]`
+- **Seed data**: the world a new career starts from, in `engine/world/data/`, based on the 2026
+  season. `[world]`
+- **Balance**: every tuning knob of the game, in `balance.json`. Each context owns its section.
+  `[world]`
+
+## Racing
+
+- **Circuit**: a track a race is held at. A calendar may visit one more than once. `[racing]`
+- **Entry**: one car on the grid: a driver and their team. `[racing]`
+- **Grid**: every entry in starting order, set by qualifying. Index 0 is pole. `[racing]`
+- **Qualifying**: the one-lap session that sets the grid, decided by qualifying pace. `[racing]`
+- **Qualifying failure** (**NT**, no time): a car whose qualifying ended in a mechanical
+  failure. It starts from the back and does not count in the teammate qualifying head-to-head.
+  `[racing]`
+- **Classified**: the cars that finished a race, in finishing order. `[racing]`
+- **Retired from a race**: a car that did not finish (a DNF) and gets no position. Not to be
+  confused with a driver retiring from the sport. `[racing]`
+- **Overtaking margin**: how much faster a car must be than the one ahead to pass it. Closer
+  cars keep their grid order. `[racing]`
+- **Points system**: the points each finishing position scores. `[racing]`
+- **Standings**: drivers' and constructors' tables, by points. `[racing]`
+
+## Seasons
+
+- **Season**: one year of racing: its calendar, entries, form, ratings and results so far.
+  History is kept season by season. `[season]`
+- **Calendar**: the circuits of a season, in race order. `[season]`
+- **Round**: one race of the calendar, by its position in it. `[season]`
+- **Form**: a seeded offset, in rating points, that each driver and team carries for a whole
+  season. `[season]`
+- **Season ratings**: the car ratings and paces a season is raced with, recorded when it starts,
+  so past seasons keep their own. `[season]`
+
+## Drivers
+
+- **Race pace**: what a driver brings over a race distance. `[driver]`
+- **Qualifying pace**: what a driver brings over one lap, on the same scale. `[driver]`
+- **Overall pace**: the average of race and qualifying pace, where one number has to stand for
+  the driver, as in retirement and the market. `[driver]`
+- **Rating scale**: 0 to 99, decimals included, for paces and car ratings alike. `[shared]`
+- **Ageing**: the change in a driver's paces each winter, by their age: growth while young, a
+  plateau at their peak, then decline. `[driver]`
+- **Prospect**: a driver who has never raced. Generated ones join the free-agent pool each
+  winter. `[driver]`
+- **Debut**: a driver's first season in the category. **Rookie**: a driver in their debut season.
+  `[driver]`
+- **Retirement**: a driver leaving the sport for good, after a season, for a reason: **age** (the
+  roll after each season), **seatless** (too many winters in a row without a seat) or
+  **voluntary** (the player choosing to). Retired drivers stay in the world for history.
+  `[driver]`
+- **Active driver**: a driver who has not retired, with a seat or without one. `[driver]`
+
+## Teams
+
+- **Car rating**: how fast a team's car is, on the rating scale. `[team]`
+- **Reliability**: the chance that one of a team's cars finishes a race. Mechanical failures
+  only. `[team]`
+- **Development**: the change in car ratings each winter. Within a regulation set every car closes
+  part of its gap to the top (**catch-up**), so the field tightens. `[team]`
+- **Regulation set**: the years between two regulation changes. **Regulation year**: the first
+  season of a new set, when the order shuffles and the field spreads out again. `[team]`
+
+## The market
+
+- **Winter** (**off-season**): the break between two seasons, when cars develop, drivers age or
+  retire, and the market fills the grid. `[career]`
+- **Market**: how teams fill their open seats each winter, best car first, from the free-agent
+  pool. `[market]`
+- **Seat**: a driver's place at a team for the next season, with the contract behind it. Seasons
+  record only the entry. `[market]`
+- **Contract**: how long a seat is a driver's, up to and including the season `contractUntil`.
+  `[market]`
+- **Free agent**: an active driver without a seat. The **free-agent pool** holds them, the
+  prospects included. `[market]`
+- **Rated pace**: the overall pace teams judge a candidate by, projected ahead along the ageing
+  curve while the driver is still improving. `[market]`
+- **Offer**: a team's proposal of a seat to the player, with its contract length. The player
+  receives offers only when their contract ends or they have no seat. `[market]`
+- **Sit out**: declining every offer, or getting none, and spending the season as a free agent.
+  `[market]`
+- **Transfer**: a driver moving to another team in a winter. `[market]`
+
+## Stats
+
+- **Head-to-head**: how two teammates compare: in races both finished, in qualifying sessions
+  both set a time in, and in the standings of completed seasons. `[stats]`
+- **Expected position**: where a driver or team would rank on pace alone, before noise and
+  reliability. `[stats]`
+- **Records**: the career's all-time leaders, counted over the simulated seasons only. `[stats]`

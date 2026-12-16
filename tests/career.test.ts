@@ -7,26 +7,27 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   advanceRace,
   advanceToSeasonEnd,
+  careerSeason,
+  careerSeasons,
   createGameState,
   deserializeGameState,
   MAX_SAVE_LENGTH,
-  serializeGameState,
-  SCHEMA_VERSION,
-  startCareer,
-  simulateSeasons,
   retirePlayer,
   runOffSeason,
+  SCHEMA_VERSION,
+  serializeGameState,
+  simulateSeasons,
+  startCareer,
   startNextSeason,
   upcomingPlayerMarket,
   type GameState,
-} from '../engine/gameState';
-import { careerSeason, careerSeasons } from '../engine/career';
-import { bestCarOffer, SIT_OUT } from '../engine/market';
-import { isActive, type Driver, type Seat } from '../engine/domain';
-import { nextFloat } from '../engine/rng';
+} from '../engine/career';
+import { isActive, type Driver } from '../engine/driver';
+import { bestCarOffer, SIT_OUT, type Seat } from '../engine/market';
 import { isSeasonComplete } from '../engine/season';
-import { loadSeedWorld } from '../engine/seed';
+import { nextFloat } from '../engine/shared';
 import type { Balance, World } from '../engine/world';
+import { loadSeedWorld } from '../engine/world';
 
 const world = loadSeedWorld();
 const startIn = (careerWorld: World, seed: number) =>

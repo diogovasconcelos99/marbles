@@ -1,4 +1,4 @@
-import type { SaveSlot } from '../saveSlot';
+import type { SaveSlot } from '../save';
 
 /** A save slot in memory, for tests. Set `failing` to make every call reject. */
 export function memorySaveSlot(initial: string | null = null) {
