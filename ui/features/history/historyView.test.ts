@@ -4,6 +4,7 @@ import {
   careerSeasons,
   careerStartYear,
   driversOfTeam,
+  isActive,
   isProspect,
   noDriverStats,
   rankAmong,
@@ -40,6 +41,7 @@ beforeEach(() => {
   vi.mocked(ageIn).mockImplementation((_driver, year) => year - 2000);
   vi.mocked(statsOf).mockReturnValue(fakeCareerStats({}));
   vi.mocked(isProspect).mockReturnValue(false);
+  vi.mocked(isActive).mockImplementation((driver) => driver.retiredAfter === undefined);
   vi.mocked(noDriverStats).mockImplementation((id) => fakeDriverStats(id));
   vi.mocked(rankAmong).mockImplementation((carRating) => carRanks[carRating] ?? 0);
 });
@@ -137,22 +139,45 @@ describe('recordsView', () => {
     ]);
   });
 
-  it('marks every team the player has driven for, and only those', () => {
+  it("marks only the player's current team", () => {
     vi.mocked(statsOf).mockReturnValue(
       fakeCareerStats({
-        drivers: [fakeDriverStats('bea', { teamIds: ['alpha', 'gamma'] })],
-        teams: [
-          fakeTeamStats('alpha', { poles: 3 }),
-          fakeTeamStats('beta', { poles: 2 }),
-          fakeTeamStats('gamma', { poles: 1 }),
-        ],
+        drivers: [fakeDriverStats('bea', { teamIds: ['alpha', 'beta'] })],
+        teams: [fakeTeamStats('alpha', { poles: 3 }), fakeTeamStats('beta', { poles: 2 })],
       }),
     );
 
     expect(byTitle('Team poles')?.rows).toEqual([
       { id: 'alpha', name: 'Team alpha', value: 3, isPlayer: true },
       { id: 'beta', name: 'Team beta', value: 2, isPlayer: false },
-      { id: 'gamma', name: 'Team gamma', value: 1, isPlayer: true },
+    ]);
+  });
+
+  it('marks no team once the player has retired', () => {
+    vi.mocked(statsOf).mockReturnValue(
+      fakeCareerStats({
+        drivers: [fakeDriverStats('bea', { teamIds: ['alpha'] })],
+        teams: [fakeTeamStats('alpha', { poles: 3 })],
+      }),
+    );
+    const drivers = career.world.drivers.map((driver) =>
+      driver.id === 'bea' ? { ...driver, retiredAfter: 2026 } : driver,
+    );
+    const retired = { ...career, world: { ...career.world, drivers } };
+
+    expect(recordsView(retired).find((t) => t.title === 'Team poles')?.rows).toEqual([
+      { id: 'alpha', name: 'Team alpha', value: 3, isPlayer: false },
+    ]);
+  });
+
+  it('marks no team while the player has no seat', () => {
+    vi.mocked(statsOf).mockReturnValue(
+      fakeCareerStats({ teams: [fakeTeamStats('alpha', { poles: 3 })] }),
+    );
+    vi.mocked(teamOfDriver).mockReturnValue(undefined);
+
+    expect(byTitle('Team poles')?.rows).toEqual([
+      { id: 'alpha', name: 'Team alpha', value: 3, isPlayer: false },
     ]);
   });
 });
