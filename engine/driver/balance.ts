@@ -85,6 +85,11 @@ export const rookieBalanceSchema = z
      */
     racePaceAverage: z.number().min(0).max(MAX_RATING),
     racePaceSpread: z.number().min(0),
+    /**
+     * The highest race pace a prospect can arrive with: a draw above it arrives at it, so even an
+     * exceptional rookie still has growing to do.
+     */
+    maxRacePace: z.number().min(0).max(MAX_RATING),
     /** Qualifying pace is race pace plus or minus up to this much, uniformly. */
     qualifyingPaceOffset: z.number().min(0),
   })

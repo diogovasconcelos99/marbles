@@ -22,7 +22,7 @@
   "ageing": {
     "growthReferenceAge": 18,
     "growthAtReferenceAge": 3.5,
-    "peakFromAge": 27,
+    "peakFromAge": 29,
     "declineFromAge": 33,
     "declineReferenceAge": 48,
     "declineAtReferenceAge": 2.5,
@@ -55,8 +55,9 @@
     "youngestAge": 18,
     "oldestAge": 21,
     "oldestAgeOdds": 2.5,
-    "racePaceAverage": 78,
-    "racePaceSpread": 5.5,
+    "racePaceAverage": 64,
+    "racePaceSpread": 12.5,
+    "maxRacePace": 92,
     "qualifyingPaceOffset": 3
   }
 }
