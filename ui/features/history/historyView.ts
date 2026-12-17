@@ -1,4 +1,4 @@
-import { type Career } from '../../../engine';
+import { byId, isActive, teamOfDriver, type Career } from '../../../engine';
 import { namesOf } from '../../shared/names';
 import { compareNames } from '../../shared/sorting';
 import { statsOf } from '../../shared/statsCache';
@@ -36,6 +36,7 @@ export interface RecordRow {
   readonly id: string;
   readonly name: string;
   readonly value: number;
+  /** The player's driver, or the team they race for now. No team while retired or seatless. */
   readonly isPlayer: boolean;
 }
 
@@ -52,7 +53,9 @@ export const RECORD_ROWS = 5;
 export function recordsView(career: Career): RecordTable[] {
   const stats = statsOf(career);
   const names = namesOf(career);
-  const playerTeamIds = new Set(stats.drivers.get(career.playerDriverId)?.teamIds ?? []);
+  const player = byId(career.world.drivers, career.playerDriverId);
+  const playerTeamId =
+    player && isActive(player) ? teamOfDriver(career.season, career.playerDriverId) : undefined;
 
   const table = <T extends { readonly id: string }>(
     title: string,
@@ -67,8 +70,7 @@ export function recordsView(career: Career): RecordTable[] {
         id: item.id,
         name: kind === 'driver' ? names.driver(item.id) : names.team(item.id),
         value: value(item),
-        isPlayer:
-          kind === 'driver' ? item.id === career.playerDriverId : playerTeamIds.has(item.id),
+        isPlayer: item.id === (kind === 'driver' ? career.playerDriverId : playerTeamId),
       }))
       .filter((row) => row.value > 0)
       .sort((a, b) => b.value - a.value || compareNames(a.name, b.name))
