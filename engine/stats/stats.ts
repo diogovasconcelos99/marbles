@@ -8,7 +8,14 @@ import type { Entry, PointsSystem } from '../racing';
 import { carAndDriverPace, constructorStandings, driverStandings, type Standing } from '../racing';
 import type { Season } from '../season';
 import { driversOfTeam, isSeasonComplete, teamOfDriver, teamsOf } from '../season';
-import { average, compareIds, longestRun, sumBy } from '../shared';
+import {
+  compareIds,
+  longestRunAcross,
+  sum,
+  summariseRuns,
+  sumBy,
+  type RunSummary,
+} from '../shared';
 import type { World } from '../world';
 
 export interface HeadToHead {
@@ -135,6 +142,57 @@ export interface CareerStats {
   readonly champions: readonly Champion[];
 }
 
+/** One driver's season, with what their career totals need from it beyond the line. */
+interface DriverSeasonStats {
+  readonly driverId: string;
+  readonly line: DriverSeason;
+  /** Finishes that scored. */
+  readonly pointsFinishes: number;
+  readonly finishCount: number;
+  readonly finishPositionSum: number;
+  /** Null if the driver finished no race that season. */
+  readonly bestFinish: number | null;
+  /** Races started; a grid slot is counted for every race of the season. */
+  readonly gridCount: number;
+  /** 1-based grid positions of those races, added up. */
+  readonly gridPositionSum: number;
+  /** Where the driver's runs of race wins sit in the season. */
+  readonly winRuns: RunSummary;
+}
+
+/*
+ * Everything the career totals need from one season, in entry order. A season object never
+ * changes once made (every race and winter makes a new one), so this is worked out once per
+ * season object and points system and kept while the season is referenced.
+ */
+interface SeasonStats {
+  readonly drivers: readonly DriverSeasonStats[];
+  readonly teams: readonly { readonly teamId: string; readonly line: TeamSeason }[];
+  /** Undefined until the season is complete. */
+  readonly champion: Champion | undefined;
+}
+
+interface TitleTotals {
+  readonly titles: number;
+  readonly mostConsecutiveTitles: number;
+}
+
+/** Each driver's and team's per-season shares, gathered over seasons in order. */
+interface GatheredSeasons {
+  /** In order of first entry, as the stats maps are. */
+  readonly driverSeasonsById: ReadonlyMap<string, readonly DriverSeasonStats[]>;
+  readonly teamSeasonsById: ReadonlyMap<string, readonly TeamSeason[]>;
+  /** One per completed season, oldest first. */
+  readonly champions: readonly Champion[];
+}
+
+interface HistoryStats {
+  readonly gathered: GatheredSeasons;
+  readonly stats: CareerStats;
+  readonly driverTitles: ReadonlyMap<string, TitleTotals>;
+  readonly teamTitles: ReadonlyMap<string, TitleTotals>;
+}
+
 const NO_H2H: HeadToHead = {
   racesAhead: 0,
   racesBehind: 0,
@@ -158,14 +216,7 @@ function driverSeason(
   entry: Entry,
   standings: readonly Standing[],
   points: PointsSystem,
-): {
-  line: DriverSeason;
-  finishes: number[];
-  /** 1-based grid position of every race started. */
-  gridPositions: number[];
-  wonRace: boolean[];
-  scored: number;
-} {
+): DriverSeasonStats {
   const { driverId, teamId } = entry;
   const teammates = driversOfTeam(season, teamId).filter((id) => id !== driverId);
 
@@ -242,11 +293,15 @@ function driverSeason(
     },
   };
   return {
+    driverId,
     line,
-    finishes,
-    gridPositions,
-    wonRace,
-    scored,
+    pointsFinishes: scored,
+    finishCount: finishes.length,
+    finishPositionSum: sum(finishes),
+    bestFinish: finishes.length > 0 ? Math.min(...finishes) : null,
+    gridCount: gridPositions.length,
+    gridPositionSum: sum(gridPositions),
+    winRuns: summariseRuns(wonRace),
   };
 }
 
@@ -318,99 +373,262 @@ export function noDriverStats(id: string): DriverStats {
   };
 }
 
-/** Totals for every driver and team that has been entered in any of the seasons. */
-export function careerStats(seasons: readonly Season[], points: PointsSystem): CareerStats {
-  const driverLines = new Map<string, ReturnType<typeof driverSeason>[]>();
-  const teamLines = new Map<string, TeamSeason[]>();
+const NO_TITLES: TitleTotals = { titles: 0, mostConsecutiveTitles: 0 };
+
+/*
+ * Titles and the longest unbroken run of them for every id, from the title winners of the
+ * completed seasons in order, in one pass: only one id wins each season, so a run goes on while
+ * the same id keeps winning.
+ */
+function titleTotalsById(winnerIds: readonly string[]): ReadonlyMap<string, TitleTotals> {
+  const totals = new Map<string, TitleTotals>();
+  let currentRun = 0;
+  winnerIds.forEach((winnerId, index) => {
+    currentRun = winnerIds[index - 1] === winnerId ? currentRun + 1 : 1;
+    const previous = totals.get(winnerId) ?? NO_TITLES;
+    totals.set(winnerId, {
+      titles: previous.titles + 1,
+      mostConsecutiveTitles: Math.max(previous.mostConsecutiveTitles, currentRun),
+    });
+  });
+  return totals;
+}
+
+function computeSeasonStats(season: Season, points: PointsSystem): SeasonStats {
+  const drivers = driverStandings(season, points);
+  const teams = constructorStandings(season, points);
+
+  let champion: Champion | undefined;
+  const driverChampion = drivers[0];
+  const constructorChampion = teams[0];
+  if (isSeasonComplete(season) && driverChampion && constructorChampion) {
+    const driverTeamId = teamOfDriver(season, driverChampion.id);
+    if (driverTeamId === undefined) {
+      throw new RangeError(`The ${season.year} champion ${driverChampion.id} is not entered`);
+    }
+    champion = {
+      year: season.year,
+      driverId: driverChampion.id,
+      driverTeamId,
+      constructorId: constructorChampion.id,
+    };
+  }
+
+  return {
+    drivers: season.entries.map((entry) => driverSeason(season, entry, drivers, points)),
+    teams: teamsOf(season).map((teamId) => ({ teamId, line: teamSeason(season, teamId, teams) })),
+    champion,
+  };
+}
+
+/*
+ * Keyed by points system first, as the same season scores differently under another one. Both
+ * levels are weak, so a season or points system no longer referenced drops out with its stats.
+ */
+const seasonStatsCache = new WeakMap<PointsSystem, WeakMap<Season, SeasonStats>>();
+
+function seasonStatsOf(season: Season, points: PointsSystem): SeasonStats {
+  let seasonsForPoints = seasonStatsCache.get(points);
+  if (!seasonsForPoints) {
+    seasonsForPoints = new WeakMap();
+    seasonStatsCache.set(points, seasonsForPoints);
+  }
+  let stats = seasonsForPoints.get(season);
+  if (!stats) {
+    stats = computeSeasonStats(season, points);
+    seasonsForPoints.set(season, stats);
+  }
+  return stats;
+}
+
+function gatherSeasons(seasons: readonly Season[], points: PointsSystem): GatheredSeasons {
+  const driverSeasonsById = new Map<string, DriverSeasonStats[]>();
+  const teamSeasonsById = new Map<string, TeamSeason[]>();
   const champions: Champion[] = [];
 
   for (const season of seasons) {
-    const drivers = driverStandings(season, points);
-    const teams = constructorStandings(season, points);
-
-    for (const entry of season.entries) {
-      const lines = driverLines.get(entry.driverId) ?? [];
-      lines.push(driverSeason(season, entry, drivers, points));
-      driverLines.set(entry.driverId, lines);
+    const seasonStats = seasonStatsOf(season, points);
+    for (const driverSeasonStats of seasonStats.drivers) {
+      const driverSeasons = driverSeasonsById.get(driverSeasonStats.driverId) ?? [];
+      driverSeasons.push(driverSeasonStats);
+      driverSeasonsById.set(driverSeasonStats.driverId, driverSeasons);
     }
-    for (const teamId of teamsOf(season)) {
-      const lines = teamLines.get(teamId) ?? [];
-      lines.push(teamSeason(season, teamId, teams));
-      teamLines.set(teamId, lines);
+    for (const { teamId, line } of seasonStats.teams) {
+      const teamSeasons = teamSeasonsById.get(teamId) ?? [];
+      teamSeasons.push(line);
+      teamSeasonsById.set(teamId, teamSeasons);
     }
+    if (seasonStats.champion) champions.push(seasonStats.champion);
+  }
+  return { driverSeasonsById, teamSeasonsById, champions };
+}
 
-    const driverChampion = drivers[0];
-    const constructorChampion = teams[0];
-    if (isSeasonComplete(season) && driverChampion && constructorChampion) {
-      const driverTeamId = teamOfDriver(season, driverChampion.id);
-      if (driverTeamId === undefined) {
-        throw new RangeError(`The ${season.year} champion ${driverChampion.id} is not entered`);
-      }
-      champions.push({
-        year: season.year,
-        driverId: driverChampion.id,
-        driverTeamId,
-        constructorId: constructorChampion.id,
-      });
+function driverTotals(
+  id: string,
+  seasonsRaced: readonly DriverSeasonStats[],
+  { titles, mostConsecutiveTitles }: TitleTotals,
+): DriverStats {
+  const lines = seasonsRaced.map((s) => s.line);
+  const finishCount = sumBy(seasonsRaced, (s) => s.finishCount);
+  const gridCount = sumBy(seasonsRaced, (s) => s.gridCount);
+  const seasonBestFinishes = seasonsRaced.flatMap((s) =>
+    s.bestFinish === null ? [] : [s.bestFinish],
+  );
+  return {
+    id,
+    seasons: lines.length,
+    starts: sumBy(lines, (l) => l.starts),
+    wins: sumBy(lines, (l) => l.wins),
+    podiums: sumBy(lines, (l) => l.podiums),
+    pointsFinishes: sumBy(seasonsRaced, (s) => s.pointsFinishes),
+    dnfs: sumBy(lines, (l) => l.dnfs),
+    points: sumBy(lines, (l) => l.points),
+    titles,
+    bestFinish: seasonBestFinishes.length > 0 ? Math.min(...seasonBestFinishes) : null,
+    /* Whole-number sums, so the same to the bit as averaging every finish in one list. */
+    avgFinish:
+      finishCount > 0 ? sumBy(seasonsRaced, (s) => s.finishPositionSum) / finishCount : null,
+    poles: sumBy(lines, (l) => l.poles),
+    frontRows: sumBy(lines, (l) => l.frontRows),
+    winsFromPole: sumBy(lines, (l) => l.winsFromPole),
+    avgGrid: gridCount > 0 ? sumBy(seasonsRaced, (s) => s.gridPositionSum) / gridCount : null,
+    teamIds: [...new Set(lines.map((l) => l.teamId))],
+    headToHead: lines.reduce((total, l) => addHeadToHead(total, l.headToHead), NO_H2H),
+    longestWinStreak: longestRunAcross(seasonsRaced.map((s) => s.winRuns)),
+    mostConsecutiveTitles,
+    bySeason: lines,
+  };
+}
+
+function teamTotals(id: string, lines: readonly TeamSeason[], titles: TitleTotals): TeamStats {
+  return {
+    id,
+    seasons: lines.length,
+    starts: sumBy(lines, (l) => l.starts),
+    wins: sumBy(lines, (l) => l.wins),
+    podiums: sumBy(lines, (l) => l.podiums),
+    oneTwos: sumBy(lines, (l) => l.oneTwos),
+    dnfs: sumBy(lines, (l) => l.dnfs),
+    poles: sumBy(lines, (l) => l.poles),
+    points: sumBy(lines, (l) => l.points),
+    ...titles,
+    bySeason: lines,
+  };
+}
+
+const titlesOf = (titleTotals: ReadonlyMap<string, TitleTotals>, id: string) =>
+  titleTotals.get(id) ?? NO_TITLES;
+
+function totalsOf(gathered: GatheredSeasons): CareerStats {
+  const driverTitles = titleTotalsById(gathered.champions.map((c) => c.driverId));
+  const teamTitles = titleTotalsById(gathered.champions.map((c) => c.constructorId));
+  return {
+    drivers: new Map(
+      [...gathered.driverSeasonsById].map(([id, seasonsRaced]) => [
+        id,
+        driverTotals(id, seasonsRaced, titlesOf(driverTitles, id)),
+      ]),
+    ),
+    teams: new Map(
+      [...gathered.teamSeasonsById].map(([id, lines]) => [
+        id,
+        teamTotals(id, lines, titlesOf(teamTitles, id)),
+      ]),
+    ),
+    champions: gathered.champions,
+  };
+}
+
+/**
+ * Totals for every driver and team that has been entered in any of the seasons.
+ *
+ * Each season's share is worked out once per season object and reused; only the adding up is
+ * done on every call. For a running career, `runningCareerStats` reuses the adding up too.
+ */
+export function careerStats(seasons: readonly Season[], points: PointsSystem): CareerStats {
+  return totalsOf(gatherSeasons(seasons, points));
+}
+
+/*
+ * A career's history array is the same object for every race of a season and only replaced by
+ * the winter, so its totals are kept per array, under each points system.
+ */
+const historyStatsCache = new WeakMap<PointsSystem, WeakMap<readonly Season[], HistoryStats>>();
+
+function historyStatsOf(history: readonly Season[], points: PointsSystem): HistoryStats {
+  let historiesForPoints = historyStatsCache.get(points);
+  if (!historiesForPoints) {
+    historiesForPoints = new WeakMap();
+    historyStatsCache.set(points, historiesForPoints);
+  }
+  let historyStats = historiesForPoints.get(history);
+  if (!historyStats) {
+    const gathered = gatherSeasons(history, points);
+    historyStats = {
+      gathered,
+      stats: totalsOf(gathered),
+      driverTitles: titleTotalsById(gathered.champions.map((c) => c.driverId)),
+      teamTitles: titleTotalsById(gathered.champions.map((c) => c.constructorId)),
+    };
+    historiesForPoints.set(history, historyStats);
+  }
+  return historyStats;
+}
+
+/**
+ * The same as `careerStats([...history, currentSeason], points)`, for a running career. The
+ * totals over `history` are kept per history array, so after a race only the drivers and teams
+ * of the current season are totalled again, and the cost does not grow with the career.
+ */
+export function runningCareerStats(
+  history: readonly Season[],
+  currentSeason: Season,
+  points: PointsSystem,
+): CareerStats {
+  const past = historyStatsOf(history, points);
+  const current = seasonStatsOf(currentSeason, points);
+  const { champion } = current;
+
+  /* Only the drivers and teams of the current season, and so its champions, gain anything. */
+  const currentDriverSeasons = new Map<string, DriverSeasonStats[]>();
+  for (const driverSeasonStats of current.drivers) {
+    const driverSeasons = currentDriverSeasons.get(driverSeasonStats.driverId) ?? [];
+    driverSeasons.push(driverSeasonStats);
+    currentDriverSeasons.set(driverSeasonStats.driverId, driverSeasons);
+  }
+  const currentTeamSeasons = new Map<string, TeamSeason[]>();
+  for (const { teamId, line } of current.teams) {
+    const teamSeasons = currentTeamSeasons.get(teamId) ?? [];
+    teamSeasons.push(line);
+    currentTeamSeasons.set(teamId, teamSeasons);
+  }
+
+  const champions = champion ? [...past.gathered.champions, champion] : past.gathered.champions;
+  let { driverTitles, teamTitles } = past;
+  if (champion) {
+    driverTitles = titleTotalsById(champions.map((c) => c.driverId));
+    teamTitles = titleTotalsById(champions.map((c) => c.constructorId));
+    /* Champions are always entered, but their titles must be counted again either way. */
+    if (!currentDriverSeasons.has(champion.driverId))
+      currentDriverSeasons.set(champion.driverId, []);
+    if (!currentTeamSeasons.has(champion.constructorId)) {
+      currentTeamSeasons.set(champion.constructorId, []);
     }
   }
 
-  /* For each completed season in order, whether it was a title: built once per driver or team. */
-  const driverTitles = (id: string) => champions.map((c) => c.driverId === id);
-  const teamTitles = (id: string) => champions.map((c) => c.constructorId === id);
-  const titleTotals = (titleSeasons: readonly boolean[]) => ({
-    titles: titleSeasons.filter(Boolean).length,
-    mostConsecutiveTitles: longestRun(titleSeasons),
-  });
-
-  const driverStats = new Map<string, DriverStats>();
-  for (const [id, seasonsRaced] of driverLines) {
-    const lines = seasonsRaced.map((s) => s.line);
-    const finishes = seasonsRaced.flatMap((s) => s.finishes);
-    const gridPositions = seasonsRaced.flatMap((s) => s.gridPositions);
-    const { titles, mostConsecutiveTitles } = titleTotals(driverTitles(id));
-    driverStats.set(id, {
-      id,
-      seasons: lines.length,
-      starts: sumBy(lines, (l) => l.starts),
-      wins: sumBy(lines, (l) => l.wins),
-      podiums: sumBy(lines, (l) => l.podiums),
-      pointsFinishes: sumBy(seasonsRaced, (s) => s.scored),
-      dnfs: sumBy(lines, (l) => l.dnfs),
-      points: sumBy(lines, (l) => l.points),
-      titles,
-      bestFinish: finishes.length > 0 ? Math.min(...finishes) : null,
-      avgFinish: finishes.length > 0 ? average(finishes) : null,
-      poles: sumBy(lines, (l) => l.poles),
-      frontRows: sumBy(lines, (l) => l.frontRows),
-      winsFromPole: sumBy(lines, (l) => l.winsFromPole),
-      avgGrid: gridPositions.length > 0 ? average(gridPositions) : null,
-      teamIds: [...new Set(lines.map((l) => l.teamId))],
-      headToHead: lines.reduce((total, l) => addHeadToHead(total, l.headToHead), NO_H2H),
-      longestWinStreak: longestRun(seasonsRaced.flatMap((s) => s.wonRace)),
-      mostConsecutiveTitles,
-      bySeason: lines,
-    });
+  /* Copying keeps the order of first entry: drivers new this season go to the end. */
+  const drivers = new Map(past.stats.drivers);
+  for (const [id, seasonsThisYear] of currentDriverSeasons) {
+    const seasonsRaced = [...(past.gathered.driverSeasonsById.get(id) ?? []), ...seasonsThisYear];
+    drivers.set(id, driverTotals(id, seasonsRaced, titlesOf(driverTitles, id)));
+  }
+  const teams = new Map(past.stats.teams);
+  for (const [id, linesThisYear] of currentTeamSeasons) {
+    const lines = [...(past.gathered.teamSeasonsById.get(id) ?? []), ...linesThisYear];
+    teams.set(id, teamTotals(id, lines, titlesOf(teamTitles, id)));
   }
 
-  const teamStats = new Map<string, TeamStats>();
-  for (const [id, lines] of teamLines) {
-    teamStats.set(id, {
-      id,
-      seasons: lines.length,
-      starts: sumBy(lines, (l) => l.starts),
-      wins: sumBy(lines, (l) => l.wins),
-      podiums: sumBy(lines, (l) => l.podiums),
-      oneTwos: sumBy(lines, (l) => l.oneTwos),
-      dnfs: sumBy(lines, (l) => l.dnfs),
-      poles: sumBy(lines, (l) => l.poles),
-      points: sumBy(lines, (l) => l.points),
-      ...titleTotals(teamTitles(id)),
-      bySeason: lines,
-    });
-  }
-
-  return { drivers: driverStats, teams: teamStats, champions };
+  return { drivers, teams, champions };
 }
 
 /**
