@@ -62,6 +62,7 @@ export const fakeBalance: Balance = {
     oldestAgeOdds: 2.5,
     racePaceAverage: 78,
     racePaceSpread: 5.5,
+    maxRacePace: 99,
     qualifyingPaceOffset: 3,
   },
 };

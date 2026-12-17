@@ -118,6 +118,22 @@ describe('createProspect', () => {
     }
   });
 
+  it('caps race pace on arrival at maxRacePace, and keeps draws below it as they are', () => {
+    const maxRacePace = 85;
+    const cappedWorld = worldWith({ racePaceAverage: 85, racePaceSpread: 10, maxRacePace });
+    const uncappedWorld = worldWith({ racePaceAverage: 85, racePaceSpread: 10, maxRacePace: 99 });
+    let cappedDraws = 0;
+
+    for (let seed = 0; seed < 50; seed++) {
+      const { driver: capped } = createProspect(cappedWorld, YEAR, new Set(), createRng(seed));
+      const { driver: uncapped } = createProspect(uncappedWorld, YEAR, new Set(), createRng(seed));
+      expect(capped.racePace).toBe(Math.min(uncapped.racePace, maxRacePace));
+      if (uncapped.racePace > maxRacePace) cappedDraws++;
+    }
+
+    expect(cappedDraws).toBeGreaterThan(0);
+  });
+
   it('takes names only from the nationality it picked', () => {
     for (let seed = 0; seed < 50; seed++) {
       const { driver } = createProspect(baseWorld, YEAR, new Set(), createRng(seed));

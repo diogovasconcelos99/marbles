@@ -68,7 +68,14 @@ export function createProspect(
   rng: Rng,
 ): { driver: Driver; rng: Rng } {
   const { rookies } = world.balance;
-  const { youngestAge, oldestAge, racePaceAverage, racePaceSpread, qualifyingPaceOffset } = rookies;
+  const {
+    youngestAge,
+    oldestAge,
+    racePaceAverage,
+    racePaceSpread,
+    maxRacePace,
+    qualifyingPaceOffset,
+  } = rookies;
   const ages = Array.from({ length: oldestAge - youngestAge + 1 }, (_, i) => youngestAge + i);
 
   const nationalityDraw = nextWeightedIndex(
@@ -87,7 +94,9 @@ export function createProspect(
   const age = ages[ageDraw.value] ?? youngestAge;
 
   const paceDraw = nextGaussian(ageDraw.rng);
-  const racePace = clampRating(racePaceAverage + paceDraw.value * racePaceSpread);
+  const racePace = clampRating(
+    Math.min(racePaceAverage + paceDraw.value * racePaceSpread, maxRacePace),
+  );
   const offsetDraw = nextFloat(paceDraw.rng);
   const qualifyingPace = clampRating(racePace + (offsetDraw.value * 2 - 1) * qualifyingPaceOffset);
 
