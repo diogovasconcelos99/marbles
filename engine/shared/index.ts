@@ -11,13 +11,17 @@ export {
   closeGap,
   compareIds,
   longestRun,
+  longestRunAcross,
   portableExp,
   portablePow2,
   rankAmong,
   square,
   squaredRamp,
   standardDeviation,
+  sum,
   sumBy,
+  summariseRuns,
+  type RunSummary,
 } from './math';
 export {
   createRng,

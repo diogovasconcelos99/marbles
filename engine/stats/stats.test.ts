@@ -3,7 +3,7 @@ import type { Entry, PointsSystem, RaceResult } from '../racing';
 import { carAndDriverPace, constructorStandings, driverStandings, type Standing } from '../racing';
 import type { Season } from '../season';
 import type { World } from '../world';
-import { careerStats, expectedPositions, noDriverStats } from './stats';
+import { careerStats, expectedPositions, noDriverStats, runningCareerStats } from './stats';
 
 /*
  * The standings and the race model are mocked: these tests cover what the stats count from the
@@ -301,7 +301,8 @@ describe('careerStats', () => {
   });
 
   it('counts back-to-back titles', () => {
-    const first = seasons[0] as Season;
+    /* A copy, so its stats are worked out under the tables below rather than reused. */
+    const first = { ...(seasons[0] as Season) };
     /* The same season twice, so the same champions twice. */
     vi.mocked(driverStandings).mockReturnValue(driverTables[2026] ?? []);
     vi.mocked(constructorStandings).mockReturnValue(teamTables[2026] ?? []);
@@ -313,12 +314,116 @@ describe('careerStats', () => {
   });
 
   it('asks the standings for every season, with the points table', () => {
-    careerStats(seasons, points);
+    /* Copies, as the stats of the seasons themselves were worked out when the file loaded. */
+    const copies = seasons.map((s) => ({ ...s }));
+    careerStats(copies, points);
 
-    for (const season of seasons) {
+    for (const season of copies) {
       expect(driverStandings).toHaveBeenCalledWith(season, points);
       expect(constructorStandings).toHaveBeenCalledWith(season, points);
     }
+  });
+
+  describe('reusing season stats', () => {
+    it('works out each season object once per points system', () => {
+      const copies = seasons.map((s) => ({ ...s }));
+      careerStats(copies, points);
+      careerStats(copies.slice(0, 2), points);
+
+      expect(driverStandings).toHaveBeenCalledTimes(copies.length);
+      expect(constructorStandings).toHaveBeenCalledTimes(copies.length);
+    });
+
+    it('works a season out again under another points system', () => {
+      const copies = seasons.map((s) => ({ ...s }));
+      const otherPoints: PointsSystem = { race: [25, 18, 15] };
+      careerStats(copies, points);
+      careerStats(copies, otherPoints);
+
+      expect(driverStandings).toHaveBeenCalledTimes(copies.length * 2);
+      expect(driverStandings).toHaveBeenCalledWith(copies[0], otherPoints);
+    });
+
+    it('gives the same stats from reused seasons as from new ones', () => {
+      expect(careerStats(seasons, points)).toEqual(
+        careerStats(
+          seasons.map((s) => ({ ...s })),
+          points,
+        ),
+      );
+    });
+
+    it('joins win streaks across seasons, skipping seasons not entered', () => {
+      const allAna = (year: number) =>
+        season(year, [race(['ana', 'bea', 'carl', 'dan']), race(['ana', 'bea', 'carl', 'dan'])]);
+      const withoutAna = (year: number) => ({
+        ...season(year, [race(['bea', 'carl', 'dan'])], 1),
+        entries: entries.filter((entry) => entry.driverId !== 'ana'),
+      });
+      vi.mocked(driverStandings).mockReturnValue([]);
+      vi.mocked(constructorStandings).mockReturnValue([]);
+      /* Wins the last race of 2026, all of 2027, sits out 2028, wins the first race of 2029. */
+      const streak = careerStats(
+        [
+          season(2026, [race(['bea', 'ana']), race(['ana', 'bea'])]),
+          allAna(2027),
+          withoutAna(2028),
+          season(2029, [race(['ana', 'bea']), race(['bea', 'ana'])]),
+        ],
+        points,
+      );
+      useSeasonTables();
+
+      expect(streak.drivers.get('ana')?.longestWinStreak).toBe(4);
+    });
+  });
+
+  describe('runningCareerStats', () => {
+    /* Copies, so nothing worked out by earlier tests is reused. */
+    const copies = () => seasons.map((s) => ({ ...s }));
+
+    it('gives the same stats as careerStats over the history and current season', () => {
+      const [first, second, third] = copies() as [Season, Season, Season];
+
+      expect(runningCareerStats([first, second], third, points)).toEqual(
+        careerStats([first, second, third], points),
+      );
+    });
+
+    it('counts the titles of a current season once it is complete', () => {
+      const [first, second] = copies() as [Season, Season];
+      const running = runningCareerStats([first], second, points);
+
+      expect(running).toEqual(careerStats([first, second], points));
+      expect(running.champions.map((champion) => champion.driverId)).toEqual(['ana', 'carl']);
+      expect(running.drivers.get('carl')?.titles).toBe(1);
+      expect(running.teams.get('beta')?.titles).toBe(1);
+    });
+
+    it('totals the history once per history array, then only the current season', () => {
+      const [first, second, third] = copies() as [Season, Season, Season];
+      const history = [first, second];
+      runningCareerStats(history, third, points);
+      vi.mocked(driverStandings).mockClear();
+
+      /* The next race: a new current season object, the same history array. */
+      const nextRace = runningCareerStats(history, { ...third }, points);
+
+      expect(driverStandings).toHaveBeenCalledTimes(1);
+      expect(nextRace).toEqual(careerStats([first, second, third], points));
+    });
+
+    it('lists drivers new in the current season after those of the history', () => {
+      const [first, second] = copies() as [Season, Season];
+      const withoutDan = {
+        ...first,
+        entries: entries.filter((entry) => entry.driverId !== 'dan'),
+      };
+
+      expect([...runningCareerStats([withoutDan], second, points).drivers.keys()]).toEqual([
+        ...careerStats([withoutDan, second], points).drivers.keys(),
+      ]);
+    });
   });
 
   it('is empty without seasons', () => {

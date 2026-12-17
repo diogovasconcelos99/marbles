@@ -8,6 +8,18 @@
  * not use them (ESLint enforces this) and uses the versions here instead.
  */
 
+/** Where the runs of `true` sit in one stretch of flags, so stretches can be joined later. */
+export interface RunSummary {
+  /** Run from the first flag; 0 if the first is false. */
+  readonly atStart: number;
+  /** Run up to and including the last flag; 0 if the last is false. */
+  readonly atEnd: number;
+  /** `longestRun` of the stretch. */
+  readonly longest: number;
+  /** Every flag is true, so the whole stretch is one run. True for an empty stretch. */
+  readonly allTrue: boolean;
+}
+
 export function sum(values: readonly number[]): number {
   return values.reduce((total, value) => total + value, 0);
 }
@@ -120,6 +132,36 @@ export function longestRun(flags: readonly boolean[]): number {
   for (const flag of flags) {
     current = flag ? current + 1 : 0;
     longest = Math.max(longest, current);
+  }
+  return longest;
+}
+
+export function summariseRuns(flags: readonly boolean[]): RunSummary {
+  const firstFalse = flags.indexOf(false);
+  const lastFalse = flags.lastIndexOf(false);
+  return {
+    atStart: firstFalse < 0 ? flags.length : firstFalse,
+    atEnd: lastFalse < 0 ? flags.length : flags.length - 1 - lastFalse,
+    longest: longestRun(flags),
+    allTrue: firstFalse < 0,
+  };
+}
+
+/**
+ * `longestRun` of the stretches joined end to end, worked out from their summaries alone: a run
+ * that reaches the end of one stretch carries on into the next.
+ */
+export function longestRunAcross(summaries: readonly RunSummary[]): number {
+  let longest = 0;
+  let current = 0;
+  for (const summary of summaries) {
+    if (summary.allTrue) {
+      current += summary.longest;
+    } else {
+      longest = Math.max(longest, current + summary.atStart);
+      current = summary.atEnd;
+    }
+    longest = Math.max(longest, summary.longest, current);
   }
   return longest;
 }

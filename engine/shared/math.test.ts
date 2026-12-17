@@ -6,6 +6,7 @@ import {
   closeGap,
   compareIds,
   longestRun,
+  longestRunAcross,
   portableExp,
   portablePow2,
   rankAmong,
@@ -14,7 +15,9 @@ import {
   standardDeviation,
   sum,
   sumBy,
+  summariseRuns,
 } from './math';
+import { createRng, nextFloat, nextInt, type Rng } from './rng';
 
 describe('math helpers', () => {
   it('sums values and values of items', () => {
@@ -44,6 +47,60 @@ describe('math helpers', () => {
     expect(longestRun([true, false, true, true, true, false, true])).toBe(3);
     expect(longestRun([false, false])).toBe(0);
     expect(longestRun([])).toBe(0);
+  });
+
+  it('summarises where the runs of true sit', () => {
+    expect(summariseRuns([true, true, false, true, true, true, false, true])).toEqual({
+      atStart: 2,
+      atEnd: 1,
+      longest: 3,
+      allTrue: false,
+    });
+    expect(summariseRuns([false, true])).toEqual({
+      atStart: 0,
+      atEnd: 1,
+      longest: 1,
+      allTrue: false,
+    });
+    expect(summariseRuns([true, true])).toEqual({
+      atStart: 2,
+      atEnd: 2,
+      longest: 2,
+      allTrue: true,
+    });
+    expect(summariseRuns([])).toEqual({ atStart: 0, atEnd: 0, longest: 0, allTrue: true });
+  });
+
+  it('joins runs across stretches, through empty and all-true ones', () => {
+    const across = (...stretches: boolean[][]) => longestRunAcross(stretches.map(summariseRuns));
+
+    expect(across([false, true], [], [true, true], [true, false])).toBe(4);
+    expect(across([true], [false], [true])).toBe(1);
+    expect(across([false, true, true, true, false], [true])).toBe(3);
+    expect(across()).toBe(0);
+  });
+
+  it('joins runs exactly as longestRun over the stretches end to end', () => {
+    let rng: Rng = createRng(84);
+    const draw = (max: number) => {
+      const next = nextInt(rng, 0, max);
+      rng = next.rng;
+      return next.value;
+    };
+    const flag = (chanceOfTrue: number) => {
+      const next = nextFloat(rng);
+      rng = next.rng;
+      return next.value < chanceOfTrue;
+    };
+
+    for (let trial = 0; trial < 500; trial++) {
+      const chanceOfTrue = [0.2, 0.5, 0.9, 1][trial % 4] ?? 0.5;
+      const stretches = Array.from({ length: draw(8) }, () =>
+        Array.from({ length: draw(6) }, () => flag(chanceOfTrue)),
+      );
+
+      expect(longestRunAcross(stretches.map(summariseRuns))).toBe(longestRun(stretches.flat()));
+    }
   });
 
   it('orders ids by code unit', () => {

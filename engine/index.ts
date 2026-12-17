@@ -62,6 +62,7 @@ export {
   careerStats,
   expectedPositions,
   noDriverStats,
+  runningCareerStats,
   type CareerStats,
   type Champion,
   type DriverSeason,
