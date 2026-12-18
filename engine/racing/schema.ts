@@ -22,8 +22,9 @@ export const circuitSchema = z
     laps: z.number().int().min(1),
     /**
      * The time a pit stop costs against staying out, in seconds: the pit lane at its speed limit
-     * and the stop itself. The seed data uses formula1.com's 2026 "pit stop time loss" figures,
-     * except Madring's: formula1.com lists none, so it is an estimate for its long pit lane.
+     * and the stop itself. The seed data uses each circuit's typical time in the pit lane at its 2026
+     * race, from formula1.com's pit stop summaries: the median stop, after leaving out the stops more
+     * than 10% slower than the median.
      */
     pitLossInSeconds: z.number().positive(),
     /**
