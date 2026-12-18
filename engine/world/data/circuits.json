@@ -2,116 +2,185 @@
   {
     "id": "albert-park",
     "name": "Albert Park Circuit",
-    "country": "Australia"
+    "country": "Australia",
+    "laps": 58,
+    "pitLossSeconds": 19.3,
+    "tyreStress": 1
   },
   {
     "id": "shanghai",
     "name": "Shanghai International Circuit",
-    "country": "China"
+    "country": "China",
+    "laps": 56,
+    "pitLossSeconds": 23.67,
+    "tyreStress": 3
   },
   {
     "id": "suzuka",
     "name": "Suzuka Circuit",
-    "country": "Japan"
+    "country": "Japan",
+    "laps": 53,
+    "pitLossSeconds": 23.75,
+    "tyreStress": 5
   },
   {
     "id": "miami",
     "name": "Miami International Autodrome",
-    "country": "United States"
+    "country": "United States",
+    "laps": 57,
+    "pitLossSeconds": 18.76,
+    "tyreStress": 1
   },
   {
     "id": "gilles-villeneuve",
     "name": "Circuit Gilles Villeneuve",
-    "country": "Canada"
+    "country": "Canada",
+    "laps": 70,
+    "pitLossSeconds": 18.25,
+    "tyreStress": 1
   },
   {
     "id": "monaco",
     "name": "Circuit de Monaco",
-    "country": "Monaco"
+    "country": "Monaco",
+    "laps": 78,
+    "pitLossSeconds": 19.92,
+    "tyreStress": 1
   },
   {
     "id": "barcelona-catalunya",
     "name": "Circuit de Barcelona-Catalunya",
-    "country": "Spain"
+    "country": "Spain",
+    "laps": 66,
+    "pitLossSeconds": 22.96,
+    "tyreStress": 3
   },
   {
     "id": "red-bull-ring",
     "name": "Red Bull Ring",
-    "country": "Austria"
+    "country": "Austria",
+    "laps": 71,
+    "pitLossSeconds": 20.02,
+    "tyreStress": 1
   },
   {
     "id": "silverstone",
     "name": "Silverstone Circuit",
-    "country": "United Kingdom"
+    "country": "United Kingdom",
+    "laps": 52,
+    "pitLossSeconds": 20.0,
+    "tyreStress": 5
   },
   {
     "id": "spa-francorchamps",
     "name": "Circuit de Spa-Francorchamps",
-    "country": "Belgium"
+    "country": "Belgium",
+    "laps": 44,
+    "pitLossSeconds": 18.5,
+    "tyreStress": 3
   },
   {
     "id": "hungaroring",
     "name": "Hungaroring",
-    "country": "Hungary"
+    "country": "Hungary",
+    "laps": 70,
+    "pitLossSeconds": 20.56,
+    "tyreStress": 1
   },
   {
     "id": "zandvoort",
     "name": "Circuit Zandvoort",
-    "country": "Netherlands"
+    "country": "Netherlands",
+    "laps": 72,
+    "pitLossSeconds": 18.09,
+    "tyreStress": 3
   },
   {
     "id": "monza",
     "name": "Autodromo Nazionale Monza",
-    "country": "Italy"
+    "country": "Italy",
+    "laps": 53,
+    "pitLossSeconds": 24.14,
+    "tyreStress": 1
   },
   {
     "id": "madring",
     "name": "Madring",
-    "country": "Spain"
+    "country": "Spain",
+    "laps": 57,
+    "pitLossSeconds": 21.0,
+    "tyreStress": 3
   },
   {
     "id": "baku",
     "name": "Baku City Circuit",
-    "country": "Azerbaijan"
+    "country": "Azerbaijan",
+    "laps": 51,
+    "pitLossSeconds": 19.27,
+    "tyreStress": 1
   },
   {
     "id": "sepang",
     "name": "Sepang International Circuit",
-    "country": "Malaysia"
+    "country": "Malaysia",
+    "laps": 56,
+    "pitLossSeconds": 23.7,
+    "tyreStress": 3
   },
   {
     "id": "marina-bay",
     "name": "Marina Bay Street Circuit",
-    "country": "Singapore"
+    "country": "Singapore",
+    "laps": 62,
+    "pitLossSeconds": 22.44,
+    "tyreStress": 1
   },
   {
     "id": "circuit-of-the-americas",
     "name": "Circuit of the Americas",
-    "country": "United States"
+    "country": "United States",
+    "laps": 56,
+    "pitLossSeconds": 19.9,
+    "tyreStress": 3
   },
   {
     "id": "hermanos-rodriguez",
     "name": "Autódromo Hermanos Rodríguez",
-    "country": "Mexico"
+    "country": "Mexico",
+    "laps": 71,
+    "pitLossSeconds": 21.78,
+    "tyreStress": 1
   },
   {
     "id": "interlagos",
     "name": "Autódromo José Carlos Pace",
-    "country": "Brazil"
+    "country": "Brazil",
+    "laps": 71,
+    "pitLossSeconds": 21.83,
+    "tyreStress": 1
   },
   {
     "id": "las-vegas",
     "name": "Las Vegas Strip Circuit",
-    "country": "United States"
+    "country": "United States",
+    "laps": 50,
+    "pitLossSeconds": 19.96,
+    "tyreStress": 1
   },
   {
     "id": "lusail",
     "name": "Lusail International Circuit",
-    "country": "Qatar"
+    "country": "Qatar",
+    "laps": 57,
+    "pitLossSeconds": 26.17,
+    "tyreStress": 5
   },
   {
     "id": "yas-marina",
     "name": "Yas Marina Circuit",
-    "country": "United Arab Emirates"
+    "country": "United Arab Emirates",
+    "laps": 58,
+    "pitLossSeconds": 21.84,
+    "tyreStress": 1
   }
 ]

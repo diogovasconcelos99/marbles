@@ -12,6 +12,19 @@ export const circuitSchema = z
     name,
     /** Where the circuit is, in English. Not always the country a race is named after. */
     country: name,
+    /** How many laps a race here lasts. */
+    laps: z.number().int().min(1),
+    /**
+     * The time a pit stop costs against staying out, in seconds: the pit lane at its speed limit
+     * and the stop itself. The seed data uses formula1.com's 2026 "pit stop time loss" figures.
+     */
+    pitLossSeconds: z.number().positive(),
+    /**
+     * How hard the circuit is on tyres, from 1 (gentle) to 5 (severe). The tyre model turns it into
+     * how fast tyres wear. The seed data takes it from the hardest compound Pirelli brought in 2026:
+     * C1 is 5, C2 is 3 and C3 is 1.
+     */
+    tyreStress: z.number().int().min(1).max(5),
   })
   .readonly();
 

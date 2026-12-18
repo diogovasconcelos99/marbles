@@ -115,9 +115,30 @@ export const fakeWorld: World = worldSchema.parse({
     fakeDriver('hugo-horta', 'Portugal', 2003, 2025, 76, 78),
   ],
   circuits: [
-    { id: 'north', name: 'North Ring', country: 'Portugal' },
-    { id: 'south', name: 'South Park', country: 'United Kingdom' },
-    { id: 'east', name: 'East Loop', country: 'Portugal' },
+    {
+      id: 'north',
+      name: 'North Ring',
+      country: 'Portugal',
+      laps: 60,
+      pitLossSeconds: 20,
+      tyreStress: 3,
+    },
+    {
+      id: 'south',
+      name: 'South Park',
+      country: 'United Kingdom',
+      laps: 52,
+      pitLossSeconds: 22,
+      tyreStress: 5,
+    },
+    {
+      id: 'east',
+      name: 'East Loop',
+      country: 'Portugal',
+      laps: 70,
+      pitLossSeconds: 18,
+      tyreStress: 1,
+    },
   ],
   entries: [
     seat('ana-alves', 'alpha', 2028),

@@ -51,7 +51,7 @@ const rngAt = (state: number): Rng => ({ state });
 /** A distinct world for each step, so a test can tell which one was handed on. */
 const stepWorld = (label: string): World => ({
   ...world,
-  circuits: [{ id: label, name: label, country: label }],
+  circuits: [{ id: label, name: label, country: label, laps: 1, pitLossSeconds: 1, tyreStress: 1 }],
 });
 
 const result: RaceResult = { circuitId: 'north', grid: [], classified: [], retired: [] };
