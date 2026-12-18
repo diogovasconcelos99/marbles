@@ -12,6 +12,7 @@ import {
   type Standing,
 } from '../engine';
 import { BALANCE_TARGET, summarise } from '../scripts/stats';
+import { LONG_TEST_TIMEOUT_MS } from './timeouts';
 
 const world = loadSeedWorld();
 
@@ -39,7 +40,7 @@ describe('season snapshots', () => {
     }).toMatchSnapshot();
   });
 
-  it('keeps the title spread over 500 seasons', () => {
+  it('keeps the title spread over 500 seasons', { timeout: LONG_TEST_TIMEOUT_MS }, () => {
     const spread = summarise(world, 500, 1)
       .drivers.filter((driver) => driver.titleShare > 0)
       .map((driver) => `${driver.id} ${(driver.titleShare * 100).toFixed(1)}%`);

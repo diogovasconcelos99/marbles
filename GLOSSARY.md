@@ -63,14 +63,16 @@ Terms for the race model of Milestone 4. The code takes them up as that mileston
   it once it stops. **Overcut**: staying out longer to the same end. `[racing]`
 - **Held up**: a car close behind the car ahead but not quick enough to pass it, so it ends the
   lap the **following gap** behind. To pass, a car must start the lap within the **gap
-  threshold** of the car ahead and lap more than the **pace delta** quicker. `[racing]`
+  threshold** of the car ahead and be more than the **pace delta** quicker on the lap, judged on
+  both cars' pace and tyres in clean air, without the lap's noise. `[racing]`
 - **Race state**: a race in progress: lap, gaps, each car's tyres and its strategy. It moves on
   only through race actions, so the same seed and actions always give the same race. `[racing]`
 - **Race action**: a choice that changes a race state, such as choosing the starting compound or
   making a stop. A strategy is applied as race actions. `[racing]`
-- **Race seed**: the seed a race is run with, drawn from the career's random numbers when the
-  race starts. The race uses only its own randomness, so strategy choices never change later
-  races. `[racing]`
+- **Race seed**: the seed a race weekend is run with, drawn from the career's random numbers
+  (one draw a race) when the weekend starts. Qualifying, the AI strategies and the race take
+  their randomness from it, in that order, so strategy choices never change later races.
+  `[racing]`
 - **Decision point**: a moment in a race when it stops for the player to choose, such as a pit
   window (box now, or stay out). `[racing]`
 - **Quick sim**: running a race to the flag with no decision points, every car on its strategy.

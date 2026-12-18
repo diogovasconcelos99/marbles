@@ -4,12 +4,12 @@
  * every lap, so the same plans are fastest for every car, and one list per circuit serves the
  * whole grid and the player's suggestion.
  *
- * AI cars then vary around the fastest plan, with draws from the race seed taken after the race's
- * own draws, by grid slot, so a car's strategy depends only on the race and its grid slot.
+ * AI cars then vary around the fastest plan, with draws from the race seed taken after qualifying's
+ * (see weekendDraws.ts), by grid slot, so a car's strategy depends only on the race seed and its
+ * grid slot.
  */
 import { clamp, floatAtDraw, MAX_RATING } from '../shared';
 import type { RaceBalance, TyreBalance } from './balance';
-import { raceDrawCount } from './raceState';
 import {
   tyreCompoundSchema,
   type Circuit,
@@ -19,6 +19,7 @@ import {
   type TyreCompound,
 } from './schema';
 import { lapTime, wearMultiplier } from './tyres';
+import { firstStrategyDraw, STRATEGY_DRAWS_PER_CAR } from './weekendDraws';
 
 /** A plan for a circuit, with how it compares to the fastest one. */
 export interface StrategyOption {
@@ -39,10 +40,11 @@ export interface AiStrategySetup {
   readonly balance: RaceBalance;
 }
 
-/* Plans have one or two stops: three stops are never close to the fastest plan. */
-const MOST_STOPS = 2;
-/* Each car's strategy draws: one to pick its plan, then one to move each of its stops. */
-const STRATEGY_DRAWS_PER_CAR = 1 + MOST_STOPS;
+/*
+ * Plans have one or two stops: three stops are never close to the fastest plan. Each car's draws,
+ * `STRATEGY_DRAWS_PER_CAR`, are one to pick its plan and one to move each of these stops.
+ */
+const MOST_STOPS = STRATEGY_DRAWS_PER_CAR - 1;
 
 /* One stint of a plan while its laps are being shared out. */
 interface StintPlan {
@@ -121,10 +123,10 @@ export function aiStrategies({
     planWindowInSeconds === 0 ? 1 : 1 - option.timeBehindFastestInSeconds / planWindowInSeconds,
   );
 
-  const firstStrategyDraw = raceDrawCount(grid.length, circuit.laps);
+  const firstDrawOfAll = firstStrategyDraw(grid.length);
   return Object.fromEntries(
     grid.map((entry, gridSlot) => {
-      const firstDraw = firstStrategyDraw + gridSlot * STRATEGY_DRAWS_PER_CAR;
+      const firstDraw = firstDrawOfAll + gridSlot * STRATEGY_DRAWS_PER_CAR;
       const { strategy } = weightedPick(choices, weights, floatAtDraw(seed, firstDraw));
       const stops = shiftStops(strategy.stops, circuit.laps, maxStopLapShift, (stopIndex) =>
         floatAtDraw(seed, firstDraw + 1 + stopIndex),

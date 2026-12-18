@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { createRng, floatAtDraw, nextFloat, nextInt, nextWeightedIndex, type Rng } from './rng';
+import {
+  createRng,
+  floatAtDraw,
+  isUint32,
+  nextFloat,
+  nextInt,
+  nextUint32,
+  nextWeightedIndex,
+  type Rng,
+} from './rng';
 
 function sequence(rng: Rng, length: number): number[] {
   const values: number[] = [];
@@ -83,6 +92,19 @@ describe('floatAtDraw', () => {
     expect(() => floatAtDraw(-1, 0)).toThrow(RangeError);
     expect(() => floatAtDraw(1, -1)).toThrow(RangeError);
     expect(() => floatAtDraw(1, 0.5)).toThrow(RangeError);
+  });
+});
+
+describe('nextUint32', () => {
+  it('is the draw nextFloat gives, as a whole number below 2^32, and moves on by one draw', () => {
+    for (const seed of [0, 42, 0xffff_ffff]) {
+      const asInteger = nextUint32(createRng(seed));
+      const asFloat = nextFloat(createRng(seed));
+
+      expect(isUint32(asInteger.value)).toBe(true);
+      expect(asInteger.value / 0x1_0000_0000).toBe(asFloat.value);
+      expect(asInteger.rng).toEqual(asFloat.rng);
+    }
   });
 });
 

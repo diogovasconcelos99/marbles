@@ -7,8 +7,8 @@
  * qualifying pace, car ratings, the grid, retirements and rookies. Every season gets a column, and
  * seasons under new regulations are highlighted. With --runs as well, that many careers are played
  * from consecutive seeds and only their retirements, rookies and grid are summed up. With
- * --race-outcomes, the races of that many independent seasons are raced again with the race state
- * and their outcomes are set against real Formula 1 (see raceOutcomes.ts).
+ * --race-outcomes, the races of that many independent seasons are set against real Formula 1 (see
+ * raceOutcomes.ts).
  */
 import { parseArgs, styleText } from 'node:util';
 import { byId, loadSeedWorld, type World } from '../engine';
@@ -139,7 +139,7 @@ function printIndependentSeasons(world: World) {
   });
 
   console.log(
-    `\nWon from pole: ${percent(poleWinShare, 1)} (target about 55%), ` +
+    `\nWon from pole: ${percent(poleWinShare, 1)} (real F1 ${percent(REAL_RACE_OUTCOMES.poleWinShare, 1)}), ` +
       `from the front row: ${percent(frontRowWinShare, 1)}, ` +
       `finishers end ${averagePlacesMoved.toFixed(1)} places from where they started`,
   );

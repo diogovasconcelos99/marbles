@@ -3,16 +3,17 @@
  * as race actions before the start, and `stepLap` runs one lap for every car at a time: lap times
  * from the tyre model, overtaking, pit stops and mechanical failures. `runToFlag` runs every lap
  * still to come at once (the quick sim), and `raceResultOf` turns the finished race into a race
- * result. Nothing in a season uses it yet.
+ * result: seasons race this way, through `simulateRace`.
  *
- * All of a race's randomness comes from its seed, and each car's draws on each lap are picked by
- * its grid slot and the lap alone (`floatAtDraw`), so the same seed and actions always give the
- * same race, and changing one car's strategy never changes another car's luck.
+ * All of a race's randomness comes from its seed, after the draws qualifying and the AI strategies
+ * take from it (see weekendDraws.ts), and each car's draws on each lap are picked by its grid slot
+ * and the lap alone (`floatAtDraw`), so the same seed and actions always give the same race, and
+ * changing one car's strategy never changes another car's luck.
  */
 import type { Season } from '../season';
 import { floatAtDraw, isUint32, wholeRoot } from '../shared';
 import type { OvertakingBalance, RaceBalance } from './balance';
-import { carAndDriverPace, carRatingsOf } from './race';
+import { carAndDriverPace, carRatingsOf } from './pace';
 import {
   failuresAreBackOfGrid,
   type CarState,
@@ -25,6 +26,7 @@ import {
   type TyreCompound,
 } from './schema';
 import { lapTime, wearMultiplier } from './tyres';
+import { firstRaceDraw } from './weekendDraws';
 
 export interface RaceSetup {
   /** The race seed, an unsigned 32-bit integer. */
@@ -57,25 +59,21 @@ interface LapRun {
   /** When it does finish the lap, once traffic is settled, in seconds. */
   finishInSeconds: number;
   readonly pitting: boolean;
+  /**
+   * The lap the car would run in clean air without the lap's noise, in seconds: its pace on the
+   * day and its tyres. Passing is judged on this.
+   */
+  readonly lapWithoutNoiseInSeconds: number;
 }
 
 /*
- * The draws a race takes from its seed: first each car's pace noise for the race, in grid order,
- * then, lap by lap, each car's failure roll and lap noise.
+ * The draws a race takes from its seed, from `firstRaceDraw` on: first each car's pace noise for
+ * the race, in grid order, then, lap by lap, each car's failure roll and lap noise.
  */
 const PACE_NOISE_DRAWS = 12;
 const DRAWS_PER_CAR_LAP = 3;
 /* Two uniform draws minus 1 spread with a standard deviation of 1 / sqrt(6): this makes it 1. */
 const TRIANGULAR_SCALE = Math.sqrt(6);
-
-/**
- * How many draws a race takes from its seed: each car's pace noise, then each car's draws on every
- * lap. Draws from this index on are free for other uses of the race seed, such as the AI
- * strategies.
- */
-export function raceDrawCount(carCount: number, laps: number): number {
-  return carCount * (PACE_NOISE_DRAWS + laps * DRAWS_PER_CAR_LAP);
-}
 
 /**
  * A race on its grid before the first lap. Each car gets its race pace for the day (with the
@@ -100,7 +98,7 @@ export function createRace(setup: RaceSetup): RaceState {
       gridSlot,
       racePace:
         carAndDriverPace(balance.weights, { form, ratings }, entry, 'race') +
-        balance.raceNoise * paceNoise(seed, gridSlot),
+        balance.raceNoise * paceNoise(seed, grid.length, gridSlot),
       failureChancePerLap: 1 - wholeRoot(reliability, circuit.laps),
       raceTimeInSeconds: gridSlot * balance.start.gapInSecondsPerGridSlot,
       startingCompound: null,
@@ -225,8 +223,8 @@ function applyRaceActionTo(
  * The race after its next lap. Every running car may break down, with its failure chance per lap,
  * and otherwise laps in the tyre model's time with its lap noise, plus the pit loss if it pits.
  * Cars on track then settle their places from the front: a car that starts the lap within
- * `gapThresholdInSeconds` of the car ahead and laps more than `paceDeltaInSeconds` quicker gets
- * past it; a car that cannot pass is held up `followingGapInSeconds` behind it. Pitting cars take
+ * `gapThresholdInSeconds` of the car ahead and would lap more than `paceDeltaInSeconds` quicker in
+ * clean air without the lap noise gets past it; a car that cannot pass is held up `followingGapInSeconds` behind it. Pitting cars take
  * no part in that and rejoin wherever their race time puts them, on their new compound from the
  * next lap. Throws once the race is over.
  */
@@ -291,7 +289,9 @@ export function currentCompound(
 function advanceLap(race: WorkingRace, balance: RaceBalance): void {
   const { circuit, seed } = race;
   const lap = race.lapsCompleted + 1;
-  const firstDrawOfLap = race.cars.length * (PACE_NOISE_DRAWS + (lap - 1) * DRAWS_PER_CAR_LAP);
+  const carCount = race.cars.length;
+  const firstDrawOfLap =
+    firstRaceDraw(carCount) + carCount * (PACE_NOISE_DRAWS + (lap - 1) * DRAWS_PER_CAR_LAP);
   const circuitWearMultiplier = wearMultiplier(circuit.tyreStress, balance.tyres);
 
   const onTrack: LapRun[] = [];
@@ -325,6 +325,7 @@ function advanceLap(race: WorkingRace, balance: RaceBalance): void {
       cleanAirFinishInSeconds: car.raceTimeInSeconds + lapInSeconds,
       finishInSeconds: car.raceTimeInSeconds + lapInSeconds,
       pitting: isPitting,
+      lapWithoutNoiseInSeconds: lapInSeconds - noise,
     };
     (isPitting ? pitting : onTrack).push(run);
   }
@@ -390,22 +391,26 @@ function settleTraffic(runs: readonly LapRun[], overtaking: OvertakingBalance): 
   return placed;
 }
 
-/* Whether a car gets past the car ahead: close enough at the start of the lap and quick enough on it. */
+/*
+ * Whether a car gets past the car ahead: close enough at the start of the lap and quick enough on
+ * it. Both cars are weighed on their clean-air laps without the lap noise, so only a car with more
+ * pace on the day, from its car, its driver or its tyres, gets by: never one that is only lucky on
+ * the lap, or one behind a car held up by another car's unlucky lap.
+ */
 function overtakes(run: LapRun, ahead: LapRun, overtaking: OvertakingBalance): boolean {
   const gapInSeconds = run.startInSeconds - ahead.startInSeconds;
-  const aheadLapInSeconds = ahead.finishInSeconds - ahead.startInSeconds;
-  const lapInSeconds = run.cleanAirFinishInSeconds - run.startInSeconds;
   return (
     gapInSeconds <= overtaking.gapThresholdInSeconds &&
-    aheadLapInSeconds - lapInSeconds > overtaking.paceDeltaInSeconds
+    ahead.lapWithoutNoiseInSeconds - run.lapWithoutNoiseInSeconds > overtaking.paceDeltaInSeconds
   );
 }
 
 /* A car's pace noise for the race, about standard normal: an Irwin-Hall sum, like nextGaussian. */
-function paceNoise(seed: number, gridSlot: number): number {
+function paceNoise(seed: number, carCount: number, gridSlot: number): number {
+  const firstDraw = firstRaceDraw(carCount) + gridSlot * PACE_NOISE_DRAWS;
   let sum = 0;
   for (let draw = 0; draw < PACE_NOISE_DRAWS; draw++) {
-    sum += floatAtDraw(seed, gridSlot * PACE_NOISE_DRAWS + draw);
+    sum += floatAtDraw(seed, firstDraw + draw);
   }
   return sum - PACE_NOISE_DRAWS / 2;
 }

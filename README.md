@@ -79,13 +79,17 @@ Data flows one way:
 
 Component tests check this contract (what is shown, which callback fires), not looks.
 
-Each race weekend has a qualifying session and a race (`engine/racing/race.ts`). Qualifying ranks the cars
-by their car rating and the drivers' qualifying pace, plus a little noise, to set the grid; a car
-can fail to set a time and start at the back. The race starts in grid order, and a car only gets
-past the one ahead when its race pace is faster by more than the overtaking margin, so qualifying
-matters: pole wins about 55% of races, as it has in Formula 1 in the 2020s. Tuning lives in
-`engine/world/data/balance.json` (`qualifyingNoise`, `qualifyingFailureShare`, `overtakingMargin`), and
-`npm run simulate` reports how often pole wins.
+Each race weekend has a qualifying session (`engine/racing/qualifying.ts`) and a race
+(`engine/racing/race.ts`), both run on the weekend's race seed: one draw from the career's random
+numbers. Qualifying ranks the cars by their car rating and the drivers' qualifying pace, plus a
+little noise, to set the grid; a car can fail to set a time and start at the back. The race then
+runs lap by lap (`engine/racing/raceState.ts`): every car on a tyre strategy, its lap times from
+its pace and its tyres (`engine/racing/tyres.ts`), pit stops and mechanical failures. A car only
+gets past the one ahead when it starts the lap close behind and is quicker on pace and tyres by
+more than the pace delta, so qualifying matters: pole wins a little over half of the races, as in
+Formula 1 since 2014. Tuning lives in `engine/world/data/balance.json` (`qualifyingNoise`,
+`raceNoise`, `overtaking`, `tyres`), and `npm run simulate -- --race-outcomes` sets the races'
+outcomes against real Formula 1.
 
 Between seasons every car develops (`engine/team/development.ts`). Under one set of regulations, every
 car closes part of its gap to the top rating (99) each winter, plus a small seeded change: worse

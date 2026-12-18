@@ -83,7 +83,11 @@ export const overtakingBalanceSchema = z
   .strictObject({
     /** How close behind the car ahead a car must start a lap to try a pass, in seconds. */
     gapThresholdInSeconds: z.number().min(0),
-    /** How much quicker than the car ahead a car's lap must be to pass it, in seconds. */
+    /**
+     * How much quicker than the car ahead a car must be on the lap to pass it, in seconds: both
+     * laps as they would be in clean air without the lap noise, so a car passes on its pace and
+     * tyres, never on a lucky lap.
+     */
     paceDeltaInSeconds: z.number().min(0),
     /**
      * How far behind the car ahead a car ends a lap when it is held up, unable to pass, in
@@ -112,11 +116,6 @@ export const raceBalanceSchema = z.strictObject({
    * the race: qualifying is much shorter. 1 makes them equal.
    */
   qualifyingFailureShare: z.number().min(0).max(1),
-  /**
-   * How much faster than the car ahead a car must be in the race to pass it, in pace points.
-   * Cars closer than this keep their grid order, so qualifying matters.
-   */
-  overtakingMargin: z.number().min(0),
   /**
    * The randomness of each lap in the race state, in seconds: the standard deviation of a
    * triangular spread, which never goes beyond about 2.45 times it either way.

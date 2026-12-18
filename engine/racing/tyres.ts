@@ -1,6 +1,6 @@
 /**
- * The tyre model: how a car's pace, its compound and the age of its tyres make a lap time. Nothing
- * in a season uses it yet: the race state builds on it.
+ * The tyre model: how a car's pace, its compound and the age of its tyres make a lap time. The race
+ * state builds on it.
  */
 import { integerPower, MAX_RATING } from '../shared';
 import type { TyreBalance } from './balance';

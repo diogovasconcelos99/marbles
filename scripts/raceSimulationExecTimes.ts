@@ -1,11 +1,12 @@
 /**
  * Times the race state on the seed world: each race's AI strategies are picked, then the quick sim
- * runs the race to the flag, as seasons will.
- * `npm run bench:race` reports it, and tests/raceState.performance.test.ts guards it.
+ * runs the race to the flag, as seasons do. Also times whole seasons: qualifying, the AI strategies
+ * and the race of every round.
+ * `npm run bench:race` reports both, and tests/raceState.performance.test.ts guards the races.
  */
-import { loadSeedWorld, type World } from '../engine';
+import { loadSeedWorld, SEED_YEAR, type World } from '../engine';
 import { aiStrategies, createRace, runToFlag } from '../engine/racing';
-import { createSeason } from '../engine/season';
+import { createSeason, simulateSeason } from '../engine/season';
 import { createRng } from '../engine/shared';
 
 export interface RaceTiming {
@@ -43,4 +44,32 @@ export function raceSimulationExecTimes(races: number, world: World = loadSeedWo
   }
   const milliseconds = performance.now() - startedAt;
   return { races, carLaps, milliseconds, microsecondsPerRace: (milliseconds * 1000) / races };
+}
+
+export interface SeasonTiming {
+  readonly seasons: number;
+  readonly milliseconds: number;
+  /** The mean time a season took, in milliseconds. */
+  readonly millisecondsPerSeason: number;
+  /** The mean time a race weekend took, qualifying included, in microseconds. */
+  readonly microsecondsPerWeekend: number;
+}
+
+/** Runs `seasons` seed-year seasons from consecutive season seeds, from `firstSeed` on. */
+export function seasonSimulationExecTimes(
+  seasons: number,
+  world: World = loadSeedWorld(),
+  firstSeed = 0,
+): SeasonTiming {
+  const startedAt = performance.now();
+  for (let i = 0; i < seasons; i++) {
+    simulateSeason(world, SEED_YEAR, createRng((firstSeed + i) >>> 0));
+  }
+  const milliseconds = performance.now() - startedAt;
+  return {
+    seasons,
+    milliseconds,
+    millisecondsPerSeason: milliseconds / seasons,
+    microsecondsPerWeekend: (milliseconds * 1000) / (seasons * world.circuits.length),
+  };
 }
