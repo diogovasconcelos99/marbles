@@ -173,6 +173,36 @@ describe('createRace', () => {
     expect(carOf(race, 'b').plannedStops).toEqual([{ lap: 6, compound: 'hard' }]);
   });
 
+  it('ends up where applying the strategies action by action does', () => {
+    const twoStop: Strategy = {
+      startingCompound: 'soft',
+      stops: [
+        { lap: 3, compound: 'medium' },
+        { lap: 7, compound: 'hard' },
+      ],
+    };
+    const setup = setupOf({
+      balance,
+      paces: [80, 82, 84],
+      strategies: { a: oneStop(4), b: twoStop, c: oneStop(6) },
+    });
+    const race = createRace(setup);
+    /* The same cars with no tyres and no plans, then every action applied one at a time. */
+    let actionByAction: RaceState = {
+      ...race,
+      cars: race.cars.map((car) => ({ ...car, startingCompound: null, plannedStops: [] })),
+    };
+    for (const entry of setup.grid) {
+      const strategy = setup.strategies[entry.driverId];
+      if (!strategy) throw new Error(`No strategy for ${entry.driverId}`);
+      for (const action of strategyActions(entry.driverId, strategy)) {
+        actionByAction = applyRaceAction(actionByAction, action);
+      }
+    }
+
+    expect(race).toEqual(actionByAction);
+  });
+
   it("takes the car's race pace from car and driver, plus the race's noise", () => {
     const setup = setupOf({ paces: [80, 90] });
     const race = createRace(setup);
