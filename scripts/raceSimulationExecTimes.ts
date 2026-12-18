@@ -1,10 +1,10 @@
 /**
- * Times the race state on the seed world: races run lap by lap to the flag, every car on the
- * same one-stop strategy (medium, then hard at half distance) until the AI strategies exist.
+ * Times the race state on the seed world: each race's AI strategies are picked, then the race runs
+ * lap by lap to the flag.
  * `npm run bench:race` reports it, and tests/raceState.performance.test.ts guards it.
  */
 import { loadSeedWorld, type World } from '../engine';
-import { createRace, isRaceFinished, stepLap, type Strategy } from '../engine/racing';
+import { aiStrategies, createRace, isRaceFinished, stepLap } from '../engine/racing';
 import { createSeason } from '../engine/season';
 import { createRng } from '../engine/shared';
 
@@ -25,15 +25,12 @@ export function raceSimulationExecTimes(races: number, world: World = loadSeedWo
   for (let raceNumber = 0; raceNumber < races; raceNumber++) {
     const circuit = world.circuits[raceNumber % world.circuits.length];
     if (!circuit) throw new RangeError('The seed world has no circuits');
-    const strategy: Strategy = {
-      startingCompound: 'medium',
-      stops: [{ lap: Math.floor(circuit.laps / 2), compound: 'hard' }],
-    };
+    const seed = raceNumber;
     let race = createRace({
-      seed: raceNumber,
+      seed,
       circuit,
       grid: entries,
-      strategies: Object.fromEntries(entries.map(({ driverId }) => [driverId, strategy])),
+      strategies: aiStrategies({ seed, circuit, grid: entries, balance: world.balance }),
       balance: world.balance,
       form,
       ratings,

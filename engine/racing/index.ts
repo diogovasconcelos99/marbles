@@ -3,7 +3,12 @@
  *
  * A race weekend: circuits, entries, qualifying and the race, their results, points and standings.
  */
-export { raceBalanceSchema, type OvertakingBalance, type TyreBalance } from './balance';
+export {
+  raceBalanceSchema,
+  type AiStrategyBalance,
+  type OvertakingBalance,
+  type TyreBalance,
+} from './balance';
 export { carAndDriverPace, simulateQualifying, simulateRace } from './race';
 export {
   applyRaceAction,
@@ -37,5 +42,11 @@ export {
   type Strategy,
   type TyreCompound,
 } from './schema';
+export {
+  aiStrategies,
+  strategyOptions,
+  type AiStrategySetup,
+  type StrategyOption,
+} from './strategyOptions';
 export { lapTime, wearMultiplier, type LapInput } from './tyres';
 export { constructorStandings, driverStandings, type Standing } from './standings';

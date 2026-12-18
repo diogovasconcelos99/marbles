@@ -54,6 +54,22 @@ export const pitRulesSchema = z
   })
   .readonly();
 
+/** How AI teams vary their strategies around the fastest plan. */
+export const aiStrategyBalanceSchema = z
+  .strictObject({
+    /**
+     * How close to the fastest plan, in seconds over the race, a plan must be for an AI car to
+     * pick it: the closer, the likelier. 0 puts every car on the fastest plan.
+     */
+    planWindowInSeconds: z.number().min(0),
+    /**
+     * The most laps an AI car moves each of its stops from the plan's lap, earlier or later, at
+     * random. 0 keeps every stop on its planned lap.
+     */
+    maxStopLapShift: z.number().int().min(0),
+  })
+  .readonly();
+
 /** Where cars stand when the race state starts them off the grid. */
 export const startBalanceSchema = z
   .strictObject({
@@ -110,8 +126,10 @@ export const raceBalanceSchema = z.strictObject({
   overtaking: overtakingBalanceSchema,
   tyres: tyreBalanceSchema,
   pitRules: pitRulesSchema,
+  aiStrategy: aiStrategyBalanceSchema,
 });
 
 export type RaceBalance = Readonly<z.infer<typeof raceBalanceSchema>>;
 export type TyreBalance = z.infer<typeof tyreBalanceSchema>;
+export type AiStrategyBalance = z.infer<typeof aiStrategyBalanceSchema>;
 export type OvertakingBalance = z.infer<typeof overtakingBalanceSchema>;

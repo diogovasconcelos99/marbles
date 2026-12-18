@@ -66,6 +66,15 @@ const DRAWS_PER_CAR_LAP = 3;
 const TRIANGULAR_SCALE = Math.sqrt(6);
 
 /**
+ * How many draws a race takes from its seed: each car's pace noise, then each car's draws on every
+ * lap. Draws from this index on are free for other uses of the race seed, such as the AI
+ * strategies.
+ */
+export function raceDrawCount(carCount: number, laps: number): number {
+  return carCount * (PACE_NOISE_DRAWS + laps * DRAWS_PER_CAR_LAP);
+}
+
+/**
  * A race on its grid before the first lap. Each car gets its race pace for the day (with the
  * race's noise, `raceNoise`, drawn from the seed), its failure chance per lap and its place off the
  * grid, and then its strategy as race actions. Throws when the grid holds a car twice, when a car
