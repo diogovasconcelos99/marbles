@@ -111,15 +111,18 @@ export function createRace(setup: RaceSetup): RaceState {
     };
   });
 
-  let race: RaceState = { circuit, seed, lapsCompleted: 0, cars };
+  /* The strategies' actions change this one list of cars, rather than copying it for each action. */
+  const beforeTheStart = { circuit, lapsCompleted: 0 };
   for (const { driverId } of grid) {
     const strategy = strategies[driverId];
     if (!strategy) throw new RangeError(`${driverId} has no strategy`);
     const problems = strategyProblems(strategy, circuit, balance.pitRules);
     if (problems.length > 0) throw new RangeError(`${driverId}: ${problems.join('; ')}`);
-    for (const action of strategyActions(driverId, strategy)) race = applyRaceAction(race, action);
+    for (const action of strategyActions(driverId, strategy)) {
+      applyRaceActionTo(cars, beforeTheStart, action);
+    }
   }
-  return race;
+  return { circuit, seed, lapsCompleted: 0, cars };
 }
 
 /**
@@ -172,8 +175,22 @@ export function strategyActions(driverId: string, strategy: Strategy): RaceActio
  * on whole strategies, by `createRace`, since a single action is only part of one.
  */
 export function applyRaceAction(race: RaceState, action: RaceAction): RaceState {
-  const index = race.cars.findIndex((car) => car.entry.driverId === action.driverId);
-  const car = race.cars[index];
+  const cars = [...race.cars];
+  applyRaceActionTo(cars, race, action);
+  return { ...race, cars };
+}
+
+/*
+ * Applies an action to a race's cars, changing the list in place: the car it acts on is replaced by
+ * a changed copy, and the other cars stay as they are. Throws as `applyRaceAction` does.
+ */
+function applyRaceActionTo(
+  cars: CarState[],
+  race: Pick<RaceState, 'circuit' | 'lapsCompleted'>,
+  action: RaceAction,
+): void {
+  const index = cars.findIndex((car) => car.entry.driverId === action.driverId);
+  const car = cars[index];
   if (!car) throw new RangeError(`${action.driverId} is not in this race`);
 
   let changed: CarState;
@@ -201,7 +218,7 @@ export function applyRaceAction(race: RaceState, action: RaceAction): RaceState 
       };
       break;
   }
-  return { ...race, cars: race.cars.map((other, i) => (i === index ? changed : other)) };
+  cars[index] = changed;
 }
 
 /**
