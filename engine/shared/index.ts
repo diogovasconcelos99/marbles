@@ -10,6 +10,7 @@ export {
   clamp,
   closeGap,
   compareIds,
+  integerPower,
   longestRun,
   longestRunAcross,
   portableExp,

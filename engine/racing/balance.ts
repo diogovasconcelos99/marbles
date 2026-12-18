@@ -1,6 +1,59 @@
 /** Tuning knobs of the race model. */
 import { z } from 'zod';
 
+/** How one tyre compound performs at a circuit of the reference tyre stress, 3. */
+const compoundBalanceSchema = z
+  .strictObject({
+    /** The time the compound adds to every lap on fresh tyres, in seconds: 0 for the soft. */
+    paceOffsetInSeconds: z.number().min(0),
+    /**
+     * The time each worn lap adds to every lap after it, before the cliff, in seconds. Lap times
+     * grow in a straight line with tyre age, so a stint's lost time grows with its length squared.
+     */
+    wearInSecondsPerLap: z.number().min(0),
+    /** The worn laps after which the tyre falls off its cliff and loses far more each lap. */
+    cliffLap: z.number().min(0),
+    /** The extra time each worn lap past the cliff adds, on top of the wear, in seconds. */
+    dropOffInSecondsPerLap: z.number().min(0),
+  })
+  .readonly();
+
+/** How lap times are made: pace in seconds, the compounds, and how circuits wear tyres. */
+export const tyreBalanceSchema = z
+  .strictObject({
+    /**
+     * The lap time of a car with the top pace on fresh softs, with no noise, in seconds. Every
+     * circuit uses it for now: gaps and strategies depend only on the differences between laps.
+     */
+    referenceLapInSeconds: z.number().positive(),
+    /** What one point of race pace is worth on a lap, in seconds. */
+    pacePointInSeconds: z.number().min(0),
+    /**
+     * How much faster tyres wear for each step of tyre stress above 3, as a factor: each step
+     * multiplies the wear by it, and each step below 3 divides by it.
+     */
+    stressWearFactor: z.number().positive(),
+    compounds: z
+      .strictObject({
+        soft: compoundBalanceSchema,
+        medium: compoundBalanceSchema,
+        hard: compoundBalanceSchema,
+      })
+      .readonly(),
+  })
+  .readonly();
+
+/** The rules on tyres and stops. They move to the ruleset when series become data. */
+export const pitRulesSchema = z
+  .strictObject({
+    /**
+     * How many different dry compounds a car must use in a dry race, so with 2 every car stops at
+     * least once. Wet races can lift it later.
+     */
+    minimumDryCompounds: z.number().int().min(1),
+  })
+  .readonly();
+
 /*
  * A plain object, not read-only, so the world's balance can spread its fields: they sit at the top
  * level of balance.json.
@@ -25,6 +78,9 @@ export const raceBalanceSchema = z.strictObject({
    * Cars closer than this keep their grid order, so qualifying matters.
    */
   overtakingMargin: z.number().min(0),
+  tyres: tyreBalanceSchema,
+  pitRules: pitRulesSchema,
 });
 
 export type RaceBalance = Readonly<z.infer<typeof raceBalanceSchema>>;
+export type TyreBalance = z.infer<typeof tyreBalanceSchema>;

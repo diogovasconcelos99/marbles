@@ -58,7 +58,7 @@ export const fakeWorld: World = {
       name: 'North Ring',
       country: 'Norland',
       laps: 60,
-      pitLossSeconds: 20,
+      pitLossInSeconds: 20,
       tyreStress: 3,
     },
     {
@@ -66,7 +66,7 @@ export const fakeWorld: World = {
       name: 'South Park',
       country: 'Sudland',
       laps: 52,
-      pitLossSeconds: 22,
+      pitLossInSeconds: 22,
       tyreStress: 5,
     },
     {
@@ -74,7 +74,7 @@ export const fakeWorld: World = {
       name: 'East Bay',
       country: 'Estland',
       laps: 70,
-      pitLossSeconds: 18,
+      pitLossInSeconds: 18,
       tyreStress: 1,
     },
   ],

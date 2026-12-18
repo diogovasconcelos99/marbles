@@ -117,12 +117,23 @@ export function portablePow2(y: number): number {
   return portableExp((y - whole) * Math.LN2) * powerOfTwo(whole);
 }
 
+/**
+ * `base` to the whole power `exponent`, by multiplying by `base` once for each step above 0 and
+ * dividing by it once for each step below. Unlike `Math.pow`, which engines may round differently,
+ * it is the same to the bit in every engine. Throws when `exponent` is not a whole number.
+ */
+export function integerPower(base: number, exponent: number): number {
+  if (!Number.isInteger(exponent)) throw new RangeError(`Not a whole exponent: ${exponent}`);
+  let result = 1;
+  for (let step = Math.abs(exponent); step > 0; step--) {
+    result = exponent > 0 ? result * base : result / base;
+  }
+  return result;
+}
+
 /* 2^k for a whole k in the range `portableExp` uses. Exact: it only doubles or halves. */
 function powerOfTwo(k: number): number {
-  let result = 1;
-  const factor = k < 0 ? 0.5 : 2;
-  for (let i = Math.abs(k); i > 0; i--) result *= factor;
-  return result;
+  return integerPower(2, k);
 }
 
 /** Length of the longest run of `true` in a row. */
