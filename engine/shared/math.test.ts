@@ -5,6 +5,7 @@ import {
   clamp,
   closeGap,
   compareIds,
+  integerPower,
   longestRun,
   longestRunAcross,
   portableExp,
@@ -190,6 +191,29 @@ describe('portablePow2', () => {
     expect(portablePow2(-1e9)).toBe(0);
     expect(portablePow2(1e9)).toBe(Infinity);
     expect(portablePow2(NaN)).toBeNaN();
+  });
+});
+
+describe('integerPower', () => {
+  it('multiplies by the base for each step above 0 and divides by it for each step below', () => {
+    expect(integerPower(1.5, 2)).toBe(1.5 * 1.5);
+    expect(integerPower(1.5, -2)).toBe(1 / 1.5 / 1.5);
+    expect(integerPower(3, 1)).toBe(3);
+  });
+
+  it('is 1 at exponent 0, whatever the base', () => {
+    expect(integerPower(7, 0)).toBe(1);
+    expect(integerPower(0, 0)).toBe(1);
+  });
+
+  it('gives exact powers of two', () => {
+    expect(integerPower(2, 10)).toBe(1024);
+    expect(integerPower(2, -3)).toBe(0.125);
+  });
+
+  it('throws for an exponent that is not a whole number', () => {
+    expect(() => integerPower(2, 0.5)).toThrow(RangeError);
+    expect(() => integerPower(2, NaN)).toThrow(RangeError);
   });
 });
 
