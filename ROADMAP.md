@@ -83,14 +83,47 @@ Each milestone ends with something playable or testable, and each one adds a lay
 
 **Goal:** the player makes decisions during the race, not just between races.
 
+Built in two phases. Phase A makes strategy playable with a plan chosen before the race; phase B
+adds decisions while the race runs. A pre-race plan is already a list of race actions
+(`chooseStartingTyre`, then `pit(compound)` on a given lap), so phase B only adds places where the
+race stops and lets the plan change; it does not rewrite the race model.
+
+**Design decisions**
+
+- The race model runs lap by lap (lap times, gaps, tyre age), while the player decides only at
+  stint level.
+- Each race gets its own seed, drawn from the career RNG at the start of the race. The career RNG
+  moves forward by exactly one draw per race, whatever strategy is chosen, so strategy choices never
+  change the randomness of later races or seasons.
+- Replacing the old race model is one planned snapshot break: seeded careers change once, in that
+  PR, and the balance targets are checked again there. Afterwards seeded careers must again play
+  out exactly as before.
+- A dry race must use at least two different tyre compounds, so every car makes at least one stop.
+  The rule is data in the ruleset, so wet races (later) can lift it.
+- `RaceResult` keeps its shape. At most it gains an optional summary of stints and stops; laps are
+  never stored, to keep saves small.
+
+### Phase A: strategy planned before the race
+
+- [ ] Glossary terms: stint, compound, pit window, lap time, tyre age, undercut
+- [ ] Race data per circuit: laps, pit-stop time loss, tyre stress
+- [ ] Tyre compounds and pit rules defined as data in the ruleset (pace, wear rate, drop-off, the two-compound rule), and a lap time from pace, compound and tyre age
 - [ ] Stint-based race model: a race is a sequence of stints, each with a tyre compound and a length in laps
-- [ ] Tyre compounds and pit rules defined as data in the ruleset (pace, wear rate, drop-off, pit-stop time loss)
-- [ ] Decision points: starting tyre, pit windows, and room for events (safety car, weather) later
-- [ ] Race as a resumable `RaceState`: `state + action -> new state`, seeded and deterministic
-- [ ] AI strategies (e.g. one-stop vs. two-stop, matched to the circuit)
-- [ ] Quick-sim path that skips the decisions, producing the same `RaceResult` shape
-- [ ] Race UI for the decision points
+- [ ] Race as a `RaceState`: `state + action -> new state`, seeded and deterministic, with a pre-race plan applied as actions
+- [ ] AI strategies (e.g. one-stop vs. two-stop, matched to the circuit), within the pit rules
+- [ ] Quick-sim path that runs a race to the flag, producing the same `RaceResult` shape
+- [ ] Per-race seed and the switch to the new race model in seasons (the snapshot break)
+- [ ] Pre-race strategy screen: starting tyre and planned stops, with the AI's suggestion filled in
+- [ ] Stints and stops shown on the race result
+- [ ] Strategy metrics: how much finishing positions change between strategies, the one-stop/two-stop mix per circuit
+
+### Phase B: decisions during the race
+
+- [ ] Decision points: pit windows where the race stops (box now, or stay out), and room for events (safety car, weather) later
+- [ ] Changing the plan mid-race: a decision replaces the stops still planned
 - [ ] Saving and resuming in the middle of a race: the save stores the race seed plus the decisions made so far, and loading replays them to return to the same decision point (no restarting a race to try another strategy)
+- [ ] Race UI for the decision points: positions, gaps, compound and tyre age for each car
+- [ ] Strategy metrics again: planned-only against in-race calls, e.g. how often the undercut works
 
 **Done when:** the player's strategy calls visibly change race outcomes, the same seed and strategy give identical results, and a race can be skipped with a quick sim.
 
