@@ -52,13 +52,38 @@ interface StintPlan {
   nextLapInSeconds: number;
 }
 
+/*
+ * Each circuit's options, by the balance they were worked out with, built on first use. Circuits
+ * and balances are replaced, never changed in place, so the options cannot go stale, and an
+ * object that is no longer used takes its entries with it.
+ */
+const optionsByCircuit = new WeakMap<Circuit, WeakMap<RaceBalance, readonly StrategyOption[]>>();
+
 /**
  * The fastest one-stop and two-stop plan for every set of compounds the pit rules allow, fastest
  * first, with each plan's stints from the softest compound to the hardest. In the tyre model a
  * plan takes the same time whatever order its stints come in, so softer first settles the order;
  * plans that take the same time keep the order of their compound sets, softest first.
+ *
+ * The options depend only on the circuit and the balance, so they are worked out the first time
+ * a circuit and balance are asked for, and that same list is given back every time after.
  */
-export function strategyOptions(circuit: Circuit, balance: RaceBalance): StrategyOption[] {
+export function strategyOptions(circuit: Circuit, balance: RaceBalance): readonly StrategyOption[] {
+  let byBalance = optionsByCircuit.get(circuit);
+  if (!byBalance) {
+    byBalance = new WeakMap();
+    optionsByCircuit.set(circuit, byBalance);
+  }
+  let options = byBalance.get(balance);
+  if (!options) {
+    options = workOutStrategyOptions(circuit, balance);
+    byBalance.set(balance, options);
+  }
+  return options;
+}
+
+/* The options `strategyOptions` gives, worked out from the tyre model. */
+function workOutStrategyOptions(circuit: Circuit, balance: RaceBalance): StrategyOption[] {
   const lapTimes = lapTimesByTyreAge(circuit, balance.tyres);
   const plans = compoundSets(balance.pitRules.minimumDryCompounds)
     .filter((compounds) => compounds.length <= circuit.laps)
