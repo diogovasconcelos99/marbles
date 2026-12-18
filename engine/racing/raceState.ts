@@ -1,8 +1,9 @@
 /**
  * The race state: a race run lap by lap, as `state + action -> new state`. A strategy is applied
  * as race actions before the start, and `stepLap` runs one lap for every car at a time: lap times
- * from the tyre model, overtaking, pit stops and mechanical failures. Nothing in a season uses it
- * yet.
+ * from the tyre model, overtaking, pit stops and mechanical failures. `runToFlag` runs every lap
+ * still to come at once (the quick sim), and `raceResultOf` turns the finished race into a race
+ * result. Nothing in a season uses it yet.
  *
  * All of a race's randomness comes from its seed, and each car's draws on each lap are picked by
  * its grid slot and the lap alone (`floatAtDraw`), so the same seed and actions always give the
@@ -12,14 +13,16 @@ import type { Season } from '../season';
 import { floatAtDraw, isUint32, wholeRoot } from '../shared';
 import type { OvertakingBalance, RaceBalance } from './balance';
 import { carAndDriverPace, carRatingsOf } from './race';
-import type {
-  CarState,
-  Circuit,
-  Entry,
-  RaceAction,
-  RaceState,
-  Strategy,
-  TyreCompound,
+import {
+  failuresAreBackOfGrid,
+  type CarState,
+  type Circuit,
+  type Entry,
+  type RaceAction,
+  type RaceResult,
+  type RaceState,
+  type Strategy,
+  type TyreCompound,
 } from './schema';
 import { lapTime } from './tyres';
 
@@ -217,6 +220,41 @@ export function stepLap(race: RaceState, balance: RaceBalance): RaceState {
   return working;
 }
 
+/**
+ * The race at the chequered flag, with no stops for decisions on the way: every lap still to run,
+ * each run as `stepLap` runs it, so the race ends just as it would lap by lap. The state is copied
+ * once, not on every lap. A race already over comes back as it was, copied.
+ */
+export function runToFlag(race: RaceState, balance: RaceBalance): RaceState {
+  const working: WorkingRace = { ...race, cars: race.cars.map((car) => ({ ...car })) };
+  while (!isRaceFinished(working)) advanceLap(working, balance);
+  return working;
+}
+
+/**
+ * A finished race as its result. The grid is the cars by grid slot, the classified cars are the
+ * running ones in the order of their race times, and the retired ones come in the order the race
+ * state keeps them: the latest to retire first, and cars that retired on the same lap in their
+ * running order at the start of that lap. `qualifyingFailures` is recorded as given. Throws before
+ * the flag, or when the qualifying failures are not the back of the grid, in its order.
+ */
+export function raceResultOf(race: RaceState, qualifyingFailures: readonly Entry[]): RaceResult {
+  if (!isRaceFinished(race)) throw new RangeError('The race is not over yet');
+  const grid = [...race.cars].sort((a, b) => a.gridSlot - b.gridSlot).map((car) => car.entry);
+  if (!failuresAreBackOfGrid({ grid, qualifyingFailures })) {
+    throw new RangeError('The qualifying failures must be the back of the grid, in grid order');
+  }
+  const running = race.cars.filter((car) => car.retiredOnLap === null);
+  const retired = race.cars.filter((car) => car.retiredOnLap !== null);
+  return {
+    circuitId: race.circuit.id,
+    grid,
+    classified: running.map((car) => car.entry),
+    retired: retired.map((car) => car.entry),
+    qualifyingFailures: [...qualifyingFailures],
+  };
+}
+
 /** Whether every lap has been run: the chequered flag. */
 export function isRaceFinished(race: Pick<RaceState, 'lapsCompleted' | 'circuit'>): boolean {
   return race.lapsCompleted >= race.circuit.laps;
@@ -230,8 +268,8 @@ export function currentCompound(
 }
 
 /*
- * Runs the next lap on a working copy, changing it in place. `stepLap` copies the state first;
- * running a whole race can copy once and call this for every lap, with the same results.
+ * Runs the next lap on a working copy, changing it in place. `stepLap` copies the state first and
+ * runs one lap; `runToFlag` copies it once and runs every lap left, with the same results.
  */
 function advanceLap(race: WorkingRace, balance: RaceBalance): void {
   const { circuit, seed } = race;

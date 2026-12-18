@@ -1,12 +1,14 @@
 /**
- * Usage: npm run simulate -- [--seasons 100] [--seed 1] [--career [--runs 20]]
+ * Usage: npm run simulate -- [--seasons 100] [--seed 1] [--career [--runs 20] | --race-outcomes]
  *
  * By default every season is an independent run of the seed year, reported as a drivers' table and
  * a constructors' table, averaged per season. With --career, one career is
  * played for that many seasons in a row and reported season by season: driver race pace, driver
  * qualifying pace, car ratings, the grid, retirements and rookies. Every season gets a column, and
  * seasons under new regulations are highlighted. With --runs as well, that many careers are played
- * from consecutive seeds and only their retirements, rookies and grid are summed up.
+ * from consecutive seeds and only their retirements, rookies and grid are summed up. With
+ * --race-outcomes, the races of that many independent seasons are raced again with the race state
+ * and their outcomes are set against real Formula 1 (see raceOutcomes.ts).
  */
 import { parseArgs, styleText } from 'node:util';
 import { byId, loadSeedWorld, type World } from '../engine';
@@ -19,6 +21,7 @@ import {
   type CareerSigning,
   type CareerSummary,
 } from './career';
+import { raceOutcomes, REAL_RACE_OUTCOMES } from './raceOutcomes';
 import { BALANCE_TARGET, summarise } from './stats';
 import { renderTable, type Table } from './table';
 
@@ -28,6 +31,7 @@ const { values } = parseArgs({
     seed: { type: 'string', default: '1' },
     career: { type: 'boolean', default: false },
     runs: { type: 'string' },
+    'race-outcomes': { type: 'boolean', default: false },
   },
 });
 const seasons = Number(values.seasons);
@@ -520,11 +524,54 @@ function printCareers(seedWorld: World, runs: number) {
   });
 }
 
+function printRaceOutcomes(world: World) {
+  const outcomes = raceOutcomes(world, seasons, seed);
+  const real = REAL_RACE_OUTCOMES;
+  console.log(
+    `\n${outcomes.races} races of ${seasons} seasons from seed ${seed}, raced with the race state`,
+  );
+  printTable('Race outcomes', {
+    columns: [
+      { header: 'Measure' },
+      { header: 'Sim', align: 'right' },
+      { header: 'Real F1', align: 'right' },
+    ],
+    rows: [
+      ['Won from pole', percent(outcomes.poleWinShare, 1), percent(real.poleWinShare, 1)],
+      [
+        'Won from the front row',
+        percent(outcomes.frontRowWinShare, 1),
+        percent(real.frontRowWinShare, 1),
+      ],
+      [
+        'Places moved per finisher',
+        outcomes.averagePlacesMoved.toFixed(2),
+        real.averagePlacesMoved.toFixed(2),
+      ],
+      [
+        'Starters not classified',
+        percent(outcomes.notClassifiedShare, 1),
+        percent(real.notClassifiedShare, 1),
+      ],
+      [
+        'Overtakes a race, from lap 2',
+        decimal(outcomes.overtakesPerRace),
+        decimal(real.overtakesPerRace),
+      ],
+      ['Overtakes a race, lap 1 included', decimal(outcomes.overtakesPerRaceWithLapOne), NO_VALUE],
+    ].map((cells) => ({ cells })),
+  });
+}
+
 const world = loadSeedWorld();
 const runs = values.runs === undefined ? undefined : Number(values.runs);
 if (runs !== undefined && (!values.career || !Number.isInteger(runs) || runs < 1)) {
   throw new RangeError('--runs needs --career and a positive integer');
 }
+if (values['race-outcomes'] && values.career) {
+  throw new RangeError('--race-outcomes runs independent seasons, so it cannot go with --career');
+}
 if (runs !== undefined) printCareers(world, runs);
+else if (values['race-outcomes']) printRaceOutcomes(world);
 else if (values.career) printCareer(world);
 else printIndependentSeasons(world);

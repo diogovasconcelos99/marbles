@@ -14,7 +14,7 @@ const SEASONS = 100;
 
 describe('race state speed', () => {
   it(
-    `runs ${SEASONS} seasons of races lap by lap within the long-test timeout`,
+    `runs ${SEASONS} seasons of races to the flag within the long-test timeout`,
     { timeout: LONG_TEST_TIMEOUT_MS },
     () => {
       const races = SEASONS * world.circuits.length;

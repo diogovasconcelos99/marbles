@@ -108,13 +108,13 @@ race stops and lets the plan change; it does not rewrite the race model.
 
 ### Phase A: strategy planned before the race
 
-- [ ] Glossary terms: stint, compound, pit window, lap time, tyre age, undercut
-- [ ] Race data per circuit: laps, pit-stop time loss, tyre stress
-- [ ] Tyre compounds and pit rules defined as data in the ruleset (pace, wear rate, drop-off, the two-compound rule), and a lap time from pace, compound and tyre age
-- [ ] Stint-based race model: a race is a sequence of stints, each with a tyre compound and a length in laps
-- [ ] Race as a `RaceState`: `state + action -> new state`, seeded and deterministic, with a pre-race plan applied as actions
-- [ ] AI strategies (e.g. one-stop vs. two-stop, matched to the circuit), within the pit rules
-- [ ] Quick-sim path that runs a race to the flag, producing the same `RaceResult` shape
+- [x] Glossary terms: stint, compound, pit window, lap time, tyre age, undercut
+- [x] Race data per circuit: laps, pit-stop time loss, tyre stress
+- [x] Tyre compounds and pit rules defined as data in the ruleset (pace, wear rate, drop-off, the two-compound rule), and a lap time from pace, compound and tyre age
+- [x] Stint-based race model: a race is a sequence of stints, each with a tyre compound and a length in laps
+- [x] Race as a `RaceState`: `state + action -> new state`, seeded and deterministic, with a pre-race plan applied as actions
+- [x] AI strategies (e.g. one-stop vs. two-stop, matched to the circuit), within the pit rules
+- [x] Quick-sim path that runs a race to the flag, producing the same `RaceResult` shape
 - [ ] Per-race seed and the switch to the new race model in seasons (the snapshot break)
 - [ ] Pre-race strategy screen: starting tyre and planned stops, with the AI's suggestion filled in
 - [ ] Stints and stops shown on the race result
