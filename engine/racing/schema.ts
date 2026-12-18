@@ -5,6 +5,12 @@ import { idSchema, nameSchema } from '../shared';
 const id = idSchema;
 const name = nameSchema;
 
+/**
+ * A dry tyre, from the fastest, which wears soonest, to the slowest, which lasts longest. Each
+ * one's pace and wear are balance data.
+ */
+export const tyreCompoundSchema = z.enum(['soft', 'medium', 'hard']);
+
 export const circuitSchema = z
   .strictObject({
     id,
@@ -16,9 +22,10 @@ export const circuitSchema = z
     laps: z.number().int().min(1),
     /**
      * The time a pit stop costs against staying out, in seconds: the pit lane at its speed limit
-     * and the stop itself. The seed data uses formula1.com's 2026 "pit stop time loss" figures.
+     * and the stop itself. The seed data uses formula1.com's 2026 "pit stop time loss" figures,
+     * except Madring's: formula1.com lists none, so it is an estimate for its long pit lane.
      */
-    pitLossSeconds: z.number().positive(),
+    pitLossInSeconds: z.number().positive(),
     /**
      * How hard the circuit is on tyres, from 1 (gentle) to 5 (severe). The tyre model turns it into
      * how fast tyres wear. The seed data takes it from the hardest compound Pirelli brought in 2026:
@@ -62,6 +69,7 @@ export const pointsSchema = z
   })
   .readonly();
 
+export type TyreCompound = z.infer<typeof tyreCompoundSchema>;
 export type Circuit = z.infer<typeof circuitSchema>;
 export type Entry = z.infer<typeof entrySchema>;
 export type RaceResult = z.infer<typeof raceResultSchema>;

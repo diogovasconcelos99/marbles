@@ -18,6 +18,32 @@ export const fakeBalance: Balance = {
   qualifyingNoise: 1.5,
   qualifyingFailureShare: 0.2,
   overtakingMargin: 1.5,
+  tyres: {
+    referenceLapInSeconds: 90,
+    pacePointInSeconds: 0.12,
+    stressWearFactor: 1.45,
+    compounds: {
+      soft: {
+        paceOffsetInSeconds: 0,
+        wearInSecondsPerLap: 0.07,
+        cliffLap: 21,
+        dropOffInSecondsPerLap: 0.6,
+      },
+      medium: {
+        paceOffsetInSeconds: 0.55,
+        wearInSecondsPerLap: 0.04,
+        cliffLap: 34,
+        dropOffInSecondsPerLap: 0.45,
+      },
+      hard: {
+        paceOffsetInSeconds: 1,
+        wearInSecondsPerLap: 0.025,
+        cliffLap: 49,
+        dropOffInSecondsPerLap: 0.35,
+      },
+    },
+  },
+  pitRules: { minimumDryCompounds: 2 },
   seasonForm: 2.5,
   development: {
     yearlySwing: 1,
@@ -120,7 +146,7 @@ export const fakeWorld: World = worldSchema.parse({
       name: 'North Ring',
       country: 'Portugal',
       laps: 60,
-      pitLossSeconds: 20,
+      pitLossInSeconds: 20,
       tyreStress: 3,
     },
     {
@@ -128,7 +154,7 @@ export const fakeWorld: World = worldSchema.parse({
       name: 'South Park',
       country: 'United Kingdom',
       laps: 52,
-      pitLossSeconds: 22,
+      pitLossInSeconds: 22,
       tyreStress: 5,
     },
     {
@@ -136,7 +162,7 @@ export const fakeWorld: World = worldSchema.parse({
       name: 'East Loop',
       country: 'Portugal',
       laps: 70,
-      pitLossSeconds: 18,
+      pitLossInSeconds: 18,
       tyreStress: 1,
     },
   ],
