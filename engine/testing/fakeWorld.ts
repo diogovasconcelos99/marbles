@@ -47,6 +47,7 @@ export const fakeBalance: Balance = {
     },
   },
   pitRules: { minimumDryCompounds: 2 },
+  aiStrategy: { planWindowInSeconds: 2, maxStopLapShift: 1 },
   seasonForm: 2.5,
   development: {
     yearlySwing: 1,
