@@ -9,12 +9,21 @@ import {
   createRace,
   currentCompound,
   isRaceFinished,
+  raceResultOf,
+  runToFlag,
   stepLap,
   strategyActions,
   strategyProblems,
   type RaceSetup,
 } from './raceState';
-import type { CarState, Circuit, Entry, RaceState, Strategy } from './schema';
+import {
+  raceResultSchema,
+  type CarState,
+  type Circuit,
+  type Entry,
+  type RaceState,
+  type Strategy,
+} from './schema';
 import { lapTime } from './tyres';
 
 /*
@@ -129,7 +138,7 @@ const stepLaps = (race: RaceState, laps: number, raceBalance: RaceBalance = oneC
   for (let lap = 0; lap < laps; lap++) race = stepLap(race, raceBalance);
   return race;
 };
-const runToFlag = (race: RaceState, raceBalance: RaceBalance = oneCompound) =>
+const stepLapsToFlag = (race: RaceState, raceBalance: RaceBalance = oneCompound) =>
   stepLaps(race, race.circuit.laps - race.lapsCompleted, raceBalance);
 
 const order = (race: RaceState) => race.cars.map((car) => car.entry.driverId);
@@ -427,7 +436,7 @@ describe('stepLap', () => {
     expect(order(allBreak)).toEqual(['a', 'b', 'c']);
     expect(allBreak.cars.map((car) => car.raceTimeInSeconds)).toEqual([0, 0.5, 1]);
 
-    const finished = runToFlag(createRace(setupOf({ paces: [80, 80, 80] })));
+    const finished = stepLapsToFlag(createRace(setupOf({ paces: [80, 80, 80] })));
     expect(finished.cars.every((car) => car.retiredOnLap === null)).toBe(true);
   });
 
@@ -435,7 +444,7 @@ describe('stepLap', () => {
     let finishes = 0;
     const races = 2000;
     for (let seed = 0; seed < races; seed++) {
-      const race = runToFlag(createRace(setupOf({ paces: [80], reliability: 0.7, seed })));
+      const race = stepLapsToFlag(createRace(setupOf({ paces: [80], reliability: 0.7, seed })));
       if (race.cars[0]?.retiredOnLap === null) finishes += 1;
     }
     expect(finishes / races).toBeGreaterThan(0.66);
@@ -471,7 +480,9 @@ describe('stepLap', () => {
       strategies: { a: oneStop(4), b: oneStop(5), c: oneStop(6), d: oneStop(3) },
     });
 
-    expect(runToFlag(createRace(setup), noisy)).toEqual(runToFlag(createRace(setup), noisy));
+    expect(stepLapsToFlag(createRace(setup), noisy)).toEqual(
+      stepLapsToFlag(createRace(setup), noisy),
+    );
   });
 
   it("never changes another car's luck when one car changes its strategy", () => {
@@ -483,7 +494,7 @@ describe('stepLap', () => {
       start: { gapInSecondsPerGridSlot: 500 },
     };
     const raced = (stopLap: number) =>
-      runToFlag(
+      stepLapsToFlag(
         createRace(
           setupOf({
             paces: [80, 80, 80],
@@ -508,8 +519,85 @@ describe('stepLap', () => {
     };
     expect(() => stepLap(untyred, oneCompound)).toThrow(/no starting tyre/);
 
-    const finished = runToFlag(race);
+    const finished = stepLapsToFlag(race);
     expect(isRaceFinished(finished)).toBe(true);
     expect(() => stepLap(finished, oneCompound)).toThrow(/already over/);
+  });
+});
+
+describe('runToFlag', () => {
+  /* Noise, failures and stops, so the race has something of everything to agree on. */
+  const noisy = { ...balance, raceNoise: 2, lapNoiseInSeconds: 0.3 };
+  const setup = setupOf({
+    paces: [84, 82, 86, 80],
+    reliability: 0.8,
+    balance: noisy,
+    strategies: { a: oneStop(4), b: oneStop(5), c: oneStop(6), d: oneStop(3) },
+  });
+
+  it('ends the race just as running it lap by lap does', () => {
+    for (let seed = 0; seed < 20; seed++) {
+      const race = createRace({ ...setup, seed });
+      expect(runToFlag(race, noisy)).toEqual(stepLapsToFlag(race, noisy));
+    }
+  });
+
+  it('runs only the laps still to come of a race under way', () => {
+    const underWay = stepLaps(createRace(setup), 4, noisy);
+
+    expect(runToFlag(underWay, noisy)).toEqual(stepLapsToFlag(createRace(setup), noisy));
+  });
+
+  it('leaves the state it was given unchanged, and gives a finished race back as it was', () => {
+    const race = createRace(setup);
+    const before = structuredClone(race);
+    const finished = runToFlag(race, noisy);
+
+    expect(race).toEqual(before);
+    expect(isRaceFinished(finished)).toBe(true);
+    expect(runToFlag(finished, noisy)).toEqual(finished);
+    expect(runToFlag(finished, noisy)).not.toBe(finished);
+  });
+});
+
+describe('raceResultOf', () => {
+  const grid = gridOf(4);
+  const [a, b, c, d] = grid;
+  if (!a || !b || !c || !d) throw new Error('The grid has four cars');
+  const finished = runToFlag(createRace(setupOf({ paces: [80, 80, 80, 80] })), oneCompound);
+  const carAt = (entry: Entry, gridSlot: number, retiredOnLap: number | null): CarState => ({
+    ...carOf(finished, entry.driverId),
+    gridSlot,
+    retiredOnLap,
+  });
+  /* At the flag: c and a running, in that order, then d (out on lap 7) and b (out on lap 3). */
+  const atTheFlag: RaceState = {
+    ...finished,
+    cars: [carAt(c, 2, null), carAt(a, 0, null), carAt(d, 3, 7), carAt(b, 1, 3)],
+  };
+
+  it('classifies the running cars in finishing order, and lists the grid by grid slot', () => {
+    const result = raceResultOf(atTheFlag, []);
+
+    expect(result.circuitId).toBe('test-ring');
+    expect(result.grid).toEqual([a, b, c, d]);
+    expect(result.classified).toEqual([c, a]);
+  });
+
+  it('keeps the retired cars in the order of the race state, the latest to retire first', () => {
+    expect(raceResultOf(atTheFlag, []).retired).toEqual([d, b]);
+  });
+
+  it('records the qualifying failures as given, in a result the schema accepts', () => {
+    const result = raceResultOf(atTheFlag, [d]);
+
+    expect(result.qualifyingFailures).toEqual([d]);
+    expect(raceResultSchema.parse(result)).toEqual(result);
+  });
+
+  it('refuses a race before the flag, or qualifying failures that are not the back of the grid', () => {
+    expect(() => raceResultOf({ ...atTheFlag, lapsCompleted: 9 }, [])).toThrow(/not over/);
+    expect(() => raceResultOf(atTheFlag, [a])).toThrow(/back of the grid/);
+    expect(() => raceResultOf(atTheFlag, [d, c])).toThrow(/back of the grid/);
   });
 });

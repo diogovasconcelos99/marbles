@@ -1,10 +1,10 @@
 /**
- * Times the race state on the seed world: each race's AI strategies are picked, then the race runs
- * lap by lap to the flag.
+ * Times the race state on the seed world: each race's AI strategies are picked, then the quick sim
+ * runs the race to the flag, as seasons will.
  * `npm run bench:race` reports it, and tests/raceState.performance.test.ts guards it.
  */
 import { loadSeedWorld, type World } from '../engine';
-import { aiStrategies, createRace, isRaceFinished, stepLap } from '../engine/racing';
+import { aiStrategies, createRace, runToFlag } from '../engine/racing';
 import { createSeason } from '../engine/season';
 import { createRng } from '../engine/shared';
 
@@ -26,7 +26,7 @@ export function raceSimulationExecTimes(races: number, world: World = loadSeedWo
     const circuit = world.circuits[raceNumber % world.circuits.length];
     if (!circuit) throw new RangeError('The seed world has no circuits');
     const seed = raceNumber;
-    let race = createRace({
+    const race = createRace({
       seed,
       circuit,
       grid: entries,
@@ -35,9 +35,10 @@ export function raceSimulationExecTimes(races: number, world: World = loadSeedWo
       form,
       ratings,
     });
-    while (!isRaceFinished(race)) {
-      race = stepLap(race, world.balance);
-      carLaps += race.cars.filter((car) => car.retiredOnLap === null).length;
+    const finished = runToFlag(race, world.balance);
+    /* A car that broke down on a lap did not complete it. */
+    for (const car of finished.cars) {
+      carLaps += car.retiredOnLap === null ? circuit.laps : car.retiredOnLap - 1;
     }
   }
   const milliseconds = performance.now() - startedAt;

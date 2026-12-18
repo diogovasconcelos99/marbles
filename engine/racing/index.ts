@@ -15,6 +15,8 @@ export {
   createRace,
   currentCompound,
   isRaceFinished,
+  raceResultOf,
+  runToFlag,
   stepLap,
   strategyActions,
   strategyProblems,
