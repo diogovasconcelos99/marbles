@@ -53,9 +53,30 @@ export const fakeWorld: World = {
     },
   ],
   circuits: [
-    { id: 'north', name: 'North Ring', country: 'Norland' },
-    { id: 'south', name: 'South Park', country: 'Sudland' },
-    { id: 'east', name: 'East Bay', country: 'Estland' },
+    {
+      id: 'north',
+      name: 'North Ring',
+      country: 'Norland',
+      laps: 60,
+      pitLossSeconds: 20,
+      tyreStress: 3,
+    },
+    {
+      id: 'south',
+      name: 'South Park',
+      country: 'Sudland',
+      laps: 52,
+      pitLossSeconds: 22,
+      tyreStress: 5,
+    },
+    {
+      id: 'east',
+      name: 'East Bay',
+      country: 'Estland',
+      laps: 70,
+      pitLossSeconds: 18,
+      tyreStress: 1,
+    },
   ],
   entries: [ana, bea, carl, dan].map((entry) => ({ ...entry, contractUntil: 2027 })),
   /* Views never read the tuning; the engine functions that do are mocked in view tests. */
