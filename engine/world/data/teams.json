@@ -3,37 +3,37 @@
     "id": "mercedes",
     "name": "Mercedes",
     "carRating": 90.2,
-    "reliability": 0.91
+    "reliability": 0.93
   },
   {
     "id": "ferrari",
     "name": "Ferrari",
     "carRating": 88.2,
-    "reliability": 0.91
+    "reliability": 0.96
   },
   {
     "id": "red-bull",
     "name": "Red Bull",
     "carRating": 87.6,
-    "reliability": 0.87
+    "reliability": 0.93
   },
   {
     "id": "mclaren",
     "name": "McLaren",
     "carRating": 87.5,
-    "reliability": 0.85
+    "reliability": 0.89
   },
   {
     "id": "racing-bulls",
     "name": "Racing Bulls",
     "carRating": 84.2,
-    "reliability": 0.87
+    "reliability": 0.96
   },
   {
     "id": "alpine",
     "name": "Alpine",
     "carRating": 83.3,
-    "reliability": 0.89
+    "reliability": 0.96
   },
   {
     "id": "audi",
@@ -45,24 +45,24 @@
     "id": "haas",
     "name": "Haas",
     "carRating": 79.4,
-    "reliability": 0.85
+    "reliability": 0.91
   },
   {
     "id": "williams",
     "name": "Williams",
     "carRating": 76.8,
-    "reliability": 0.74
+    "reliability": 0.89
   },
   {
     "id": "aston-martin",
     "name": "Aston Martin",
     "carRating": 69.3,
-    "reliability": 0.48
+    "reliability": 0.52
   },
   {
     "id": "cadillac",
     "name": "Cadillac",
     "carRating": 68.5,
-    "reliability": 0.61
+    "reliability": 0.67
   }
 ]
