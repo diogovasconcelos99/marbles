@@ -93,6 +93,19 @@ describe('strategyOptions', () => {
     expect(third?.timeBehindFastestInSeconds).toBeCloseTo(3.45);
   });
 
+  it('gives back the same list for the same circuit and balance, and works out a new one for others', () => {
+    const options = strategyOptions(circuit, balance);
+    const cheapStops = { ...circuit, pitLossInSeconds: 0.5 };
+    const oneCompound = { ...balance, pitRules: { minimumDryCompounds: 1 } };
+
+    expect(strategyOptions(circuit, balance)).toBe(options);
+    expect(strategyOptions(cheapStops, balance)).not.toBe(options);
+    expect(strategyOptions(cheapStops, balance)).toBe(strategyOptions(cheapStops, balance));
+    expect(strategyOptions(circuit, oneCompound)).not.toBe(options);
+    /* A copy of the circuit with the same values gets the same plans, worked out again. */
+    expect(strategyOptions({ ...circuit }, balance)).toEqual(options);
+  });
+
   it('lists one plan for each set of compounds of a one-stop or a two-stop plan', () => {
     const options = strategyOptions(circuit, balance);
     /* 3 one-stop sets of two compounds, and 7 two-stop sets of three with at least two compounds. */
