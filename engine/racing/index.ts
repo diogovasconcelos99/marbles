@@ -9,7 +9,9 @@ export {
   type OvertakingBalance,
   type TyreBalance,
 } from './balance';
-export { carAndDriverPace, simulateQualifying, simulateRace } from './race';
+export { carAndDriverPace } from './pace';
+export { simulateQualifying, type QualifyingInput, type QualifyingOutcome } from './qualifying';
+export { simulateRace, type RaceInput } from './race';
 export {
   applyRaceAction,
   createRace,

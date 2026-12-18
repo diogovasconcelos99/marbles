@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { simulateQualifying, simulateRace } from '../racing';
-import { createRng } from '../shared';
+import { byId, createRng, nextUint32 } from '../shared';
 import { fakeWorld } from '../testing/fakeWorld';
 import {
   createSeason,
+  drawRaceSeed,
   driversOfTeam,
   isSeasonComplete,
   lastSeasonsRaced,
@@ -15,26 +16,26 @@ import {
 
 /*
  * Qualifying and races are mocked: these tests cover how a season is built and stepped through,
- * not how a race plays out (race.test.ts does that). The PRNG stays real, as the season rolls
- * form with it.
+ * not how a race weekend plays out (qualifying.test.ts and race.test.ts do that). The PRNG stays
+ * real, as the season rolls form and draws race seeds with it.
  */
+vi.mock('../racing/qualifying');
 vi.mock('../racing/race');
 
 const world = fakeWorld;
 
 beforeEach(() => {
-  /*
-   * Qualifying reverses the entries, and the first entry, now last on the grid, sets no time.
-   * Each session moves the PRNG on by a recognisable step.
-   */
-  vi.mocked(simulateQualifying).mockImplementation(({ entries, rng }) => ({
+  /* Qualifying reverses the entries, and the first entry, now last on the grid, sets no time. */
+  vi.mocked(simulateQualifying).mockImplementation(({ entries }) => ({
     grid: [...entries].reverse(),
     failures: entries.slice(0, 1),
-    rng: { state: rng.state + 100 },
   }));
-  vi.mocked(simulateRace).mockImplementation(({ circuitId, grid, qualifyingFailures, rng }) => ({
-    result: { circuitId, grid, classified: [...grid], retired: [], qualifyingFailures },
-    rng: { state: rng.state + 1 },
+  vi.mocked(simulateRace).mockImplementation(({ circuit, grid, qualifyingFailures }) => ({
+    circuitId: circuit.id,
+    grid,
+    classified: [...grid],
+    retired: [],
+    qualifyingFailures,
   }));
 });
 
@@ -137,35 +138,41 @@ describe('createSeason', () => {
 describe('runNextRace', () => {
   const start = createSeason(world, 2026, createRng(1));
 
-  it('qualifies with the season as raced, then races the next circuit from that grid and its failures', () => {
+  it('draws the race seed, qualifies on it, then races the next circuit from that grid and its failures', () => {
     const { season } = start;
     const rng = createRng(7);
+    const raceSeed = nextUint32(rng);
 
     const step = runNextRace(world, season, rng);
 
-    expect(simulateQualifying).toHaveBeenCalledExactlyOnceWith({
+    const weekend = {
+      seed: raceSeed.value,
       balance: world.balance,
       entries: season.entries,
       form: season.form,
       ratings: season.ratings,
-      rng,
-    });
+    };
+    expect(simulateQualifying).toHaveBeenCalledExactlyOnceWith(weekend);
     const grid = [...season.entries].reverse();
     const qualifyingFailures = season.entries.slice(0, 1);
     expect(simulateRace).toHaveBeenCalledExactlyOnceWith({
-      balance: world.balance,
-      entries: season.entries,
-      form: season.form,
-      ratings: season.ratings,
-      circuitId: season.calendar[0],
+      ...weekend,
+      circuit: byId(world.circuits, season.calendar[0] ?? ''),
       grid,
       qualifyingFailures,
-      rng: { state: rng.state + 100 },
     });
     expect(step.season.results).toEqual([
       { circuitId: season.calendar[0], grid, classified: grid, retired: [], qualifyingFailures },
     ]);
-    expect(step.rng).toEqual({ state: rng.state + 101 });
+    expect(step.rng).toEqual(raceSeed.rng);
+  });
+
+  it("hands the race the world's own circuit and balance, not copies", () => {
+    runNextRace(world, start.season, start.rng);
+    const [input] = vi.mocked(simulateRace).mock.calls[0] ?? [];
+
+    expect(input?.circuit).toBe(world.circuits.find((c) => c.id === start.season.calendar[0]));
+    expect(input?.balance).toBe(world.balance);
   });
 
   it('races the circuit after the last one raced', () => {
@@ -173,7 +180,14 @@ describe('runNextRace', () => {
 
     runNextRace(world, once.season, once.rng);
 
-    expect(vi.mocked(simulateRace).mock.calls[1]?.[0].circuitId).toBe(start.season.calendar[1]);
+    expect(vi.mocked(simulateRace).mock.calls[1]?.[0].circuit.id).toBe(start.season.calendar[1]);
+  });
+
+  it('refuses a calendar circuit the world does not have, without racing', () => {
+    const elsewhere = { ...start.season, calendar: ['nowhere'] };
+
+    expect(() => runNextRace(world, elsewhere, start.rng)).toThrow(RangeError);
+    expect(simulateQualifying).not.toHaveBeenCalled();
   });
 
   it('refuses to race past the end of the calendar, without racing', () => {
@@ -185,6 +199,15 @@ describe('runNextRace', () => {
   });
 });
 
+describe('drawRaceSeed', () => {
+  it("is one draw of the career's random numbers, as an unsigned 32-bit integer", () => {
+    const rng = createRng(7);
+    const draw = nextUint32(rng);
+
+    expect(drawRaceSeed(rng)).toEqual({ seed: draw.value, rng: draw.rng });
+  });
+});
+
 describe('simulateSeason', () => {
   it('creates the season, then races every circuit in calendar order', () => {
     const created = createSeason(world, 2026, createRng(1));
@@ -193,12 +216,14 @@ describe('simulateSeason', () => {
 
     expect(isSeasonComplete(season)).toBe(true);
     expect(season.form).toEqual(created.season.form);
-    expect(vi.mocked(simulateRace).mock.calls.map(([input]) => input.circuitId)).toEqual(
+    expect(vi.mocked(simulateRace).mock.calls.map(([input]) => input.circuit.id)).toEqual(
       world.circuits.map((c) => c.id),
     );
     expect(season.results.map((r) => r.circuitId)).toEqual(season.calendar);
-    /* Each race weekend moves the PRNG on by 101 in these mocks. */
-    expect(rng).toEqual({ state: created.rng.state + 101 * world.circuits.length });
+    /* Each race weekend moves the PRNG on by its one race-seed draw. */
+    let expected = created.rng;
+    for (let round = 0; round < world.circuits.length; round++) expected = nextUint32(expected).rng;
+    expect(rng).toEqual(expected);
   });
 });
 

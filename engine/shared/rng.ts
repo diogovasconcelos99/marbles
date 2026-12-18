@@ -52,6 +52,16 @@ export function floatAtDraw(seed: number, drawIndex: number): number {
   return floatOfState((seed + Math.imul(drawIndex + 1, STATE_STEP)) >>> 0);
 }
 
+/**
+ * Unsigned 32-bit integer: mulberry32's raw output for one draw, the same draw `nextFloat` would
+ * give as a float (that float times 2^32). Seeds for other generators are drawn this way, such as
+ * each race's seed from the career's random numbers.
+ */
+export function nextUint32(rng: Rng): Draw {
+  const state = (rng.state + STATE_STEP) >>> 0;
+  return { value: uint32OfState(state), rng: { state } };
+}
+
 /** Integer in [min, max). */
 export function nextInt(rng: Rng, min: number, max: number): Draw {
   if (!Number.isSafeInteger(min) || !Number.isSafeInteger(max) || max <= min) {
@@ -95,10 +105,15 @@ export function nextWeightedIndex(rng: Rng, weights: readonly number[]): Draw {
   return { value: weights.length - 1, rng: draw.rng };
 }
 
-/* Mulberry32's output for a state: a float in [0, 1). */
-function floatOfState(state: number): number {
+/* Mulberry32's output for a state, as an unsigned 32-bit integer. */
+function uint32OfState(state: number): number {
   let t = state;
   t = Math.imul(t ^ (t >>> 15), t | 1);
   t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
-  return ((t ^ (t >>> 14)) >>> 0) / UINT32_RANGE;
+  return (t ^ (t >>> 14)) >>> 0;
+}
+
+/* Mulberry32's output for a state, as a float in [0, 1). */
+function floatOfState(state: number): number {
+  return uint32OfState(state) / UINT32_RANGE;
 }

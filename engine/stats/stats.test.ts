@@ -8,11 +8,11 @@ import { careerStats, expectedPositions, noDriverStats, runningCareerStats } fro
 /*
  * The standings and the race model are mocked: these tests cover what the stats count from the
  * results and how they total them, not how points, countback or pace are worked out
- * (standings.test.ts and race.test.ts do that). The season lookups stay real, as they only read
+ * (standings.test.ts and pace.test.ts do that). The season lookups stay real, as they only read
  * the entries.
  */
 vi.mock('../racing/standings');
-vi.mock('../racing/race');
+vi.mock('../racing/pace');
 
 const points: PointsSystem = { race: [10, 6, 4, 3] };
 

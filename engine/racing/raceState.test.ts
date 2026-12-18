@@ -3,7 +3,7 @@ import type { Season } from '../season';
 import { integerPower } from '../shared';
 import { fakeBalance } from '../testing/fakeWorld';
 import type { RaceBalance } from './balance';
-import { carAndDriverPace } from './race';
+import { carAndDriverPace } from './pace';
 import {
   applyRaceAction,
   createRace,
@@ -423,6 +423,27 @@ describe('stepLap', () => {
 
     const caughtUp = stepLap(race, farApart);
     expect(order(caughtUp)).toEqual(['b', 'a']);
+  });
+
+  it('never lets a car past on a lucky lap: passes are judged without the lap noise', () => {
+    /* Equal pace and a lap noise of 1 s, far above the 0.5 s pace delta. */
+    const noisy = { ...oneCompound, lapNoiseInSeconds: 1 };
+    for (const seed of [1, 2, 3, 4, 5]) {
+      let race = createRace(setupOf({ paces: [80, 80, 80], balance: noisy, seed }));
+      for (let lap = 0; lap < circuit.laps; lap++) {
+        race = stepLap(race, noisy);
+        expect(order(race)).toEqual(['a', 'b', 'c']);
+      }
+    }
+  });
+
+  it('lets a car with the pace to pass get past even on an unlucky lap', () => {
+    /* b is 1 s a lap quicker, past the 0.5 s it needs, whatever its lap noise. */
+    const noisy = { ...oneCompound, lapNoiseInSeconds: 1 };
+    for (const seed of [1, 2, 3, 4, 5]) {
+      const race = stepLap(createRace(setupOf({ paces: [80, 90], balance: noisy, seed })), noisy);
+      expect(order(race)).toEqual(['b', 'a']);
+    }
   });
 
   it('lets each car pass at most one car a lap', () => {

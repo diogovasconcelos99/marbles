@@ -32,6 +32,7 @@ export {
   nextFloat,
   nextGaussian,
   nextInt,
+  nextUint32,
   nextWeightedIndex,
   type Rng,
 } from './rng';

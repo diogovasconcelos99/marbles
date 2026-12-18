@@ -1,11 +1,12 @@
 /**
- * How races play out under the race state, against real Formula 1: wins from pole and from the
+ * How the races of simulated seasons play out, against real Formula 1: wins from pole and from the
  * front row, places moved from the grid, cars not classified and overtakes.
  *
- * Seasons still race the old model, so each race here takes its grid, qualifying failures, form and
- * ratings from a simulated season and is raced again with the race state: AI strategies, then the
- * race lap by lap to the flag.
+ * Everything but the overtakes is read from the seasons' results. Overtakes need the laps, which a
+ * result does not keep, so each race is run again from its race seed, lap by lap, and must end in
+ * the very result the season recorded.
  */
+import { isDeepStrictEqual } from 'node:util';
 import { byId, createRng, SEED_YEAR, simulateSeason, type World } from '../engine';
 import {
   aiStrategies,
@@ -13,9 +14,10 @@ import {
   isRaceFinished,
   raceResultOf,
   stepLap,
+  type RaceResult,
   type RaceState,
 } from '../engine/racing';
-import { floatAtDraw } from '../engine/shared';
+import { createSeason, drawRaceSeed, type Season } from '../engine/season';
 
 /**
  * 2014-2025 Grands Prix without sprints (251 races, Belgium 2021 left out), counted as the race
@@ -46,12 +48,9 @@ export interface RaceOutcomes {
   readonly overtakesPerRaceWithLapOne: number;
 }
 
-const UINT32_RANGE = 0x1_0000_0000;
-
 /**
- * Races every race of `seasons` independent seed-year seasons, from seeds `firstSeed` on, the same
- * seasons `summarise` reads. Race number `round` of a season has, as its seed, draw number `round`
- * of the season's seed, turned into an unsigned 32-bit integer.
+ * The outcomes of every race of `seasons` independent seed-year seasons, from seeds `firstSeed` on,
+ * the same seasons `summarise` reads.
  */
 export function raceOutcomes(world: World, seasons: number, firstSeed: number): RaceOutcomes {
   let races = 0;
@@ -65,31 +64,18 @@ export function raceOutcomes(world: World, seasons: number, firstSeed: number): 
   let overtakesOnLapOne = 0;
 
   for (let i = 0; i < seasons; i++) {
-    const seasonSeed = (firstSeed + i) >>> 0;
-    const { season } = simulateSeason(world, SEED_YEAR, createRng(seasonSeed));
+    const seasonSeed = createRng((firstSeed + i) >>> 0);
+    const { season } = simulateSeason(world, SEED_YEAR, seasonSeed);
+    /* The season draws one race seed a race, in calendar order, once it has been created. */
+    let { rng } = createSeason(world, SEED_YEAR, seasonSeed);
 
-    season.results.forEach(({ circuitId, grid, qualifyingFailures = [] }, round) => {
-      const circuit = byId(world.circuits, circuitId);
-      if (!circuit) throw new RangeError(`No circuit ${circuitId}`);
-      const seed = Math.floor(floatAtDraw(seasonSeed, round) * UINT32_RANGE);
-      let race = createRace({
-        seed,
-        circuit,
-        grid,
-        strategies: aiStrategies({ seed, circuit, grid, balance: world.balance }),
-        balance: world.balance,
-        form: season.form,
-        ratings: season.ratings,
-      });
-      while (!isRaceFinished(race)) {
-        const next = stepLap(race, world.balance);
-        const passes = onTrackPasses(race, next);
-        overtakes += passes;
-        if (next.lapsCompleted === 1) overtakesOnLapOne += passes;
-        race = next;
-      }
+    for (const result of season.results) {
+      const raceSeed = drawRaceSeed(rng);
+      rng = raceSeed.rng;
+      const passes = replayedPasses(world, season, result, raceSeed.seed);
+      overtakes += passes.total;
+      overtakesOnLapOne += passes.onLapOne;
 
-      const result = raceResultOf(race, qualifyingFailures);
       races += 1;
       const winnerStart = result.grid.findIndex(
         (car) => car.driverId === result.classified[0]?.driverId,
@@ -103,7 +89,7 @@ export function raceOutcomes(world: World, seasons: number, firstSeed: number): 
       });
       starters += result.grid.length;
       notClassified += result.retired.length;
-    });
+    }
   }
 
   return {
@@ -115,6 +101,44 @@ export function raceOutcomes(world: World, seasons: number, firstSeed: number): 
     overtakesPerRace: (overtakes - overtakesOnLapOne) / races,
     overtakesPerRaceWithLapOne: overtakes / races,
   };
+}
+
+/**
+ * The race of `result` run again from its race seed, lap by lap, as the season ran it: on its grid,
+ * with the AI strategies. Its passes on track, in all and on lap 1. Throws unless it ends in the
+ * result the season recorded.
+ */
+function replayedPasses(
+  world: World,
+  season: Season,
+  result: RaceResult,
+  seed: number,
+): { total: number; onLapOne: number } {
+  const circuit = byId(world.circuits, result.circuitId);
+  if (!circuit) throw new RangeError(`No circuit ${result.circuitId}`);
+  const { grid } = result;
+  let race = createRace({
+    seed,
+    circuit,
+    grid,
+    strategies: aiStrategies({ seed, circuit, grid, balance: world.balance }),
+    balance: world.balance,
+    form: season.form,
+    ratings: season.ratings,
+  });
+  let total = 0;
+  let onLapOne = 0;
+  while (!isRaceFinished(race)) {
+    const next = stepLap(race, world.balance);
+    const passes = onTrackPasses(race, next);
+    total += passes;
+    if (next.lapsCompleted === 1) onLapOne = passes;
+    race = next;
+  }
+  if (!isDeepStrictEqual(raceResultOf(race, result.qualifyingFailures ?? []), result)) {
+    throw new Error(`The race at ${result.circuitId} did not replay as the season ran it`);
+  }
+  return { total, onLapOne };
 }
 
 /**

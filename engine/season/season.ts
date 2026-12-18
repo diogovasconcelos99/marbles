@@ -1,6 +1,6 @@
 import { isActive } from '../driver';
 import { simulateQualifying, simulateRace } from '../racing';
-import { nextGaussian, type Rng } from '../shared';
+import { byId, nextGaussian, nextUint32, type Rng } from '../shared';
 import type { World } from '../world';
 import { type Season } from './schema';
 
@@ -86,28 +86,45 @@ export function isSeasonComplete(season: Season): boolean {
   return season.results.length >= season.calendar.length;
 }
 
+/**
+ * The race seed of the next race weekend: one draw from the career's random numbers, as an
+ * unsigned 32-bit integer. Qualifying, the strategies and the race take all of their randomness
+ * from it, so the career's random numbers move on by exactly this one draw a race, whatever
+ * happens in the race.
+ */
+export function drawRaceSeed(rng: Rng): { readonly seed: number; readonly rng: Rng } {
+  const draw = nextUint32(rng);
+  return { seed: draw.value, rng: draw.rng };
+}
+
+/**
+ * The next race weekend of the calendar: its race seed, then qualifying and the race at its
+ * circuit, both run on that seed. Throws once the season is complete, or when the world has no
+ * circuit the calendar names.
+ */
 export function runNextRace(world: World, season: Season, rng: Rng): SeasonStep {
   const circuitId = season.calendar[season.results.length];
   if (circuitId === undefined) throw new RangeError('The season is already complete');
+  const circuit = byId(world.circuits, circuitId);
+  if (!circuit) throw new RangeError(`The world has no circuit ${circuitId}`);
 
-  const session = {
+  const raceSeed = drawRaceSeed(rng);
+  /* The world's own circuit and balance, so each circuit's strategy options are worked out once. */
+  const weekend = {
+    seed: raceSeed.seed,
     balance: world.balance,
     entries: season.entries,
     form: season.form,
     ratings: season.ratings,
   };
-  const qualifying = simulateQualifying({ ...session, rng });
-  const outcome = simulateRace({
-    ...session,
-    circuitId,
+  const qualifying = simulateQualifying(weekend);
+  const result = simulateRace({
+    ...weekend,
+    circuit,
     grid: qualifying.grid,
     qualifyingFailures: qualifying.failures,
-    rng: qualifying.rng,
   });
-  return {
-    season: { ...season, results: [...season.results, outcome.result] },
-    rng: outcome.rng,
-  };
+  return { season: { ...season, results: [...season.results, result] }, rng: raceSeed.rng };
 }
 
 /** A whole season, from form roll to last race. Standings derive from its results. */
