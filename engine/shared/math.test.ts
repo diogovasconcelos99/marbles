@@ -17,6 +17,7 @@ import {
   sum,
   sumBy,
   summariseRuns,
+  wholeRoot,
 } from './math';
 import { createRng, nextFloat, nextInt, type Rng } from './rng';
 
@@ -214,6 +215,38 @@ describe('integerPower', () => {
   it('throws for an exponent that is not a whole number', () => {
     expect(() => integerPower(2, 0.5)).toThrow(RangeError);
     expect(() => integerPower(2, NaN)).toThrow(RangeError);
+  });
+});
+
+describe('wholeRoot', () => {
+  it('undoes integerPower', () => {
+    expect(wholeRoot(1024, 10)).toBe(2);
+    expect(wholeRoot(0.25, 2)).toBe(0.5);
+    expect(integerPower(wholeRoot(0.48, 57), 57)).toBeCloseTo(0.48, 12);
+  });
+
+  it('is within a rounding of the exact root', () => {
+    for (const [value, degree] of [
+      [0.91, 53],
+      [0.61, 78],
+      [7, 3],
+      [123456, 4],
+    ] as const) {
+      expect(wholeRoot(value, degree)).toBeCloseTo(value ** (1 / degree), 14);
+    }
+  });
+
+  it('keeps 0, 1 and any value at degree 1', () => {
+    expect(wholeRoot(0, 5)).toBe(0);
+    expect(wholeRoot(1, 57)).toBe(1);
+    expect(wholeRoot(0.3, 1)).toBe(0.3);
+  });
+
+  it('throws for a negative value or a degree that is not a whole number from 1', () => {
+    expect(() => wholeRoot(-1, 3)).toThrow(RangeError);
+    expect(() => wholeRoot(NaN, 3)).toThrow(RangeError);
+    expect(() => wholeRoot(2, 0)).toThrow(RangeError);
+    expect(() => wholeRoot(2, 1.5)).toThrow(RangeError);
   });
 });
 

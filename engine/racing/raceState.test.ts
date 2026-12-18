@@ -1,0 +1,515 @@
+import { describe, expect, it } from 'vitest';
+import type { Season } from '../season';
+import { integerPower } from '../shared';
+import { fakeBalance } from '../testing/fakeWorld';
+import type { RaceBalance } from './balance';
+import { carAndDriverPace } from './race';
+import {
+  applyRaceAction,
+  createRace,
+  currentCompound,
+  isRaceFinished,
+  stepLap,
+  strategyActions,
+  strategyProblems,
+  type RaceSetup,
+} from './raceState';
+import type { CarState, Circuit, Entry, RaceState, Strategy } from './schema';
+import { lapTime } from './tyres';
+
+/*
+ * Round values set here, so retuning balance.json cannot break these tests: no randomness, no
+ * wear and no failures unless a test asks for them, so every lap time can be worked out by hand.
+ */
+const balance: RaceBalance = {
+  ...fakeBalance,
+  weights: { car: 0.5, driver: 0.5 },
+  raceNoise: 0,
+  lapNoiseInSeconds: 0,
+  start: { gapInSecondsPerGridSlot: 0.5 },
+  overtaking: { gapThresholdInSeconds: 1, paceDeltaInSeconds: 0.5, followingGapInSeconds: 0.3 },
+  pitRules: { minimumDryCompounds: 2 },
+  tyres: {
+    referenceLapInSeconds: 90,
+    pacePointInSeconds: 0.1,
+    stressWearFactor: 2,
+    compounds: {
+      soft: {
+        paceOffsetInSeconds: 0,
+        wearInSecondsPerLap: 0,
+        cliffLap: 100,
+        dropOffInSecondsPerLap: 0,
+      },
+      medium: {
+        paceOffsetInSeconds: 0.5,
+        wearInSecondsPerLap: 0,
+        cliffLap: 100,
+        dropOffInSecondsPerLap: 0,
+      },
+      hard: {
+        paceOffsetInSeconds: 1,
+        wearInSecondsPerLap: 0,
+        cliffLap: 100,
+        dropOffInSecondsPerLap: 0,
+      },
+    },
+  },
+};
+
+const circuit: Circuit = {
+  id: 'test-ring',
+  name: 'Test Ring',
+  country: 'Nowhere',
+  laps: 10,
+  pitLossInSeconds: 20,
+  tyreStress: 3,
+};
+
+/* Cars a, b, c... on the grid in that order, each in its own team with the given pace (car and driver alike). */
+const gridOf = (count: number): Entry[] =>
+  Array.from({ length: count }, (_, i) => {
+    const id = String.fromCharCode(97 + i);
+    return { driverId: id, teamId: `team-${id}` };
+  });
+
+const ratingsOf = (
+  grid: readonly Entry[],
+  paces: readonly number[],
+  reliability = 1,
+): Season['ratings'] => ({
+  cars: Object.fromEntries(
+    grid.map(({ teamId }, i) => [teamId, { carRating: paces[i] ?? 80, reliability }]),
+  ),
+  race: Object.fromEntries(grid.map(({ driverId }, i) => [driverId, paces[i] ?? 80])),
+  qualifying: Object.fromEntries(grid.map(({ driverId }, i) => [driverId, paces[i] ?? 80])),
+  freeAgents: {},
+});
+
+const noStops: Strategy = { startingCompound: 'soft', stops: [] };
+const oneStop = (lap: number): Strategy => ({
+  startingCompound: 'medium',
+  stops: [{ lap, compound: 'hard' }],
+});
+/* With one compound needed, a car may run the whole race on one set. */
+const oneCompound: RaceBalance = { ...balance, pitRules: { minimumDryCompounds: 1 } };
+
+interface SetupOptions {
+  readonly paces?: readonly number[];
+  readonly strategies?: Readonly<Record<string, Strategy>>;
+  readonly reliability?: number;
+  readonly balance?: RaceBalance;
+  readonly seed?: number;
+  readonly circuit?: Circuit;
+}
+
+/* A race of `paces.length` cars, every one on softs without stopping unless told otherwise. */
+const setupOf = ({
+  paces = [80, 80],
+  strategies = {},
+  reliability = 1,
+  balance: raceBalance = oneCompound,
+  seed = 7,
+  circuit: raced = circuit,
+}: SetupOptions = {}): RaceSetup => {
+  const grid = gridOf(paces.length);
+  return {
+    seed,
+    circuit: raced,
+    grid,
+    strategies: Object.fromEntries(
+      grid.map(({ driverId }) => [driverId, strategies[driverId] ?? noStops]),
+    ),
+    balance: raceBalance,
+    form: { drivers: {} },
+    ratings: ratingsOf(grid, paces, reliability),
+  };
+};
+
+const stepLaps = (race: RaceState, laps: number, raceBalance: RaceBalance = oneCompound) => {
+  for (let lap = 0; lap < laps; lap++) race = stepLap(race, raceBalance);
+  return race;
+};
+const runToFlag = (race: RaceState, raceBalance: RaceBalance = oneCompound) =>
+  stepLaps(race, race.circuit.laps - race.lapsCompleted, raceBalance);
+
+const order = (race: RaceState) => race.cars.map((car) => car.entry.driverId);
+const carOf = (race: RaceState, driverId: string): CarState => {
+  const car = race.cars.find((other) => other.entry.driverId === driverId);
+  if (!car) throw new Error(`No car ${driverId}`);
+  return car;
+};
+/* A fresh-soft lap with no noise, for a car of this pace (car and driver alike). */
+const softLap = (pace: number) => 90 + 0.1 * (99 - pace);
+
+describe('createRace', () => {
+  it('starts every car in grid order, each slot a gap behind the one ahead', () => {
+    const race = createRace(setupOf({ paces: [80, 80, 80] }));
+
+    expect(order(race)).toEqual(['a', 'b', 'c']);
+    expect(race.cars.map((car) => car.raceTimeInSeconds)).toEqual([0, 0.5, 1]);
+    expect(race.cars.map((car) => car.gridSlot)).toEqual([0, 1, 2]);
+    expect(race.lapsCompleted).toBe(0);
+  });
+
+  it('applies each strategy as race actions', () => {
+    const race = createRace(setupOf({ balance, strategies: { a: oneStop(4), b: oneStop(6) } }));
+
+    expect(carOf(race, 'a')).toMatchObject({
+      startingCompound: 'medium',
+      tyreAge: 0,
+      stopsMade: [],
+      plannedStops: [{ lap: 4, compound: 'hard' }],
+      retiredOnLap: null,
+    });
+    expect(carOf(race, 'b').plannedStops).toEqual([{ lap: 6, compound: 'hard' }]);
+  });
+
+  it("takes the car's race pace from car and driver, plus the race's noise", () => {
+    const setup = setupOf({ paces: [80, 90] });
+    const race = createRace(setup);
+    const expected = carAndDriverPace(
+      setup.balance.weights,
+      setup,
+      { driverId: 'b', teamId: 'team-b' },
+      'race',
+    );
+
+    expect(carOf(race, 'b').racePace).toBeCloseTo(expected);
+
+    const noisy = createRace(
+      setupOf({ paces: [80, 90], balance: { ...oneCompound, raceNoise: 2 } }),
+    );
+    expect(carOf(noisy, 'b').racePace).not.toBeCloseTo(expected);
+  });
+
+  it('turns reliability into a failure chance per lap that leaves the reliability over the race', () => {
+    const race = createRace(setupOf({ reliability: 0.6 }));
+    const { failureChancePerLap } = carOf(race, 'a');
+
+    expect(integerPower(1 - failureChancePerLap, circuit.laps)).toBeCloseTo(0.6, 12);
+    expect(carOf(createRace(setupOf({ reliability: 1 })), 'a').failureChancePerLap).toBe(0);
+  });
+
+  it('is the same for the same seed, and draws different noise for another seed', () => {
+    const noisy = { ...oneCompound, raceNoise: 2 };
+
+    expect(createRace(setupOf({ balance: noisy }))).toEqual(
+      createRace(setupOf({ balance: noisy })),
+    );
+    expect(carOf(createRace(setupOf({ balance: noisy, seed: 8 })), 'a').racePace).not.toBe(
+      carOf(createRace(setupOf({ balance: noisy })), 'a').racePace,
+    );
+  });
+
+  it('refuses a strategy that breaks the two-compound rule', () => {
+    expect(() => createRace(setupOf({ balance }))).toThrow(/a: It uses 1 dry compound/);
+  });
+
+  it('refuses a grid with a car twice, a car without a strategy or a strategy without a car', () => {
+    const setup = setupOf();
+    const [first] = setup.grid;
+    if (!first) throw new Error('No grid');
+
+    expect(() => createRace({ ...setup, grid: [first, first] })).toThrow(RangeError);
+    expect(() => createRace({ ...setup, strategies: { a: noStops } })).toThrow(/b has no strategy/);
+    expect(() => createRace({ ...setup, strategies: { ...setup.strategies, z: noStops } })).toThrow(
+      /z has a strategy/,
+    );
+    expect(() => createRace({ ...setup, seed: -1 })).toThrow(RangeError);
+  });
+});
+
+describe('strategyProblems', () => {
+  const problems = (strategy: Strategy, minimumDryCompounds = 2) =>
+    strategyProblems(strategy, circuit, { minimumDryCompounds });
+
+  it('finds nothing wrong with stops in lap order on two compounds', () => {
+    expect(problems(oneStop(5))).toEqual([]);
+    expect(
+      problems({
+        startingCompound: 'soft',
+        stops: [
+          { lap: 3, compound: 'soft' },
+          { lap: 6, compound: 'medium' },
+        ],
+      }),
+    ).toEqual([]);
+  });
+
+  it('enforces the two-compound rule, which a ruleset can lift', () => {
+    expect(problems(noStops)).toHaveLength(1);
+    expect(
+      problems({ startingCompound: 'hard', stops: [{ lap: 5, compound: 'hard' }] }),
+    ).toHaveLength(1);
+    expect(problems(noStops, 1)).toEqual([]);
+  });
+
+  it('refuses stops outside the race, on the last lap or out of lap order', () => {
+    expect(problems(oneStop(0))).toHaveLength(1);
+    expect(problems(oneStop(circuit.laps))).toHaveLength(1);
+    expect(problems(oneStop(circuit.laps - 1))).toEqual([]);
+    expect(
+      problems({
+        startingCompound: 'soft',
+        stops: [
+          { lap: 6, compound: 'medium' },
+          { lap: 6, compound: 'hard' },
+        ],
+      }),
+    ).toHaveLength(1);
+  });
+});
+
+describe('strategyActions', () => {
+  it('is the starting tyre, then a pit for each stop', () => {
+    expect(strategyActions('a', oneStop(4))).toEqual([
+      { type: 'chooseStartingTyre', driverId: 'a', compound: 'medium' },
+      { type: 'pit', driverId: 'a', lap: 4, compound: 'hard' },
+    ]);
+  });
+});
+
+describe('applyRaceAction', () => {
+  const race = createRace(setupOf());
+
+  it('keeps planned stops in lap order and leaves the state it was given unchanged', () => {
+    const later = applyRaceAction(race, { type: 'pit', driverId: 'a', lap: 7, compound: 'hard' });
+    const both = applyRaceAction(later, { type: 'pit', driverId: 'a', lap: 3, compound: 'medium' });
+
+    expect(carOf(both, 'a').plannedStops.map((stop) => stop.lap)).toEqual([3, 7]);
+    expect(carOf(race, 'a').plannedStops).toEqual([]);
+  });
+
+  it('changes the starting tyre only before the start', () => {
+    const changed = applyRaceAction(race, {
+      type: 'chooseStartingTyre',
+      driverId: 'b',
+      compound: 'hard',
+    });
+    expect(carOf(changed, 'b').startingCompound).toBe('hard');
+
+    const started = stepLap(race, oneCompound);
+    expect(() =>
+      applyRaceAction(started, { type: 'chooseStartingTyre', driverId: 'b', compound: 'hard' }),
+    ).toThrow(RangeError);
+  });
+
+  it('refuses a stop on a lap already run, on the last lap, or twice on one lap', () => {
+    const started = stepLaps(race, 3);
+    const pit = (lap: number) => ({ type: 'pit', driverId: 'a', lap, compound: 'hard' }) as const;
+
+    expect(() => applyRaceAction(started, pit(3))).toThrow(RangeError);
+    expect(() => applyRaceAction(started, pit(circuit.laps))).toThrow(RangeError);
+    expect(() => applyRaceAction(applyRaceAction(started, pit(5)), pit(5))).toThrow(RangeError);
+    expect(carOf(applyRaceAction(started, pit(4)), 'a').plannedStops).toEqual([
+      { lap: 4, compound: 'hard' },
+    ]);
+  });
+
+  it('refuses a car that is not in the race, or one that has retired', () => {
+    expect(() =>
+      applyRaceAction(race, { type: 'pit', driverId: 'nobody', lap: 4, compound: 'hard' }),
+    ).toThrow(/nobody is not in this race/);
+
+    const broken = stepLap(createRace(setupOf({ reliability: 0 })), oneCompound);
+    expect(() =>
+      applyRaceAction(broken, { type: 'pit', driverId: 'a', lap: 4, compound: 'hard' }),
+    ).toThrow(/a has retired/);
+  });
+});
+
+describe('stepLap', () => {
+  it("adds each car's lap time from the tyre model to its race time", () => {
+    const race = stepLap(createRace(setupOf({ paces: [90, 80] })), oneCompound);
+    const expected = lapTime(
+      { pace: 90, compound: 'soft', tyreAge: 0, circuit, noise: 0 },
+      oneCompound.tyres,
+    );
+
+    expect(carOf(race, 'a').raceTimeInSeconds).toBeCloseTo(expected);
+    expect(carOf(race, 'a').raceTimeInSeconds).toBeCloseTo(softLap(90));
+    expect(race.lapsCompleted).toBe(1);
+  });
+
+  it('ages the tyres by one lap every lap', () => {
+    const race = stepLaps(createRace(setupOf()), 4);
+    expect(race.cars.map((car) => car.tyreAge)).toEqual([4, 4]);
+  });
+
+  it('puts the pit loss on the in-lap and starts a fresh set of the new compound on the next', () => {
+    const start = createRace(setupOf({ paces: [80], balance, strategies: { a: oneStop(3) } }));
+    const inLap = stepLaps(start, 3, balance);
+    const outLap = stepLap(inLap, balance);
+    const medium = softLap(80) + 0.5;
+    const hard = softLap(80) + 1;
+
+    expect(carOf(inLap, 'a').raceTimeInSeconds).toBeCloseTo(3 * medium + 20);
+    expect(carOf(inLap, 'a')).toMatchObject({
+      tyreAge: 0,
+      stopsMade: [{ lap: 3, compound: 'hard' }],
+      plannedStops: [],
+    });
+    expect(currentCompound(carOf(inLap, 'a'))).toBe('hard');
+    expect(carOf(outLap, 'a').raceTimeInSeconds).toBeCloseTo(3 * medium + 20 + hard);
+    expect(carOf(outLap, 'a').tyreAge).toBe(1);
+  });
+
+  it('holds up a quicker car behind that is not quick enough to pass, a following gap back', () => {
+    /* b is 0.3 s a lap quicker, under the 0.5 s it needs. */
+    const race = stepLap(createRace(setupOf({ paces: [80, 83] })), oneCompound);
+
+    expect(order(race)).toEqual(['a', 'b']);
+    expect(carOf(race, 'b').raceTimeInSeconds - carOf(race, 'a').raceTimeInSeconds).toBeCloseTo(
+      0.3,
+    );
+  });
+
+  it('lets a car close enough behind and quick enough get past', () => {
+    /* b is 1 s a lap quicker and starts 0.5 s behind. */
+    const race = stepLap(createRace(setupOf({ paces: [80, 90] })), oneCompound);
+
+    expect(order(race)).toEqual(['b', 'a']);
+    expect(carOf(race, 'b').raceTimeInSeconds).toBeCloseTo(0.5 + softLap(90));
+    expect(carOf(race, 'a').raceTimeInSeconds).toBeCloseTo(softLap(80));
+  });
+
+  it('keeps a quicker car too far behind from passing, so it is held up when it catches up', () => {
+    const farApart = { ...oneCompound, start: { gapInSecondsPerGridSlot: 1.5 } };
+    const race = stepLap(createRace(setupOf({ paces: [80, 90], balance: farApart })), farApart);
+
+    expect(order(race)).toEqual(['a', 'b']);
+    expect(carOf(race, 'b').raceTimeInSeconds - carOf(race, 'a').raceTimeInSeconds).toBeCloseTo(
+      0.5,
+    );
+
+    const caughtUp = stepLap(race, farApart);
+    expect(order(caughtUp)).toEqual(['b', 'a']);
+  });
+
+  it('lets each car pass at most one car a lap', () => {
+    const race = stepLap(createRace(setupOf({ paces: [80, 80, 95] })), oneCompound);
+    expect(order(race)).toEqual(['a', 'c', 'b']);
+  });
+
+  it('keeps race times in running order, every car on track at least a following gap apart', () => {
+    const noisy = { ...oneCompound, lapNoiseInSeconds: 0.4 };
+    let race = createRace(setupOf({ paces: [80, 84, 82, 86, 81, 85], balance: noisy }));
+    while (!isRaceFinished(race)) {
+      race = stepLap(race, noisy);
+      const times = race.cars.map((car) => car.raceTimeInSeconds);
+      times
+        .slice(1)
+        .forEach((time, i) => expect(time - (times[i] ?? 0)).toBeGreaterThanOrEqual(0.3 - 1e-9));
+    }
+  });
+
+  it('lets cars past a car in the pits, which rejoins by its race time', () => {
+    const start = createRace(
+      setupOf({
+        paces: [80, 80, 80],
+        balance,
+        strategies: { a: oneStop(1), b: oneStop(8), c: oneStop(8) },
+      }),
+    );
+    const race = stepLap(start, balance);
+
+    expect(order(race)).toEqual(['b', 'c', 'a']);
+    expect(carOf(race, 'a').raceTimeInSeconds).toBeCloseTo(softLap(80) + 0.5 + 20);
+  });
+
+  it('retires cars that break down, behind the running cars, the latest to retire first', () => {
+    const allBreak = stepLap(
+      createRace(setupOf({ paces: [80, 80, 80], reliability: 0 })),
+      oneCompound,
+    );
+
+    expect(allBreak.cars.map((car) => car.retiredOnLap)).toEqual([1, 1, 1]);
+    expect(order(allBreak)).toEqual(['a', 'b', 'c']);
+    expect(allBreak.cars.map((car) => car.raceTimeInSeconds)).toEqual([0, 0.5, 1]);
+
+    const finished = runToFlag(createRace(setupOf({ paces: [80, 80, 80] })));
+    expect(finished.cars.every((car) => car.retiredOnLap === null)).toBe(true);
+  });
+
+  it('breaks cars down about as often as their reliability says over a race', () => {
+    let finishes = 0;
+    const races = 2000;
+    for (let seed = 0; seed < races; seed++) {
+      const race = runToFlag(createRace(setupOf({ paces: [80], reliability: 0.7, seed })));
+      if (race.cars[0]?.retiredOnLap === null) finishes += 1;
+    }
+    expect(finishes / races).toBeGreaterThan(0.66);
+    expect(finishes / races).toBeLessThan(0.74);
+  });
+
+  it('spreads lap noise with the standard deviation asked for, never beyond its bounds', () => {
+    const noisy = { ...oneCompound, lapNoiseInSeconds: 0.2 };
+    const deviations: number[] = [];
+    for (let seed = 0; seed < 200; seed++) {
+      let race = createRace(setupOf({ paces: [80], balance: noisy, seed }));
+      while (!isRaceFinished(race)) {
+        const before = carOf(race, 'a').raceTimeInSeconds;
+        race = stepLap(race, noisy);
+        deviations.push(carOf(race, 'a').raceTimeInSeconds - before - softLap(80));
+      }
+    }
+    const spread = Math.sqrt(
+      deviations.reduce((sum, value) => sum + value * value, 0) / deviations.length,
+    );
+
+    expect(spread).toBeGreaterThan(0.18);
+    expect(spread).toBeLessThan(0.22);
+    expect(Math.max(...deviations.map(Math.abs))).toBeLessThanOrEqual(0.2 * Math.sqrt(6));
+  });
+
+  it('plays out the same for the same seed and actions', () => {
+    const noisy = { ...balance, raceNoise: 2, lapNoiseInSeconds: 0.3 };
+    const setup = setupOf({
+      paces: [84, 82, 86, 80],
+      reliability: 0.8,
+      balance: noisy,
+      strategies: { a: oneStop(4), b: oneStop(5), c: oneStop(6), d: oneStop(3) },
+    });
+
+    expect(runToFlag(createRace(setup), noisy)).toEqual(runToFlag(createRace(setup), noisy));
+  });
+
+  it("never changes another car's luck when one car changes its strategy", () => {
+    /* Cars far apart, so traffic cannot link them: only their draws could. */
+    const noisy = {
+      ...balance,
+      raceNoise: 2,
+      lapNoiseInSeconds: 0.3,
+      start: { gapInSecondsPerGridSlot: 500 },
+    };
+    const raced = (stopLap: number) =>
+      runToFlag(
+        createRace(
+          setupOf({
+            paces: [80, 80, 80],
+            reliability: 0.9,
+            balance: noisy,
+            strategies: { a: oneStop(5), b: oneStop(stopLap), c: oneStop(5) },
+          }),
+        ),
+        noisy,
+      );
+
+    expect(carOf(raced(2), 'b')).not.toEqual(carOf(raced(8), 'b'));
+    expect(carOf(raced(2), 'a')).toEqual(carOf(raced(8), 'a'));
+    expect(carOf(raced(2), 'c')).toEqual(carOf(raced(8), 'c'));
+  });
+
+  it('refuses a car with no starting tyre, and any lap after the flag', () => {
+    const race = createRace(setupOf());
+    const untyred: RaceState = {
+      ...race,
+      cars: race.cars.map((car) => ({ ...car, startingCompound: null })),
+    };
+    expect(() => stepLap(untyred, oneCompound)).toThrow(/no starting tyre/);
+
+    const finished = runToFlag(race);
+    expect(isRaceFinished(finished)).toBe(true);
+    expect(() => stepLap(finished, oneCompound)).toThrow(/already over/);
+  });
+});

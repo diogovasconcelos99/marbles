@@ -131,6 +131,26 @@ export function integerPower(base: number, exponent: number): number {
   return result;
 }
 
+/**
+ * The `degree`-th root of `value`: the number that gives `value` when raised to the whole power
+ * `degree`. Like `integerPower`, it uses only arithmetic, so it is the same to the bit in every
+ * engine, where `Math.pow(value, 1 / degree)` may not be. Newton's method, started above the
+ * root, steps down towards it and stops once a step no longer makes it smaller. Throws when
+ * `value` is negative or `degree` is not a whole number from 1.
+ */
+export function wholeRoot(value: number, degree: number): number {
+  if (!(value >= 0)) throw new RangeError(`No real root of ${value}`);
+  if (!Number.isInteger(degree) || degree < 1) throw new RangeError(`Not a root degree: ${degree}`);
+  if (degree === 1 || value === 0) return value;
+  /* (1 + (value - 1) / degree) ** degree is at least value (Bernoulli), so this is above the root. */
+  let root = 1 + (value - 1) / degree;
+  for (;;) {
+    const next = ((degree - 1) * root + value / integerPower(root, degree - 1)) / degree;
+    if (!(next < root)) return root;
+    root = next;
+  }
+}
+
 /* 2^k for a whole k in the range `portableExp` uses. Exact: it only doubles or halves. */
 function powerOfTwo(k: number): number {
   return integerPower(2, k);

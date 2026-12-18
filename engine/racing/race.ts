@@ -58,7 +58,7 @@ export function carAndDriverPace(
 }
 
 /* The car's ratings this season. Throws when there are none, which a valid season never lacks. */
-function carRatingsOf(ratings: PaceInputs['ratings'], teamId: string) {
+export function carRatingsOf(ratings: PaceInputs['ratings'], teamId: string) {
   const car = ratings.cars[teamId];
   if (car === undefined) throw new RangeError(`No car ratings for ${teamId}`);
   return car;

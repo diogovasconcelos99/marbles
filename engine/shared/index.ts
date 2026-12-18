@@ -22,10 +22,12 @@ export {
   sum,
   sumBy,
   summariseRuns,
+  wholeRoot,
   type RunSummary,
 } from './math';
 export {
   createRng,
+  floatAtDraw,
   isUint32,
   nextFloat,
   nextGaussian,

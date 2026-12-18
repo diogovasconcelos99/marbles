@@ -13,6 +13,7 @@
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",
     "simulate": "vite build --ssr scripts/simulate.ts --outDir dist/sim --logLevel warn && node dist/sim/simulate.js",
+    "bench:race": "vite build --ssr scripts/runRaceBenchmark.ts --outDir dist/bench --logLevel warn && node dist/bench/runRaceBenchmark.js",
     "test": "vitest run",
     "test:watch": "vitest",
     "typecheck": "tsc -p engine && tsc -p ui && tsc -p tsconfig.node.json",

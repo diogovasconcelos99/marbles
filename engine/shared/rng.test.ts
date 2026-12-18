@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createRng, nextFloat, nextInt, nextWeightedIndex, type Rng } from './rng';
+import { createRng, floatAtDraw, nextFloat, nextInt, nextWeightedIndex, type Rng } from './rng';
 
 function sequence(rng: Rng, length: number): number[] {
   const values: number[] = [];
@@ -63,6 +63,26 @@ describe('rng', () => {
 
   it('rejects an empty integer range', () => {
     expect(() => nextInt(createRng(1), 3, 3)).toThrow(RangeError);
+  });
+});
+
+describe('floatAtDraw', () => {
+  it('is the float nextFloat gives on that draw', () => {
+    for (const seed of [0, 42, 0xffff_ffff]) {
+      const values = sequence(createRng(seed), 50);
+      expect(values.map((_, drawIndex) => floatAtDraw(seed, drawIndex))).toEqual(values);
+    }
+  });
+
+  it('reaches far draws without the draws before them', () => {
+    const values = sequence(createRng(7), 100_001);
+    expect(floatAtDraw(7, 100_000)).toBe(values[100_000]);
+  });
+
+  it('throws for a seed or draw index out of range', () => {
+    expect(() => floatAtDraw(-1, 0)).toThrow(RangeError);
+    expect(() => floatAtDraw(1, -1)).toThrow(RangeError);
+    expect(() => floatAtDraw(1, 0.5)).toThrow(RangeError);
   });
 });
 
