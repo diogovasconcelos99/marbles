@@ -54,6 +54,29 @@ export const pitRulesSchema = z
   })
   .readonly();
 
+/** Where cars stand when the race state starts them off the grid. */
+export const startBalanceSchema = z
+  .strictObject({
+    /** How far each grid slot starts behind the one ahead of it, in seconds: pole starts at 0. */
+    gapInSecondsPerGridSlot: z.number().min(0),
+  })
+  .readonly();
+
+/** When a car in the race state gets past the one ahead, and what happens when it cannot. */
+export const overtakingBalanceSchema = z
+  .strictObject({
+    /** How close behind the car ahead a car must start a lap to try a pass, in seconds. */
+    gapThresholdInSeconds: z.number().min(0),
+    /** How much quicker than the car ahead a car's lap must be to pass it, in seconds. */
+    paceDeltaInSeconds: z.number().min(0),
+    /**
+     * How far behind the car ahead a car ends a lap when it is held up, unable to pass, in
+     * seconds. It keeps the running order the order of race times.
+     */
+    followingGapInSeconds: z.number().min(0),
+  })
+  .readonly();
+
 /*
  * A plain object, not read-only, so the world's balance can spread its fields: they sit at the top
  * level of balance.json.
@@ -78,9 +101,17 @@ export const raceBalanceSchema = z.strictObject({
    * Cars closer than this keep their grid order, so qualifying matters.
    */
   overtakingMargin: z.number().min(0),
+  /**
+   * The randomness of each lap in the race state, in seconds: the standard deviation of a
+   * triangular spread, which never goes beyond about 2.45 times it either way.
+   */
+  lapNoiseInSeconds: z.number().min(0),
+  start: startBalanceSchema,
+  overtaking: overtakingBalanceSchema,
   tyres: tyreBalanceSchema,
   pitRules: pitRulesSchema,
 });
 
 export type RaceBalance = Readonly<z.infer<typeof raceBalanceSchema>>;
 export type TyreBalance = z.infer<typeof tyreBalanceSchema>;
+export type OvertakingBalance = z.infer<typeof overtakingBalanceSchema>;

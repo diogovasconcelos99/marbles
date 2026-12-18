@@ -39,6 +39,99 @@ export const circuitSchema = z
 /** One car on the grid. */
 export const entrySchema = z.strictObject({ driverId: id, teamId: id }).readonly();
 
+/** A stop in a strategy: the car comes in at the end of `lap` and leaves on `compound`. */
+export const plannedStopSchema = z
+  .strictObject({
+    /** The car's in-lap: the stop's pit loss goes on this lap, and the new set starts the next. */
+    lap: z.number().int().min(1),
+    compound: tyreCompoundSchema,
+  })
+  .readonly();
+
+/**
+ * A car's plan for a race: its starting compound and its stops, in lap order. Whether it fits a
+ * circuit and the pit rules is checked by `strategyProblems`, which needs the circuit's laps.
+ */
+export const strategySchema = z
+  .strictObject({
+    startingCompound: tyreCompoundSchema,
+    stops: z.array(plannedStopSchema).readonly(),
+  })
+  .readonly();
+
+/**
+ * One car in a race state. Its randomness comes from the race seed and its grid slot alone, so no
+ * other car's strategy or retirement can change it.
+ */
+export const carStateSchema = z
+  .strictObject({
+    entry: entrySchema,
+    /** Where the car started: 0 is pole. It picks the car's draws from the race seed. */
+    gridSlot: z.number().int().min(0),
+    /**
+     * The car's race pace on the day, in pace points: car and driver with the driver's form, plus
+     * the race's noise. Fixed when the race starts.
+     */
+    racePace: z.number(),
+    /** The chance of a mechanical failure on each lap, which over the race leaves its reliability. */
+    failureChancePerLap: z.number().min(0).max(1),
+    /**
+     * How long the car has taken over the laps completed, in seconds, from the start, where each
+     * grid slot sits a little behind the one ahead. Gaps are differences between these.
+     */
+    raceTimeInSeconds: z.number().min(0),
+    /** The compound the car starts on: none until it chooses one, before the first lap. */
+    startingCompound: tyreCompoundSchema.nullable(),
+    /** The laps done on the set the car is on: 0 when it is fresh. */
+    tyreAge: z.number().int().min(0),
+    /** The stops already made, in lap order. With the starting compound they make the stints. */
+    stopsMade: z.array(plannedStopSchema).readonly(),
+    /** The stops still planned, in lap order. */
+    plannedStops: z.array(plannedStopSchema).readonly(),
+    /** The lap on which the car broke down, or null while it is running or once it has finished. */
+    retiredOnLap: z.number().int().min(1).nullable(),
+  })
+  .readonly();
+
+/** A race in progress. It moves on only through race actions and laps. */
+export const raceStateSchema = z
+  .strictObject({
+    /** The circuit raced on: its laps, pit loss and tyre stress. */
+    circuit: circuitSchema,
+    /** The race seed: all of the race's randomness comes from it. */
+    seed: z.number().int().min(0),
+    /** The laps run so far: 0 before the start, the circuit's laps at the flag. */
+    lapsCompleted: z.number().int().min(0),
+    /**
+     * Every car: the running ones in running order, which is the order of their race times, then
+     * the retired ones, the latest to retire first.
+     */
+    cars: z.array(carStateSchema).readonly(),
+  })
+  .readonly();
+
+/**
+ * A choice that changes a race state. A strategy is applied as a `chooseStartingTyre` and one
+ * `pit` for each planned stop.
+ */
+export const raceActionSchema = z.discriminatedUnion('type', [
+  z
+    .strictObject({
+      type: z.literal('chooseStartingTyre'),
+      driverId: id,
+      compound: tyreCompoundSchema,
+    })
+    .readonly(),
+  z
+    .strictObject({
+      type: z.literal('pit'),
+      driverId: id,
+      lap: z.number().int().min(1),
+      compound: tyreCompoundSchema,
+    })
+    .readonly(),
+]);
+
 export const raceResultSchema = z
   .strictObject({
     circuitId: id,
@@ -73,6 +166,11 @@ export const pointsSchema = z
 export type TyreCompound = z.infer<typeof tyreCompoundSchema>;
 export type Circuit = z.infer<typeof circuitSchema>;
 export type Entry = z.infer<typeof entrySchema>;
+export type PlannedStop = z.infer<typeof plannedStopSchema>;
+export type Strategy = z.infer<typeof strategySchema>;
+export type CarState = z.infer<typeof carStateSchema>;
+export type RaceState = z.infer<typeof raceStateSchema>;
+export type RaceAction = z.infer<typeof raceActionSchema>;
 export type RaceResult = z.infer<typeof raceResultSchema>;
 export type PointsSystem = z.infer<typeof pointsSchema>;
 

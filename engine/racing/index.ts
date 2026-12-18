@@ -3,18 +3,38 @@
  *
  * A race weekend: circuits, entries, qualifying and the race, their results, points and standings.
  */
-export { raceBalanceSchema, type TyreBalance } from './balance';
+export { raceBalanceSchema, type OvertakingBalance, type TyreBalance } from './balance';
 export { carAndDriverPace, simulateQualifying, simulateRace } from './race';
 export {
+  applyRaceAction,
+  createRace,
+  currentCompound,
+  isRaceFinished,
+  stepLap,
+  strategyActions,
+  strategyProblems,
+  type RaceSetup,
+} from './raceState';
+export {
+  carStateSchema,
   circuitSchema,
   entrySchema,
   failuresAreBackOfGrid,
+  plannedStopSchema,
   pointsSchema,
+  raceActionSchema,
   raceResultSchema,
+  raceStateSchema,
+  strategySchema,
   tyreCompoundSchema,
+  type CarState,
   type Entry,
+  type PlannedStop,
   type PointsSystem,
+  type RaceAction,
   type RaceResult,
+  type RaceState,
+  type Strategy,
   type TyreCompound,
 } from './schema';
 export { lapTime, wearMultiplier, type LapInput } from './tyres';

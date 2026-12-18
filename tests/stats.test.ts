@@ -20,14 +20,10 @@ import {
   type GameState,
 } from '../engine';
 import { isSeasonComplete } from '../engine/season';
+import { LONG_TEST_TIMEOUT_MS } from './timeouts';
 
 const world = loadSeedWorld();
 const SEASON_COUNT = 30;
-/*
- * Thirty seasons through the real engine take a few seconds alone and more on a busy CI runner,
- * past Vitest's 5-second default.
- */
-const LONG_CAREER_TIMEOUT_MS = 30_000;
 
 /* Freezes every object and array reachable from `value`, so a write to any of them throws. */
 function deepFreeze<T>(value: T): T {
@@ -59,7 +55,7 @@ const runningStats = (state: GameState) => {
 describe('career stats over a long career', () => {
   const testName =
     'match stats worked out from scratch after every race, without changing a frozen state';
-  it(testName, { timeout: LONG_CAREER_TIMEOUT_MS }, () => {
+  it(testName, { timeout: LONG_TEST_TIMEOUT_MS }, () => {
     const playerDriverId = world.entries[0]?.driverId ?? '';
     let state = deepFreeze(startCareer(world, createGameState(84), playerDriverId, SEED_YEAR));
     let checks = 0;

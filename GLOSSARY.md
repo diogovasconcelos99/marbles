@@ -61,6 +61,9 @@ Terms for the race model of Milestone 4. The code takes them up as that mileston
   cliff. `[racing]`
 - **Undercut**: stopping before the car ahead to gain time on fresh tyres and come out ahead of
   it once it stops. **Overcut**: staying out longer to the same end. `[racing]`
+- **Held up**: a car close behind the car ahead but not quick enough to pass it, so it ends the
+  lap the **following gap** behind. To pass, a car must start the lap within the **gap
+  threshold** of the car ahead and lap more than the **pace delta** quicker. `[racing]`
 - **Race state**: a race in progress: lap, gaps, each car's tyres and its strategy. It moves on
   only through race actions, so the same seed and actions always give the same race. `[racing]`
 - **Race action**: a choice that changes a race state, such as choosing the starting compound or

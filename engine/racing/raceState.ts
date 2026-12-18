@@ -1,0 +1,346 @@
+/**
+ * The race state: a race run lap by lap, as `state + action -> new state`. A strategy is applied
+ * as race actions before the start, and `stepLap` runs one lap for every car at a time: lap times
+ * from the tyre model, overtaking, pit stops and mechanical failures. Nothing in a season uses it
+ * yet.
+ *
+ * All of a race's randomness comes from its seed, and each car's draws on each lap are picked by
+ * its grid slot and the lap alone (`floatAtDraw`), so the same seed and actions always give the
+ * same race, and changing one car's strategy never changes another car's luck.
+ */
+import type { Season } from '../season';
+import { floatAtDraw, isUint32, wholeRoot } from '../shared';
+import type { OvertakingBalance, RaceBalance } from './balance';
+import { carAndDriverPace, carRatingsOf } from './race';
+import type {
+  CarState,
+  Circuit,
+  Entry,
+  RaceAction,
+  RaceState,
+  Strategy,
+  TyreCompound,
+} from './schema';
+import { lapTime } from './tyres';
+
+export interface RaceSetup {
+  /** The race seed, an unsigned 32-bit integer. */
+  readonly seed: number;
+  readonly circuit: Circuit;
+  /** Every entry in starting order, from qualifying: index 0 is on pole. */
+  readonly grid: readonly Entry[];
+  /** Each car's strategy, by driver id: one for every car on the grid. */
+  readonly strategies: Readonly<Record<string, Strategy>>;
+  readonly balance: RaceBalance;
+  readonly form: Season['form'];
+  /** The ratings the season is raced with. */
+  readonly ratings: Season['ratings'];
+}
+
+/* A race state while a lap is being worked out: the same data, which `advanceLap` may change. */
+type WorkingCar = { -readonly [Key in keyof CarState]: CarState[Key] };
+interface WorkingRace extends Omit<RaceState, 'cars' | 'lapsCompleted'> {
+  lapsCompleted: number;
+  cars: WorkingCar[];
+}
+
+/* One running car's lap. */
+interface LapRun {
+  readonly car: WorkingCar;
+  /** The car's race time when the lap starts, in seconds. */
+  readonly startInSeconds: number;
+  /** When the car would finish the lap in clean air, with nobody in its way, in seconds. */
+  readonly cleanAirFinishInSeconds: number;
+  /** When it does finish the lap, once traffic is settled, in seconds. */
+  finishInSeconds: number;
+  readonly pitting: boolean;
+}
+
+/*
+ * The draws a race takes from its seed: first each car's pace noise for the race, in grid order,
+ * then, lap by lap, each car's failure roll and lap noise.
+ */
+const PACE_NOISE_DRAWS = 12;
+const DRAWS_PER_CAR_LAP = 3;
+/* Two uniform draws minus 1 spread with a standard deviation of 1 / sqrt(6): this makes it 1. */
+const TRIANGULAR_SCALE = Math.sqrt(6);
+
+/**
+ * A race on its grid before the first lap. Each car gets its race pace for the day (with the
+ * race's noise, `raceNoise`, drawn from the seed), its failure chance per lap and its place off the
+ * grid, and then its strategy as race actions. Throws when the grid holds a car twice, when a car
+ * has no strategy or a car not on the grid has one, or when a strategy breaks the pit rules.
+ */
+export function createRace(setup: RaceSetup): RaceState {
+  const { seed, circuit, grid, strategies, balance, form, ratings } = setup;
+  if (!isUint32(seed)) throw new RangeError(`Seed must be an unsigned 32-bit integer, got ${seed}`);
+  const onGrid = new Set(grid.map((entry) => entry.driverId));
+  if (onGrid.size !== grid.length) throw new RangeError('The grid holds a car more than once');
+  for (const driverId of Object.keys(strategies)) {
+    if (!onGrid.has(driverId))
+      throw new RangeError(`${driverId} has a strategy but is not on the grid`);
+  }
+
+  const cars = grid.map((entry, gridSlot): CarState => {
+    const { reliability } = carRatingsOf(ratings, entry.teamId);
+    return {
+      entry,
+      gridSlot,
+      racePace:
+        carAndDriverPace(balance.weights, { form, ratings }, entry, 'race') +
+        balance.raceNoise * paceNoise(seed, gridSlot),
+      failureChancePerLap: 1 - wholeRoot(reliability, circuit.laps),
+      raceTimeInSeconds: gridSlot * balance.start.gapInSecondsPerGridSlot,
+      startingCompound: null,
+      tyreAge: 0,
+      stopsMade: [],
+      plannedStops: [],
+      retiredOnLap: null,
+    };
+  });
+
+  let race: RaceState = { circuit, seed, lapsCompleted: 0, cars };
+  for (const { driverId } of grid) {
+    const strategy = strategies[driverId];
+    if (!strategy) throw new RangeError(`${driverId} has no strategy`);
+    const problems = strategyProblems(strategy, circuit, balance.pitRules);
+    if (problems.length > 0) throw new RangeError(`${driverId}: ${problems.join('; ')}`);
+    for (const action of strategyActions(driverId, strategy)) race = applyRaceAction(race, action);
+  }
+  return race;
+}
+
+/**
+ * What is wrong with a strategy for a circuit, as sentences: nothing for a strategy that may be
+ * raced. Stops must come in lap order, one per lap, before the last lap, and the starting compound
+ * and the stops' compounds together must hold at least `minimumDryCompounds` different ones (the
+ * two-compound rule).
+ */
+export function strategyProblems(
+  { startingCompound, stops }: Strategy,
+  { laps }: Pick<Circuit, 'laps'>,
+  { minimumDryCompounds }: RaceBalance['pitRules'],
+): string[] {
+  const problems: string[] = [];
+  let previousLap = 0;
+  for (const { lap } of stops) {
+    if (!Number.isInteger(lap) || lap < 1 || lap >= laps) {
+      problems.push(`A stop on lap ${lap} is not between lap 1 and lap ${laps - 1}`);
+    } else if (lap <= previousLap) {
+      problems.push(`The stop on lap ${lap} does not come after the stop before it`);
+    }
+    previousLap = lap;
+  }
+  const compounds = new Set([startingCompound, ...stops.map((stop) => stop.compound)]);
+  if (compounds.size < minimumDryCompounds) {
+    problems.push(
+      `It uses ${compounds.size} dry compound(s), fewer than the ${minimumDryCompounds} the pit rules require`,
+    );
+  }
+  return problems;
+}
+
+/** A strategy as the race actions that apply it: its starting tyre, then a pit for each stop. */
+export function strategyActions(driverId: string, strategy: Strategy): RaceAction[] {
+  return [
+    { type: 'chooseStartingTyre', driverId, compound: strategy.startingCompound },
+    ...strategy.stops.map(({ lap, compound }): RaceAction => ({
+      type: 'pit',
+      driverId,
+      lap,
+      compound,
+    })),
+  ];
+}
+
+/**
+ * The race after one action. `chooseStartingTyre` sets a car's starting compound, before the first
+ * lap only. `pit` plans a stop for a running car, on a lap still to come and before the last, with
+ * at most one stop a lap. Throws for an action the race does not allow. The pit rules are checked
+ * on whole strategies, by `createRace`, since a single action is only part of one.
+ */
+export function applyRaceAction(race: RaceState, action: RaceAction): RaceState {
+  const index = race.cars.findIndex((car) => car.entry.driverId === action.driverId);
+  const car = race.cars[index];
+  if (!car) throw new RangeError(`${action.driverId} is not in this race`);
+
+  let changed: CarState;
+  switch (action.type) {
+    case 'chooseStartingTyre':
+      if (race.lapsCompleted > 0)
+        throw new RangeError('The starting tyre is chosen before the start');
+      changed = { ...car, startingCompound: action.compound };
+      break;
+    case 'pit':
+      if (car.retiredOnLap !== null) throw new RangeError(`${action.driverId} has retired`);
+      if (action.lap <= race.lapsCompleted || action.lap >= race.circuit.laps) {
+        throw new RangeError(
+          `A stop on lap ${action.lap} is not on a lap still to run before the last`,
+        );
+      }
+      if (car.plannedStops.some((stop) => stop.lap === action.lap)) {
+        throw new RangeError(`${action.driverId} already has a stop on lap ${action.lap}`);
+      }
+      changed = {
+        ...car,
+        plannedStops: [...car.plannedStops, { lap: action.lap, compound: action.compound }].sort(
+          (a, b) => a.lap - b.lap,
+        ),
+      };
+      break;
+  }
+  return { ...race, cars: race.cars.map((other, i) => (i === index ? changed : other)) };
+}
+
+/**
+ * The race after its next lap. Every running car may break down, with its failure chance per lap,
+ * and otherwise laps in the tyre model's time with its lap noise, plus the pit loss if it pits.
+ * Cars on track then settle their places from the front: a car that starts the lap within
+ * `gapThresholdInSeconds` of the car ahead and laps more than `paceDeltaInSeconds` quicker gets
+ * past it; a car that cannot pass is held up `followingGapInSeconds` behind it. Pitting cars take
+ * no part in that and rejoin wherever their race time puts them, on their new compound from the
+ * next lap. Throws once the race is over.
+ */
+export function stepLap(race: RaceState, balance: RaceBalance): RaceState {
+  if (isRaceFinished(race)) throw new RangeError('The race is already over');
+  const working: WorkingRace = { ...race, cars: race.cars.map((car) => ({ ...car })) };
+  advanceLap(working, balance);
+  return working;
+}
+
+/** Whether every lap has been run: the chequered flag. */
+export function isRaceFinished(race: Pick<RaceState, 'lapsCompleted' | 'circuit'>): boolean {
+  return race.lapsCompleted >= race.circuit.laps;
+}
+
+/** The compound a car is on: its latest stop's, or the one it started on. */
+export function currentCompound(
+  car: Pick<CarState, 'startingCompound' | 'stopsMade'>,
+): TyreCompound | null {
+  return car.stopsMade[car.stopsMade.length - 1]?.compound ?? car.startingCompound;
+}
+
+/*
+ * Runs the next lap on a working copy, changing it in place. `stepLap` copies the state first;
+ * running a whole race can copy once and call this for every lap, with the same results.
+ */
+function advanceLap(race: WorkingRace, balance: RaceBalance): void {
+  const { circuit, seed } = race;
+  const lap = race.lapsCompleted + 1;
+  const firstDrawOfLap = race.cars.length * (PACE_NOISE_DRAWS + (lap - 1) * DRAWS_PER_CAR_LAP);
+
+  const onTrack: LapRun[] = [];
+  const pitting: LapRun[] = [];
+  const newlyRetired: WorkingCar[] = [];
+  const retiredBefore: WorkingCar[] = [];
+  for (const car of race.cars) {
+    if (car.retiredOnLap !== null) {
+      retiredBefore.push(car);
+      continue;
+    }
+    const draw = firstDrawOfLap + car.gridSlot * DRAWS_PER_CAR_LAP;
+    if (floatAtDraw(seed, draw) < car.failureChancePerLap) {
+      car.retiredOnLap = lap;
+      newlyRetired.push(car);
+      continue;
+    }
+    const compound = currentCompound(car);
+    if (compound === null) throw new RangeError(`${car.entry.driverId} has no starting tyre`);
+    const triangular = floatAtDraw(seed, draw + 1) + floatAtDraw(seed, draw + 2) - 1;
+    const noise = triangular * TRIANGULAR_SCALE * balance.lapNoiseInSeconds;
+    const isPitting = car.plannedStops[0]?.lap === lap;
+    const lapInSeconds =
+      lapTime(
+        { pace: car.racePace, compound, tyreAge: car.tyreAge, circuit, noise },
+        balance.tyres,
+      ) + (isPitting ? circuit.pitLossInSeconds : 0);
+    const run: LapRun = {
+      car,
+      startInSeconds: car.raceTimeInSeconds,
+      cleanAirFinishInSeconds: car.raceTimeInSeconds + lapInSeconds,
+      finishInSeconds: car.raceTimeInSeconds + lapInSeconds,
+      pitting: isPitting,
+    };
+    (isPitting ? pitting : onTrack).push(run);
+  }
+
+  /*
+   * The cars on track, once traffic is settled, and the cars in the pits, together in finishing
+   * order. The sort is stable, so on a tie a car on track stays ahead of a car that pitted.
+   */
+  const finishers = [...settleTraffic(onTrack, balance.overtaking), ...pitting].sort(
+    (a, b) => a.finishInSeconds - b.finishInSeconds,
+  );
+  for (const { car, finishInSeconds, pitting: isPitting } of finishers) {
+    car.raceTimeInSeconds = finishInSeconds;
+    const [stop, ...laterStops] = car.plannedStops;
+    if (isPitting && stop) {
+      car.stopsMade = [...car.stopsMade, stop];
+      car.plannedStops = laterStops;
+      car.tyreAge = 0;
+    } else {
+      car.tyreAge += 1;
+    }
+  }
+  race.cars = [...finishers.map((run) => run.car), ...newlyRetired, ...retiredBefore];
+  race.lapsCompleted = lap;
+}
+
+/*
+ * The cars on track this lap, from the front, in their order at the line, with their finish times
+ * settled. Each car is weighed against the car now ahead of it only, so it passes at most one car a
+ * lap, though a slow car can be passed by several.
+ */
+function settleTraffic(runs: readonly LapRun[], overtaking: OvertakingBalance): LapRun[] {
+  const { followingGapInSeconds } = overtaking;
+  const placed: LapRun[] = [];
+  for (const run of runs) {
+    const ahead = placed[placed.length - 1];
+    if (!ahead) {
+      placed.push(run);
+    } else if (overtakes(run, ahead, overtaking)) {
+      placed.pop();
+      const front = placed[placed.length - 1];
+      /* It crosses the line no later than the car it passed would have, and never past the next. */
+      run.finishInSeconds = Math.min(run.cleanAirFinishInSeconds, ahead.finishInSeconds);
+      if (front) {
+        run.finishInSeconds = Math.max(
+          run.finishInSeconds,
+          front.finishInSeconds + followingGapInSeconds,
+        );
+      }
+      ahead.finishInSeconds = Math.max(
+        ahead.finishInSeconds,
+        run.finishInSeconds + followingGapInSeconds,
+      );
+      placed.push(run, ahead);
+    } else {
+      run.finishInSeconds = Math.max(
+        run.cleanAirFinishInSeconds,
+        ahead.finishInSeconds + followingGapInSeconds,
+      );
+      placed.push(run);
+    }
+  }
+  return placed;
+}
+
+/* Whether a car gets past the car ahead: close enough at the start of the lap and quick enough on it. */
+function overtakes(run: LapRun, ahead: LapRun, overtaking: OvertakingBalance): boolean {
+  const gapInSeconds = run.startInSeconds - ahead.startInSeconds;
+  const aheadLapInSeconds = ahead.finishInSeconds - ahead.startInSeconds;
+  const lapInSeconds = run.cleanAirFinishInSeconds - run.startInSeconds;
+  return (
+    gapInSeconds <= overtaking.gapThresholdInSeconds &&
+    aheadLapInSeconds - lapInSeconds > overtaking.paceDeltaInSeconds
+  );
+}
+
+/* A car's pace noise for the race, about standard normal: an Irwin-Hall sum, like nextGaussian. */
+function paceNoise(seed: number, gridSlot: number): number {
+  let sum = 0;
+  for (let draw = 0; draw < PACE_NOISE_DRAWS; draw++) {
+    sum += floatAtDraw(seed, gridSlot * PACE_NOISE_DRAWS + draw);
+  }
+  return sum - PACE_NOISE_DRAWS / 2;
+}

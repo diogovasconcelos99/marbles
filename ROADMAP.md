@@ -102,6 +102,9 @@ race stops and lets the plan change; it does not rewrite the race model.
   The rule is data in the ruleset, so wet races (later) can lift it.
 - `RaceResult` keeps its shape. At most it gains an optional summary of stints and stops; laps are
   never stored, to keep saves small.
+- Left for later: safety car, weather, fuel load, qualifying tyre rules, thermal degradation,
+  per-circuit lap times, and slower in- and out-laps (for now a stop's whole pit loss goes on the
+  in-lap).
 
 ### Phase A: strategy planned before the race
 
