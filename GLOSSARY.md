@@ -35,6 +35,44 @@ folder in brackets is the engine context that owns the term (see [ARCHITECTURE.m
 - **Points system**: the points each finishing position scores. `[racing]`
 - **Standings**: drivers' and constructors' tables, by points. `[racing]`
 
+## Race strategy
+
+Terms for the race model of Milestone 4. The code takes them up as that milestone lands.
+
+- **Lap**: one time round the circuit. A race is a fixed number of laps, set per circuit.
+  `[racing]`
+- **Lap time**: how long a car takes for one lap, in seconds: its pace, its tyres and noise.
+  Gaps between cars are the sums of their lap times. `[racing]`
+- **Tyre compound**: a kind of dry tyre, such as soft, medium or hard. Softer compounds are
+  faster but wear sooner. Each one's pace, wear and drop-off is data in the ruleset. `[racing]`
+- **Tyre age**: how many laps a set of tyres has done. `[racing]`
+- **Tyre wear**: the lap time a set loses as it ages. Past its **cliff** it loses far more each
+  lap (**drop-off**). How hard a circuit is on tyres is its **tyre stress**. `[racing]`
+- **Stint**: the laps a car runs on one set of tyres, from the start or a pit stop to the next
+  stop or the flag. A race is a sequence of stints. `[racing]`
+- **Pit stop**: a car leaving the track to change tyres, which starts a new stint. It costs the
+  circuit's **pit loss**, the time lost against staying out. `[racing]`
+- **Two-compound rule**: in a dry race every car must use at least two different compounds, so
+  each makes at least one stop. Part of the ruleset. `[racing]`
+- **Strategy**: a car's plan for a race: its starting compound and its planned stops, each with
+  a lap and a compound. A **one-stop** or **two-stop** strategy by its number of stops.
+  `[racing]`
+- **Pit window**: the laps in which a planned stop makes sense, before the tyres fall off their
+  cliff. `[racing]`
+- **Undercut**: stopping before the car ahead to gain time on fresh tyres and come out ahead of
+  it once it stops. **Overcut**: staying out longer to the same end. `[racing]`
+- **Race state**: a race in progress: lap, gaps, each car's tyres and its strategy. It moves on
+  only through race actions, so the same seed and actions always give the same race. `[racing]`
+- **Race action**: a choice that changes a race state, such as choosing the starting compound or
+  making a stop. A strategy is applied as race actions. `[racing]`
+- **Race seed**: the seed a race is run with, drawn from the career's random numbers when the
+  race starts. The race uses only its own randomness, so strategy choices never change later
+  races. `[racing]`
+- **Decision point**: a moment in a race when it stops for the player to choose, such as a pit
+  window (box now, or stay out). `[racing]`
+- **Quick sim**: running a race to the flag with no decision points, every car on its strategy.
+  `[racing]`
+
 ## Seasons
 
 - **Season**: one year of racing: its calendar, entries, form, ratings and results so far.
