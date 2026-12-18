@@ -24,7 +24,7 @@ import {
   type Strategy,
   type TyreCompound,
 } from './schema';
-import { lapTime } from './tyres';
+import { lapTime, wearMultiplier } from './tyres';
 
 export interface RaceSetup {
   /** The race seed, an unsigned 32-bit integer. */
@@ -292,6 +292,7 @@ function advanceLap(race: WorkingRace, balance: RaceBalance): void {
   const { circuit, seed } = race;
   const lap = race.lapsCompleted + 1;
   const firstDrawOfLap = race.cars.length * (PACE_NOISE_DRAWS + (lap - 1) * DRAWS_PER_CAR_LAP);
+  const circuitWearMultiplier = wearMultiplier(circuit.tyreStress, balance.tyres);
 
   const onTrack: LapRun[] = [];
   const pitting: LapRun[] = [];
@@ -315,7 +316,7 @@ function advanceLap(race: WorkingRace, balance: RaceBalance): void {
     const isPitting = car.plannedStops[0]?.lap === lap;
     const lapInSeconds =
       lapTime(
-        { pace: car.racePace, compound, tyreAge: car.tyreAge, circuit, noise },
+        { pace: car.racePace, compound, tyreAge: car.tyreAge, circuitWearMultiplier, noise },
         balance.tyres,
       ) + (isPitting ? circuit.pitLossInSeconds : 0);
     const run: LapRun = {

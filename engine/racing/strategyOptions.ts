@@ -18,7 +18,7 @@ import {
   type Strategy,
   type TyreCompound,
 } from './schema';
-import { lapTime } from './tyres';
+import { lapTime, wearMultiplier } from './tyres';
 
 /** A plan for a circuit, with how it compares to the fastest one. */
 export interface StrategyOption {
@@ -139,9 +139,10 @@ type LapTimesByTyreAge = Readonly<Record<TyreCompound, readonly number[]>>;
  * noise. Every car's pace adds the same time to all of its laps, so these rank plans for any car.
  */
 function lapTimesByTyreAge(circuit: Circuit, tyres: TyreBalance): LapTimesByTyreAge {
+  const circuitWearMultiplier = wearMultiplier(circuit.tyreStress, tyres);
   const stint = (compound: TyreCompound) =>
     Array.from({ length: circuit.laps }, (_, tyreAge) =>
-      lapTime({ pace: MAX_RATING, compound, tyreAge, circuit, noise: 0 }, tyres),
+      lapTime({ pace: MAX_RATING, compound, tyreAge, circuitWearMultiplier, noise: 0 }, tyres),
     );
   return { soft: stint('soft'), medium: stint('medium'), hard: stint('hard') };
 }

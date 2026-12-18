@@ -33,14 +33,14 @@ const tyres: TyreBalance = {
   },
 };
 
-/** A fresh soft at a circuit of the reference stress, on the top pace and with no noise. */
+/** A fresh soft at a circuit of the reference stress (wear multiplier 1), on the top pace and with no noise. */
 const lap = (overrides: Partial<LapInput> = {}) =>
   lapTime(
     {
       pace: MAX_RATING,
       compound: 'soft',
       tyreAge: 0,
-      circuit: { tyreStress: 3 },
+      circuitWearMultiplier: 1,
       noise: 0,
       ...overrides,
     },
@@ -100,7 +100,7 @@ describe('lapTime', () => {
 
   it('wears tyres faster and reaches the cliff sooner at a circuit harder on tyres', () => {
     /* At stress 4 the wear doubles, so the soft's cliff of 10 worn laps comes at tyre age 5. */
-    const harsh = { circuit: { tyreStress: 4 } };
+    const harsh = { circuitWearMultiplier: wearMultiplier(4, tyres) };
     expect(lap({ ...harsh, tyreAge: 4 })).toBeCloseTo(90 + 0.1 * 8);
     expect(lap({ ...harsh, tyreAge: 6 })).toBeCloseTo(90 + 0.1 * 12 + 1 * 2);
     expect(lap({ ...harsh, tyreAge: 6 })).toBeGreaterThan(lap({ tyreAge: 6 }));

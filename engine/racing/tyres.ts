@@ -4,7 +4,7 @@
  */
 import { integerPower, MAX_RATING } from '../shared';
 import type { TyreBalance } from './balance';
-import type { Circuit, TyreCompound } from './schema';
+import type { TyreCompound } from './schema';
 
 /** The tyre stress the compound values are written for: its wear multiplier is 1. */
 export const REFERENCE_TYRE_STRESS = 3;
@@ -15,7 +15,11 @@ export interface LapInput {
   readonly compound: TyreCompound;
   /** The laps the set has already done: 0 on the first lap of a fresh set. */
   readonly tyreAge: number;
-  readonly circuit: Pick<Circuit, 'tyreStress'>;
+  /**
+   * How fast the circuit wears tyres, from `wearMultiplier`: 1 at the reference tyre stress. The
+   * caller works it out once for the circuit rather than on every lap.
+   */
+  readonly circuitWearMultiplier: number;
   /** This lap's randomness, in seconds, drawn by the caller. */
   readonly noise: number;
 }
@@ -38,12 +42,12 @@ export function wearMultiplier(
  * circuit that is harder on tyres both wears them faster and brings their cliff sooner.
  */
 export function lapTime(
-  { pace, compound, tyreAge, circuit, noise }: LapInput,
+  { pace, compound, tyreAge, circuitWearMultiplier, noise }: LapInput,
   tyres: TyreBalance,
 ): number {
   const { paceOffsetInSeconds, wearInSecondsPerLap, cliffLap, dropOffInSecondsPerLap } =
     tyres.compounds[compound];
-  const wornLaps = tyreAge * wearMultiplier(circuit.tyreStress, tyres);
+  const wornLaps = tyreAge * circuitWearMultiplier;
   const lapsPastCliff = Math.max(0, wornLaps - cliffLap);
   return (
     tyres.referenceLapInSeconds +
