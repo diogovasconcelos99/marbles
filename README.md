@@ -97,8 +97,9 @@ the strategy screen on the grid, with the team plan (the player's car's own AI s
 every plan with its time behind the fastest, and the starting compound and up to three stops to
 edit. The weekend is worked out ahead from the career's state without saving anything
 (`upcomingRaceWeekend`), so the race then runs on the same grid, and the player's plan changes no
-other car's strategy or luck. Sim to season end, and every race the player is not in, keep the
-player's car on its AI strategy.
+other car's strategy or luck. Next race is offered only while the player has a seat. Sim race runs
+the next race at once, and Sim to season end every race left; both, and every race the player is
+not in, keep the player's car on its AI strategy.
 
 `npm run simulate -- --strategy-metrics` measures how much those plans matter
 (`scripts/strategyMetrics.ts`). Every race of 20 independent seasons (or `--seasons`) is raced

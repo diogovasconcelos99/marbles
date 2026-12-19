@@ -122,12 +122,10 @@ export function App({ store, teams }: AppProps) {
         () => play('calendar'),
       );
     };
-    // A player racing the next weekend plans it first; Start race there runs it.
-    const nextRace = () => {
-      if (game && upcomingRaceWeekendOf(game)) {
-        dispatch({ kind: 'show', screen: 'race-strategy' });
-        return;
-      }
+    // Next race, offered only to a player with a seat, plans the race first; Start race there runs it.
+    const nextRace = () => dispatch({ kind: 'show', screen: 'race-strategy' });
+    // Sim race runs the race at once, with the player's car, if racing, on its team plan.
+    const simRace = () => {
       runAction(
         store,
         () => store.nextRace(),
@@ -220,6 +218,7 @@ export function App({ store, teams }: AppProps) {
             rounds={calendarView(career, viewedSeason)}
             busy={saving}
             onNextRace={nextRace}
+            onSimRace={simRace}
             onSimToSeasonEnd={simToSeasonEnd}
             onStandings={show('standings')}
             onHistory={show('history')}

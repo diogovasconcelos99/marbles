@@ -30,8 +30,14 @@ interface CalendarProps {
   readonly rounds: readonly CalendarRound[];
   /** Buttons that change the game are disabled while true, for example while the last race is being saved. */
   readonly busy?: boolean;
+  /**
+   * Opens the strategy screen for the next race. Offered only while the player has a seat, that
+   * is while `teamName` is not null.
+   */
   readonly onNextRace: () => void;
-  /** Runs every remaining race at once. Offered alongside Next race. */
+  /** Runs the next race at once, with the player's car on its team plan. */
+  readonly onSimRace: () => void;
+  /** Runs every remaining race at once. Offered alongside Sim race. */
   readonly onSimToSeasonEnd: () => void;
   readonly onStandings: () => void;
   readonly onHistory: () => void;
@@ -51,7 +57,7 @@ interface CalendarProps {
   readonly onRace: (round: number) => void;
   /** Opens a driver's profile. */
   readonly onDriver: (driverId: string) => void;
-  /** Offered instead of Next race once every round is run. */
+  /** Offered instead of Sim race and Next race once every round is run. */
   readonly onNextSeason: () => void;
 }
 
@@ -68,6 +74,7 @@ export function Calendar({
   rounds,
   busy = false,
   onNextRace,
+  onSimRace,
   onSimToSeasonEnd,
   onStandings,
   onHistory,
@@ -122,9 +129,14 @@ export function Calendar({
               <button type="button" onClick={onSimToSeasonEnd} disabled={busy}>
                 Sim to season end
               </button>
-              <button type="button" onClick={onNextRace} disabled={busy}>
-                Next race
+              <button type="button" onClick={onSimRace} disabled={busy}>
+                Sim race
               </button>
+              {teamName !== null && (
+                <button type="button" onClick={onNextRace} disabled={busy}>
+                  Next race
+                </button>
+              )}
             </>
           ) : (
             <SeasonEndActions

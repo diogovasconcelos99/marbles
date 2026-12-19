@@ -3,8 +3,8 @@ import { upcomingRaceWeekend, type GameState, type UpcomingRaceWeekend } from '.
 /*
  * Game states are immutable: every action that changes the game makes a new object. The next race
  * weekend is fully seeded by the state, so it never changes for one object. Working it out runs
- * qualifying and every car's AI strategy, so Next race, every render of the strategy screen and
- * every check of the plan being edited share one computation. A state no longer referenced drops
+ * qualifying and every car's AI strategy, so every render of the strategy screen and every check
+ * of the plan being edited share one computation. A state no longer referenced drops
  * out with its weekend. Undefined, for a player who is not racing, is kept too.
  */
 const cache = new WeakMap<GameState, UpcomingRaceWeekend | undefined>();
