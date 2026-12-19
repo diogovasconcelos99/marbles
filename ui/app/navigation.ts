@@ -10,6 +10,7 @@ export type ScreenName =
   | 'confirm-new-game'
   | 'choose-driver'
   | 'calendar'
+  | 'race-strategy'
   | 'race-result'
   | 'standings'
   | 'offers'

@@ -11,6 +11,7 @@ import {
   startNextSeason,
   type GameState,
   type PlayerChoice,
+  type Strategy,
   type World,
 } from '../../engine';
 import type { SaveSlot } from '../save';
@@ -50,8 +51,12 @@ export interface GameStore {
   load(): Promise<void>;
   /** Starts a new career as this driver, replacing any current one, and saves it. */
   startCareer(driverId: string): Promise<void>;
-  /** Runs the next race and saves. Rejects without a career, after the last race or while saving. */
-  nextRace(): Promise<void>;
+  /**
+   * Runs the next race and saves. With a `strategy`, the player's car races that plan; without
+   * one, its own AI strategy (see `advanceRace`). Rejects without a career, after the last race,
+   * for a plan the engine refuses or while saving.
+   */
+  nextRace(strategy?: Strategy): Promise<void>;
   /** Runs every remaining race of the season, then saves once. Same guards as `nextRace`. */
   simToSeasonEnd(): Promise<void>;
   /**
@@ -156,8 +161,8 @@ export function createGameStore(world: World, newSeed: () => number, slot: SaveS
       ready();
       await commit(startCareer(world, createGameState(newSeed()), driverId, SEED_YEAR));
     },
-    async nextRace() {
-      await commit(advanceRace(playing()));
+    async nextRace(strategy) {
+      await commit(advanceRace(playing(), strategy));
     },
     async simToSeasonEnd() {
       await commit(advanceToSeasonEnd(playing()));

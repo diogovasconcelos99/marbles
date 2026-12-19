@@ -19,9 +19,11 @@ export {
   startCareer,
   startNextSeason,
   upcomingPlayerMarket,
+  upcomingRaceWeekend,
   type Career,
   type GameState,
   type OffSeason,
+  type UpcomingRaceWeekend,
 } from './career';
 export {
   ageIn,
@@ -36,9 +38,17 @@ export { SIT_OUT, type ContractOffer, type PlayerChoice, type PlayerMarket } fro
 export {
   constructorStandings,
   driverStandings,
+  strategyProblems,
+  strategyTimeBehindFastestInSeconds,
+  tyreCompoundSchema,
+  type Circuit,
   type Entry,
+  type PlannedStop,
   type RaceResult,
   type Standing,
+  type Strategy,
+  type StrategyOption,
+  type TyreCompound,
 } from './racing';
 export {
   driversOfTeam,

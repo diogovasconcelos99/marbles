@@ -100,6 +100,26 @@ function workOutStrategyOptions(circuit: Circuit, balance: RaceBalance): Strateg
 }
 
 /**
+ * How much longer a strategy takes over the race than the fastest option, in the tyre model, in
+ * seconds: its stints' lap times for a car with the top pace and no noise, plus a pit loss for
+ * each stop, against the same for the fastest option. Any strategy can be timed this way, such as
+ * one the player edits, with 0 for one as quick as the fastest option. The strategy must have no
+ * `strategyProblems` for the circuit: its stops are taken to be in lap order, within the race.
+ */
+export function strategyTimeBehindFastestInSeconds(
+  strategy: Strategy,
+  circuit: Circuit,
+  balance: RaceBalance,
+): number {
+  const [fastest] = strategyOptions(circuit, balance);
+  if (!fastest) throw new RangeError(`No strategy fits ${circuit.id}`);
+  return (
+    strategyTimeInSeconds(strategy, circuit, balance.tyres) -
+    strategyTimeInSeconds(fastest.strategy, circuit, balance.tyres)
+  );
+}
+
+/**
  * Each car's strategy, by driver id. A car picks one of the plans less than `planWindowInSeconds`
  * behind the fastest (the fastest alone when it is 0), each with a weight of 1 minus its time
  * behind over the window, so the fastest is likeliest. Then each stop moves by a whole number of
@@ -207,6 +227,32 @@ function fastestStints(
     quickest.nextLapInSeconds = lapInSeconds(quickest.compound, quickest.laps);
   }
   return { stints, timeInSeconds };
+}
+
+/*
+ * A strategy's time over the race in the tyre model, in seconds: every stint's laps, from a tyre
+ * age of 0, for a car with the top pace and no noise, plus the pit loss of each stop.
+ */
+function strategyTimeInSeconds(
+  { startingCompound, stops }: Strategy,
+  circuit: Circuit,
+  tyres: TyreBalance,
+): number {
+  const circuitWearMultiplier = wearMultiplier(circuit.tyreStress, tyres);
+  let timeInSeconds = stops.length * circuit.pitLossInSeconds;
+  let compound = startingCompound;
+  let stintStartLap = 0;
+  for (const stintEndLap of [...stops.map((stop) => stop.lap), circuit.laps]) {
+    for (let tyreAge = 0; tyreAge < stintEndLap - stintStartLap; tyreAge++) {
+      timeInSeconds += lapTime(
+        { pace: MAX_RATING, compound, tyreAge, circuitWearMultiplier, noise: 0 },
+        tyres,
+      );
+    }
+    compound = stops.find((stop) => stop.lap === stintEndLap)?.compound ?? compound;
+    stintStartLap = stintEndLap;
+  }
+  return timeInSeconds;
 }
 
 /* Stints as a strategy: the first stint's compound, then a stop at the end of each other stint. */

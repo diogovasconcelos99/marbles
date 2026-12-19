@@ -11,7 +11,7 @@ export {
 } from './balance';
 export { carAndDriverPace } from './pace';
 export { simulateQualifying, type QualifyingInput, type QualifyingOutcome } from './qualifying';
-export { simulateRace, type RaceInput } from './race';
+export { simulateRace, type PlayerStrategy, type RaceInput } from './race';
 export {
   applyRaceAction,
   createRace,
@@ -37,6 +37,7 @@ export {
   strategySchema,
   tyreCompoundSchema,
   type CarState,
+  type Circuit,
   type Entry,
   type PlannedStop,
   type PointsSystem,
@@ -49,6 +50,7 @@ export {
 export {
   aiStrategies,
   strategyOptions,
+  strategyTimeBehindFastestInSeconds,
   type AiStrategySetup,
   type StrategyOption,
 } from './strategyOptions';

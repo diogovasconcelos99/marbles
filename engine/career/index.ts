@@ -20,6 +20,8 @@ export {
   startCareer,
   startNextSeason,
   upcomingPlayerMarket,
+  upcomingRaceWeekend,
   type GameState,
   type OffSeason,
+  type UpcomingRaceWeekend,
 } from './gameState';

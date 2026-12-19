@@ -2,9 +2,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Driver } from '../driver';
 import { ageDrivers, retireDrivers } from '../driver';
 import { bestCarOffer, runMarket, SIT_OUT, type Market, type PlayerMarket } from '../market';
-import type { RaceResult } from '../racing';
-import type { Season } from '../season';
-import { createSeason, lastSeasonsRaced, runNextRace } from '../season';
+import {
+  aiStrategies,
+  strategyOptions,
+  strategyProblems,
+  type RaceResult,
+  type Strategy,
+  type StrategyOption,
+} from '../racing';
+import type { RaceWeekend, Season } from '../season';
+import { createSeason, lastSeasonsRaced, prepareRaceWeekend, runNextRace } from '../season';
 import type { Rng } from '../shared';
 import { developCars } from '../team';
 import { fakeWorld } from '../testing/fakeWorld';
@@ -23,6 +30,7 @@ import {
   startCareer,
   startNextSeason,
   upcomingPlayerMarket,
+  upcomingRaceWeekend,
   type GameState,
 } from './gameState';
 
@@ -42,8 +50,15 @@ vi.mock('../market/market', async (importOriginal) => ({
 vi.mock('../season/season', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../season/season')>()),
   createSeason: vi.fn(),
+  prepareRaceWeekend: vi.fn(),
   runNextRace: vi.fn(),
   lastSeasonsRaced: vi.fn(),
+}));
+
+vi.mock('../racing/strategyOptions');
+vi.mock('../racing/raceState', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../racing/raceState')>()),
+  strategyProblems: vi.fn(),
 }));
 
 const world = fakeWorld;
@@ -74,6 +89,13 @@ const seasonOf = (year: number, raced = 0): Season => ({
   results: Array.from({ length: raced }, () => result),
 });
 const PLAYER = 'ana-alves';
+const playerPlan: Strategy = {
+  startingCompound: 'soft',
+  stops: [
+    { lap: 20, compound: 'medium' },
+    { lap: 40, compound: 'hard' },
+  ],
+};
 const stateWith = (career: Career | null, rng = rngAt(1)): GameState => ({
   schemaVersion: SCHEMA_VERSION,
   seed: 1,
@@ -142,13 +164,80 @@ describe('advanceRace', () => {
 
     const next = advanceRace(state);
 
-    expect(runNextRace).toHaveBeenCalledExactlyOnceWith(world, season, rngAt(40));
+    expect(runNextRace).toHaveBeenCalledExactlyOnceWith(world, season, rngAt(40), undefined);
     expect(next.career?.season.results).toHaveLength(2);
     expect(next.rng).toEqual(rngAt(41));
   });
 
+  it("races the player's plan for their car, checked against the next circuit's pit rules", () => {
+    const season = seasonOf(2026, 1);
+    vi.mocked(strategyProblems).mockReturnValue([]);
+
+    const next = advanceRace(stateWith(careerIn(season), rngAt(40)), playerPlan);
+
+    expect(strategyProblems).toHaveBeenCalledExactlyOnceWith(
+      playerPlan,
+      world.circuits[1],
+      world.balance.pitRules,
+    );
+    expect(runNextRace).toHaveBeenCalledExactlyOnceWith(world, season, rngAt(40), {
+      driverId: PLAYER,
+      strategy: playerPlan,
+    });
+    expect(next.rng).toEqual(rngAt(41));
+  });
+
+  it('refuses a plan that breaks the pit rules, or when the player is not racing, running nothing', () => {
+    vi.mocked(strategyProblems).mockReturnValue(['It uses 1 dry compound(s)']);
+    const seatless = { ...seasonOf(2026), entries: seasonOf(2026).entries.slice(1) };
+
+    expect(() => advanceRace(stateWith(careerIn(seasonOf(2026))), playerPlan)).toThrow(RangeError);
+    vi.mocked(strategyProblems).mockReturnValue([]);
+    expect(() => advanceRace(stateWith(careerIn(seatless)), playerPlan)).toThrow(RangeError);
+    expect(runNextRace).not.toHaveBeenCalled();
+  });
+
   it('refuses without a career', () => {
     expect(() => advanceRace(stateWith(null))).toThrow(RangeError);
+  });
+});
+
+describe('upcomingRaceWeekend', () => {
+  const [north] = world.circuits;
+  if (!north) throw new Error('The fake world has no circuits');
+  const grid = [...world.entries].reverse().map(({ driverId, teamId }) => ({ driverId, teamId }));
+  const weekend: RaceWeekend = { seed: 99, circuit: north, grid, qualifyingFailures: [] };
+  const options: StrategyOption[] = [{ strategy: playerPlan, timeBehindFastestInSeconds: 0 }];
+  const teamPlan: Strategy = { startingCompound: 'medium', stops: [{ lap: 30, compound: 'hard' }] };
+
+  beforeEach(() => {
+    vi.mocked(prepareRaceWeekend).mockReturnValue({ weekend, rng: rngAt(41) });
+    vi.mocked(aiStrategies).mockReturnValue({ [PLAYER]: teamPlan });
+    vi.mocked(strategyOptions).mockReturnValue(options);
+  });
+
+  it("works out the next weekend's grid, the player's slot, their car's own plan and the options", () => {
+    const season = seasonOf(2026, 1);
+    const state = stateWith(careerIn(season), rngAt(40));
+
+    expect(upcomingRaceWeekend(state)).toEqual({
+      round: 2,
+      weekend,
+      playerGridSlot: grid.findIndex((entry) => entry.driverId === PLAYER),
+      teamStrategy: teamPlan,
+      options,
+    });
+    expect(prepareRaceWeekend).toHaveBeenCalledExactlyOnceWith(world, season, rngAt(40));
+    expect(aiStrategies).toHaveBeenCalledExactlyOnceWith({ ...weekend, balance: world.balance });
+    expect(strategyOptions).toHaveBeenCalledExactlyOnceWith(north, world.balance);
+  });
+
+  it('is undefined when the player is not racing or the season is complete', () => {
+    const seatless = { ...seasonOf(2026), entries: seasonOf(2026).entries.slice(1) };
+
+    expect(upcomingRaceWeekend(stateWith(careerIn(seatless)))).toBeUndefined();
+    expect(upcomingRaceWeekend(stateWith(careerIn(seasonOf(2026, 3))))).toBeUndefined();
+    expect(prepareRaceWeekend).not.toHaveBeenCalled();
   });
 });
 

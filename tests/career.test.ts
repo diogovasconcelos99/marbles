@@ -20,10 +20,12 @@ import {
   startCareer,
   startNextSeason,
   upcomingPlayerMarket,
+  upcomingRaceWeekend,
   type GameState,
 } from '../engine/career';
 import { isActive, isProspect, type Driver } from '../engine/driver';
 import { bestCarOffer, SIT_OUT, type Seat } from '../engine/market';
+import { aiStrategies, createRace, type Strategy } from '../engine/racing';
 import { isSeasonComplete } from '../engine/season';
 import { nextFloat } from '../engine/shared';
 import type { Balance, World } from '../engine/world';
@@ -185,6 +187,50 @@ describe('career', () => {
     ],
   ])('rejects a save with %s', (_label, data, message) => {
     expect(() => reload(data)).toThrow(message);
+  });
+});
+
+describe("the player's race strategy", () => {
+  /* Max Verstappen's career three races in, so the next weekend is a mid-season one. */
+  const midSeason = advanceRace(advanceRace(advanceRace(start(11))));
+  const upcoming = upcomingRaceWeekend(midSeason);
+  if (!upcoming) throw new Error('The player is racing the next weekend');
+  const { weekend, teamStrategy } = upcoming;
+  const playerId = 'max-verstappen';
+  const otherPlan = upcoming.options.find(
+    ({ strategy }) => JSON.stringify(strategy) !== JSON.stringify(teamStrategy),
+  )?.strategy;
+  if (!otherPlan) throw new Error('Some option differs from the team plan');
+
+  it("plays out exactly as an AI-only race when the player keeps their car's own plan", () => {
+    expect(advanceRace(midSeason, teamStrategy)).toEqual(advanceRace(midSeason));
+  });
+
+  it('runs the race on the grid worked out ahead, and moves the career on by one draw whatever the plan', () => {
+    const planned = advanceRace(midSeason, otherPlan);
+
+    expect(upcomingRaceWeekend(midSeason)).toEqual(upcoming);
+    expect(planned.career?.season.results.at(-1)?.grid).toEqual(weekend.grid);
+    expect(planned.rng).toEqual(advanceRace(midSeason).rng);
+  });
+
+  it("changes no other car's strategy, race pace or failure chance", () => {
+    const { world: careerWorld, season } = midSeason.career ?? {};
+    if (!careerWorld || !season) throw new Error('The career has started');
+    const raceOn = (strategy: Strategy) => {
+      const strategies = aiStrategies({ ...weekend, balance: careerWorld.balance });
+      return createRace({
+        ...weekend,
+        strategies: { ...strategies, [playerId]: strategy },
+        balance: careerWorld.balance,
+        form: season.form,
+        ratings: season.ratings,
+      });
+    };
+    const others = (strategy: Strategy) =>
+      raceOn(strategy).cars.filter((car) => car.entry.driverId !== playerId);
+
+    expect(others(otherPlan)).toEqual(others(teamStrategy));
   });
 });
 

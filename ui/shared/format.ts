@@ -38,6 +38,16 @@ export function signed(value: number): string {
   return (value >= 0 ? '+' : '') + value.toFixed(1);
 }
 
+/**
+ * Seconds behind a reference, with one decimal and its sign: "+1.3 s", "+0.0 s" for anything that
+ * rounds to nothing, either way, "-0.4 s" for ahead, or NO_VALUE for null.
+ */
+export function secondsBehind(value: number | null): string {
+  if (value === null) return NO_VALUE;
+  const tenths = Math.round(value * 10);
+  return `${tenths < 0 ? '-' : '+'}${(Math.abs(tenths) / 10).toFixed(1)} s`;
+}
+
 /** A whole number of places with its sign: "+3", "-2", "0", or NO_VALUE for null. */
 export function placesChange(value: number | null): string {
   if (value === null) return NO_VALUE;

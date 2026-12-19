@@ -80,6 +80,37 @@ describe('simulateRace', () => {
     expect(raceResultOf).toHaveBeenCalledExactlyOnceWith(finishedRace, race.qualifyingFailures);
   });
 
+  it("races the player's car on the player's plan, and every other car on its AI strategy", () => {
+    const aiPicks: Record<string, Strategy> = {
+      a: { startingCompound: 'soft', stops: [{ lap: 5, compound: 'hard' }] },
+      b: { startingCompound: 'medium', stops: [{ lap: 6, compound: 'hard' }] },
+      c: { startingCompound: 'hard', stops: [{ lap: 4, compound: 'soft' }] },
+    };
+    vi.mocked(aiStrategies).mockReturnValue(aiPicks);
+    const playerPlan: Strategy = {
+      startingCompound: 'soft',
+      stops: [
+        { lap: 3, compound: 'medium' },
+        { lap: 7, compound: 'soft' },
+      ],
+    };
+
+    simulateRace(input({ playerStrategy: { driverId: 'b', strategy: playerPlan } }));
+
+    expect(vi.mocked(createRace).mock.calls[0]?.[0].strategies).toEqual({
+      a: aiPicks.a,
+      b: playerPlan,
+      c: aiPicks.c,
+    });
+  });
+
+  it("refuses a player's plan for a car that is not on the grid, without racing", () => {
+    const playerStrategy = { driverId: 'nobody', strategy: strategies.a as Strategy };
+
+    expect(() => simulateRace(input({ playerStrategy }))).toThrow(RangeError);
+    expect(createRace).not.toHaveBeenCalled();
+  });
+
   it('refuses a grid that does not hold every entry once, without racing', () => {
     const [first, second] = entries as [Entry, Entry];
 
