@@ -117,7 +117,7 @@ race stops and lets the plan change; it does not rewrite the race model.
 - [x] Quick-sim path that runs a race to the flag, producing the same `RaceResult` shape
 - [x] Per-race seed and the switch to the new race model in seasons (the snapshot break)
 - [x] Pre-race strategy screen: starting tyre and planned stops, with the AI's suggestion filled in
-- [ ] Stints and stops shown on the race result
+- [x] Stints and stops shown on the race result, with each finisher's gap to the winner
 - [ ] Strategy metrics: how much finishing positions change between strategies, the one-stop/two-stop mix per circuit
 
 ### Phase B: decisions during the race
@@ -189,11 +189,12 @@ race stops and lets the plan change; it does not rewrite the race model.
 ## Milestone 9: Polish and release
 
 - [ ] Internationalization (i18n)
+- [ ] UI/UX polish: the screens are plain tables so far (e.g. compound colours in stint lines, clearer layouts)
 - [ ] Audio and animations
 - [ ] Onboarding and tutorial
 - [ ] PWA support and offline play
 - [ ] Performance pass
-- [ ] Lighter autosaves: every race rewrites the whole career, about 55 KB per season (5 MB after 100 seasons). Store completed seasons apart from the current one so a race only rewrites the current season, keep less per race result, and consider compressing saves
+- [ ] Lighter autosaves: every race rewrites the whole career, about 65 KB per season (6.5 MB after 100 seasons). Store completed seasons apart from the current one so a race only rewrites the current season, keep less per race result, and consider compressing saves
 - [ ] Optional: scenario mode, achievements, shareable career summaries
 - [ ] Final public name, domain and trademark check
 - [ ] Choose and add a licence

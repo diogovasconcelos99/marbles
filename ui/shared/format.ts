@@ -48,6 +48,18 @@ export function secondsBehind(value: number | null): string {
   return `${tenths < 0 ? '-' : '+'}${(Math.abs(tenths) / 10).toFixed(1)} s`;
 }
 
+/**
+ * A gap behind the winner, to the tenth: "+12.3 s" under a minute, "+1:02.3" from a minute on, the
+ * way race timing writes them.
+ */
+export function gapToLeader(seconds: number): string {
+  const tenths = Math.round(seconds * 10);
+  if (tenths < 600) return `+${(tenths / 10).toFixed(1)} s`;
+  const minutes = Math.floor(tenths / 600);
+  const secondsPart = ((tenths % 600) / 10).toFixed(1).padStart(4, '0');
+  return `+${minutes}:${secondsPart}`;
+}
+
 /** A whole number of places with its sign: "+3", "-2", "0", or NO_VALUE for null. */
 export function placesChange(value: number | null): string {
   if (value === null) return NO_VALUE;

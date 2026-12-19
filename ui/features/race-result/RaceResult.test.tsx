@@ -25,6 +25,8 @@ const race: RaceResultView = {
       points: 25,
       isPlayer: false,
       noQualifyingTime: false,
+      tyres: 'S 20 · M 38',
+      gap: '58 laps',
     },
     {
       position: 2,
@@ -37,6 +39,8 @@ const race: RaceResultView = {
       points: 18,
       isPlayer: true,
       noQualifyingTime: true,
+      tyres: 'M 30 · H 28',
+      gap: '+12.3 s',
     },
     {
       position: null,
@@ -49,6 +53,8 @@ const race: RaceResultView = {
       points: 0,
       isPlayer: false,
       noQualifyingTime: false,
+      tyres: 'H 11',
+      gap: 'Lap 12',
     },
   ],
 };
@@ -72,12 +78,30 @@ describe('RaceResult', () => {
     expect(screen.queryByText('2027, round 4 of 20, Testland')).not.toBeNull();
   });
 
-  it('shows every row it is given, in order, with grid, places gained and retirements as DNF', () => {
+  it('shows every row it is given, in order, with grid, places gained, tyres, gap and DNFs', () => {
     setup();
 
-    expect(rowCells('Ana')).toEqual(['1', 'Ana', 'Alpha', '3', '+2', '25']);
-    expect(rowCells('Bruno')).toEqual(['2', 'BrunoNT', 'Beta', '2', '0', '18']);
-    expect(rowCells('Carla')).toEqual(['DNF', 'Carla', 'Alpha', '1', '-', '0']);
+    expect(rowCells('Ana')).toEqual([
+      '1',
+      'Ana',
+      'Alpha',
+      '3',
+      '+2',
+      'S 20 · M 38',
+      '58 laps',
+      '25',
+    ]);
+    expect(rowCells('Bruno')).toEqual([
+      '2',
+      'BrunoNT',
+      'Beta',
+      '2',
+      '0',
+      'M 30 · H 28',
+      '+12.3 s',
+      '18',
+    ]);
+    expect(rowCells('Carla')).toEqual(['DNF', 'Carla', 'Alpha', '1', '-', 'H 11', 'Lap 12', '0']);
   });
 
   it('marks only the drivers who set no time in qualifying, explaining the mark', () => {

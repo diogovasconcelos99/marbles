@@ -616,15 +616,43 @@ describe('raceResultOf', () => {
   const [a, b, c, d] = grid;
   if (!a || !b || !c || !d) throw new Error('The grid has four cars');
   const finished = runToFlag(createRace(setupOf({ paces: [80, 80, 80, 80] })), oneCompound);
-  const carAt = (entry: Entry, gridSlot: number, retiredOnLap: number | null): CarState => ({
+  const carAt = (
+    entry: Entry,
+    gridSlot: number,
+    raced: Pick<CarState, 'raceTimeInSeconds' | 'retiredOnLap' | 'stopsMade'>,
+  ): CarState => ({
     ...carOf(finished, entry.driverId),
     gridSlot,
-    retiredOnLap,
+    startingCompound: 'soft',
+    ...raced,
   });
-  /* At the flag: c and a running, in that order, then d (out on lap 7) and b (out on lap 3). */
+  /*
+   * At the flag: c and a running, in that order, then d (out on lap 7) and b (out on lap 3). The
+   * race times are round values, so the gaps can be read off them.
+   */
   const atTheFlag: RaceState = {
     ...finished,
-    cars: [carAt(c, 2, null), carAt(a, 0, null), carAt(d, 3, 7), carAt(b, 1, 3)],
+    cars: [
+      carAt(c, 2, {
+        raceTimeInSeconds: 900,
+        retiredOnLap: null,
+        stopsMade: [{ lap: 5, compound: 'medium' }],
+      }),
+      carAt(a, 0, {
+        raceTimeInSeconds: 912.3456,
+        retiredOnLap: null,
+        stopsMade: [
+          { lap: 3, compound: 'hard' },
+          { lap: 6, compound: 'soft' },
+        ],
+      }),
+      carAt(d, 3, {
+        raceTimeInSeconds: 540,
+        retiredOnLap: 7,
+        stopsMade: [{ lap: 4, compound: 'hard' }],
+      }),
+      carAt(b, 1, { raceTimeInSeconds: 180, retiredOnLap: 3, stopsMade: [] }),
+    ],
   };
 
   it('classifies the running cars in finishing order, and lists the grid by grid slot', () => {
@@ -637,6 +665,28 @@ describe('raceResultOf', () => {
 
   it('keeps the retired cars in the order of the race state, the latest to retire first', () => {
     expect(raceResultOf(atTheFlag, []).retired).toEqual([d, b]);
+  });
+
+  it('details each car in the order of the result: strategy codes, retirement laps and gaps', () => {
+    expect(raceResultOf(atTheFlag, []).details).toEqual({
+      strategyCodes: ['S5M', 'S3H6S', 'S4H', 'S'],
+      retiredOnLaps: [7, 3],
+      gapsToLeaderInSeconds: [0, 12.346],
+    });
+  });
+
+  it('codes the stops each car made, which for a car still running are all it planned', () => {
+    const race = runToFlag(
+      createRace(setupOf({ balance, strategies: { a: oneStop(4), b: oneStop(6) } })),
+      balance,
+    );
+
+    const result = raceResultOf(race, []);
+    const codeByDriver = Object.fromEntries(
+      result.classified.map((car, index) => [car.driverId, result.details?.strategyCodes[index]]),
+    );
+
+    expect(codeByDriver).toEqual({ a: 'M4H', b: 'M6H' });
   });
 
   it('records the qualifying failures as given, in a result the schema accepts', () => {

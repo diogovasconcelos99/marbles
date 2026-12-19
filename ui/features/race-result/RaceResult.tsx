@@ -50,6 +50,16 @@ export function RaceResult({ race, onCalendar, onStandings, onDriver, onTeam }: 
             <th scope="col" className={table.number} title="Places gained from the grid">
               +/-
             </th>
+            <th scope="col" title="Each set of tyres: its compound and the laps completed on it">
+              Tyres
+            </th>
+            <th
+              scope="col"
+              className={table.number}
+              title="Behind the winner; for a car that did not finish, the lap it broke down on"
+            >
+              Gap
+            </th>
             <th scope="col">Pts</th>
           </tr>
         </thead>
@@ -70,6 +80,8 @@ export function RaceResult({ race, onCalendar, onStandings, onDriver, onTeam }: 
               </td>
               <td className={table.number}>{row.grid}</td>
               <td className={table.number}>{placesChange(row.placesGained)}</td>
+              <td>{row.tyres}</td>
+              <td className={table.number}>{row.gap}</td>
               <td>{row.points}</td>
             </tr>
           ))}
