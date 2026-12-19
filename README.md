@@ -100,6 +100,15 @@ edit. The weekend is worked out ahead from the career's state without saving any
 other car's strategy or luck. Sim to season end, and every race the player is not in, keep the
 player's car on its AI strategy.
 
+`npm run simulate -- --strategy-metrics` measures how much those plans matter
+(`scripts/strategyMetrics.ts`). Every race of 20 independent seasons (or `--seasons`) is raced
+again once for each classified car and each strategy option, with that car on the option as a
+player's plan would put it and every other car on its AI strategy. The report gives, by grid band,
+the places each car could gain or lose against its team plan: the best and worst option in
+hindsight, the fastest option, and the informed pick (the option that did best at that circuit
+from that grid band in the even seasons, scored in the odd ones). It then counts the stops the AI
+raced at each circuit.
+
 The race result shows each car's stints (compound and laps completed, such as "S 26 · M 32") and
 each finisher's gap to the winner, or the lap a retired car broke down on. Results keep them in
 their `details`, written short to keep saves small: each car's strategy as raced as a strategy
