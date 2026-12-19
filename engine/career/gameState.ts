@@ -8,7 +8,22 @@ import {
   type PlayerMarket,
   type Seat,
 } from '../market';
-import { createSeason, isSeasonComplete, lastSeasonsRaced, runNextRace } from '../season';
+import {
+  aiStrategies,
+  strategyOptions,
+  strategyProblems,
+  type Strategy,
+  type StrategyOption,
+} from '../racing';
+import {
+  createSeason,
+  isSeasonComplete,
+  lastSeasonsRaced,
+  prepareRaceWeekend,
+  runNextRace,
+  teamOfDriver,
+  type RaceWeekend,
+} from '../season';
 import { byId, createRng, isUint32 } from '../shared';
 import { developCars } from '../team';
 import type { World } from '../world';
@@ -63,10 +78,70 @@ function requireCompleteSeason(state: GameState): Career {
   return career;
 }
 
-export function advanceRace(state: GameState): GameState {
+/** The player's next race once qualifying has set its grid, for the player to plan it. */
+export interface UpcomingRaceWeekend {
+  /** The race's round, 1-based. */
+  readonly round: number;
+  readonly weekend: RaceWeekend;
+  /** Where the player's car starts: 0 is pole. */
+  readonly playerGridSlot: number;
+  /**
+   * The strategy the player's car races when the player plans none: its own AI strategy, as an
+   * AI team would pick it. The plan the player is offered first.
+   */
+  readonly teamStrategy: Strategy;
+  /** The fastest plan for each set of compounds, fastest first (see `strategyOptions`). */
+  readonly options: readonly StrategyOption[];
+}
+
+/**
+ * The player's next race weekend up to the start of the race, or undefined when the player is not
+ * on the grid or the season is complete. The weekend is seeded by the state alone, so `advanceRace`
+ * on the same state runs the race on exactly this grid. Nothing is saved, and the career's random
+ * numbers do not move until the race is run.
+ */
+export function upcomingRaceWeekend(state: GameState): UpcomingRaceWeekend | undefined {
   const career = careerOf(state);
-  const { season, rng } = runNextRace(career.world, career.season, state.rng);
-  return { ...state, career: { ...career, season }, rng };
+  const { world, season, playerDriverId } = career;
+  if (isSeasonComplete(season) || teamOfDriver(season, playerDriverId) === undefined) {
+    return undefined;
+  }
+  const { weekend } = prepareRaceWeekend(world, season, state.rng);
+  const playerGridSlot = weekend.grid.findIndex((entry) => entry.driverId === playerDriverId);
+  const teamStrategy = aiStrategies({ ...weekend, balance: world.balance })[playerDriverId];
+  if (playerGridSlot < 0 || !teamStrategy) {
+    throw new RangeError('The player is entered but missing from the grid');
+  }
+  return {
+    round: season.results.length + 1,
+    weekend,
+    playerGridSlot,
+    teamStrategy,
+    options: strategyOptions(weekend.circuit, world.balance),
+  };
+}
+
+/**
+ * Runs the next race. With a `strategy`, the player's car races that plan instead of its own AI
+ * strategy, and no other car's strategy or luck changes; without one, the race runs as an AI-only
+ * race. Refuses a strategy when the player is not entered this season or when the strategy breaks
+ * the pit rules at the next circuit (see `strategyProblems`), without running anything.
+ */
+export function advanceRace(state: GameState, strategy?: Strategy): GameState {
+  const career = careerOf(state);
+  const { world, season, playerDriverId } = career;
+  if (strategy) {
+    if (teamOfDriver(season, playerDriverId) === undefined) {
+      throw new RangeError('The player is not racing this season');
+    }
+    const circuit = byId(world.circuits, season.calendar[season.results.length] ?? '');
+    if (!circuit) throw new RangeError('There is no next race to plan');
+    const problems = strategyProblems(strategy, circuit, world.balance.pitRules);
+    if (problems.length > 0) throw new RangeError(problems.join('; '));
+  }
+  const playerStrategy = strategy && { driverId: playerDriverId, strategy };
+  const next = runNextRace(world, season, state.rng, playerStrategy);
+  return { ...state, career: { ...career, season: next.season }, rng: next.rng };
 }
 
 /**

@@ -1,5 +1,5 @@
 import { useReducer } from 'react';
-import { careerSeason, careerSeasons, SIT_OUT } from '../../engine';
+import { careerSeason, careerSeasons, SIT_OUT, type Strategy } from '../../engine';
 import { Calendar, calendarView } from '../features/calendar';
 import { DriverProfile, driverProfileView } from '../features/driver-profile';
 import { FreeAgents, freeAgentsView } from '../features/free-agent';
@@ -8,6 +8,12 @@ import type { TeamOption } from '../features/new-career';
 import { ChooseDriver, ConfirmNewGame, MainMenu } from '../features/new-career';
 import { Offers, offersView, playerMarketOf } from '../features/market-offers';
 import { RaceResult, raceResultView } from '../features/race-result';
+import {
+  checkPlan,
+  RaceStrategy,
+  raceStrategyView,
+  upcomingRaceWeekendOf,
+} from '../features/race-strategy';
 import { RetiredDrivers, retiredDriversView } from '../features/retired-drivers';
 import { Rookies, rookiesView } from '../features/rookies';
 import { Standings, standingsView } from '../features/standings';
@@ -116,10 +122,22 @@ export function App({ store, teams }: AppProps) {
         () => play('calendar'),
       );
     };
+    // A player racing the next weekend plans it first; Start race there runs it.
     const nextRace = () => {
+      if (game && upcomingRaceWeekendOf(game)) {
+        dispatch({ kind: 'show', screen: 'race-strategy' });
+        return;
+      }
       runAction(
         store,
         () => store.nextRace(),
+        () => dispatch({ kind: 'race-run' }),
+      );
+    };
+    const startRace = (plan: Strategy) => {
+      runAction(
+        store,
+        () => store.nextRace(plan),
         () => dispatch({ kind: 'race-run' }),
       );
     };
@@ -218,6 +236,22 @@ export function App({ store, teams }: AppProps) {
             onRetire={retire}
           />
         );
+      case 'race-strategy': {
+        const upcoming = game && upcomingRaceWeekendOf(game);
+        if (!career || !upcoming) return null;
+        return (
+          <RaceStrategy
+            key={`${career.season.year}-${upcoming.round}`}
+            view={raceStrategyView(career, upcoming)}
+            checkPlan={(plan) => checkPlan(career, upcoming, plan)}
+            busy={saving}
+            onStart={startRace}
+            onBack={show('calendar')}
+            onDriver={openDriver}
+            onTeam={openTeam}
+          />
+        );
+      }
       case 'race-result': {
         const race =
           career &&

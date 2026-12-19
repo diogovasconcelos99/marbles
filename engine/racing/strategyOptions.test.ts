@@ -3,7 +3,11 @@ import { fakeBalance } from '../testing/fakeWorld';
 import type { RaceBalance } from './balance';
 import { strategyProblems } from './raceState';
 import type { Circuit, Entry, Strategy } from './schema';
-import { aiStrategies, strategyOptions } from './strategyOptions';
+import {
+  aiStrategies,
+  strategyOptions,
+  strategyTimeBehindFastestInSeconds,
+} from './strategyOptions';
 
 /*
  * Round values set here, so retuning balance.json cannot break these tests. At tyre stress 3 the
@@ -166,6 +170,44 @@ describe('strategyOptions', () => {
       [{ lap: 1, compound: 'hard' }],
       [{ lap: 1, compound: 'hard' }],
     ]);
+  });
+});
+
+describe('strategyTimeBehindFastestInSeconds', () => {
+  it('is 0 for the fastest option and agrees with the time behind of every other option', () => {
+    for (const { strategy, timeBehindFastestInSeconds } of strategyOptions(circuit, balance)) {
+      expect(strategyTimeBehindFastestInSeconds(strategy, circuit, balance)).toBeCloseTo(
+        timeBehindFastestInSeconds,
+        9,
+      );
+    }
+  });
+
+  it('times a stop on any lap: soft to lap 4 then 6 medium laps is 0.25 s behind', () => {
+    /* Soft laps 0.2 × (0 + 1 + 2 + 3) = 1.2 s, medium laps 6 × 0.55 + 0.1 × 15 = 4.8 s. */
+    const earlyStop: Strategy = {
+      startingCompound: 'soft',
+      stops: [{ lap: 4, compound: 'medium' }],
+    };
+
+    expect(strategyTimeBehindFastestInSeconds(earlyStop, circuit, balance)).toBeCloseTo(0.25, 9);
+  });
+
+  it('adds a pit loss for each stop, as for a three-stop plan', () => {
+    /* 0.6 s on 3 softs, 1.95 s on 3 mediums, 2.2 s on 2 hards, 0.2 s on 2 softs, and 3 stops. */
+    const threeStops: Strategy = {
+      startingCompound: 'soft',
+      stops: [
+        { lap: 3, compound: 'medium' },
+        { lap: 6, compound: 'hard' },
+        { lap: 8, compound: 'soft' },
+      ],
+    };
+
+    expect(strategyTimeBehindFastestInSeconds(threeStops, circuit, balance)).toBeCloseTo(
+      4.95 + 60 - (5.75 + 20),
+      9,
+    );
   });
 });
 

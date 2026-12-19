@@ -8,6 +8,7 @@ import {
   driversOfTeam,
   isSeasonComplete,
   lastSeasonsRaced,
+  prepareRaceWeekend,
   runNextRace,
   simulateSeason,
   teamOfDriver,
@@ -160,11 +161,28 @@ describe('runNextRace', () => {
       circuit: byId(world.circuits, season.calendar[0] ?? ''),
       grid,
       qualifyingFailures,
+      playerStrategy: undefined,
     });
     expect(step.season.results).toEqual([
       { circuitId: season.calendar[0], grid, classified: grid, retired: [], qualifyingFailures },
     ]);
     expect(step.rng).toEqual(raceSeed.rng);
+  });
+
+  it("hands the race the player's plan, on the weekend prepareRaceWeekend works out", () => {
+    const playerStrategy = {
+      driverId: start.season.entries[0]?.driverId ?? '',
+      strategy: {
+        startingCompound: 'soft' as const,
+        stops: [{ lap: 2, compound: 'hard' as const }],
+      },
+    };
+    const { weekend } = prepareRaceWeekend(world, start.season, start.rng);
+
+    runNextRace(world, start.season, start.rng, playerStrategy);
+    const [input] = vi.mocked(simulateRace).mock.calls[0] ?? [];
+
+    expect(input).toMatchObject({ ...weekend, playerStrategy });
   });
 
   it("hands the race the world's own circuit and balance, not copies", () => {
@@ -196,6 +214,54 @@ describe('runNextRace', () => {
 
     expect(() => runNextRace(world, done.season, done.rng)).toThrow(RangeError);
     expect(simulateRace).not.toHaveBeenCalled();
+  });
+});
+
+describe('prepareRaceWeekend', () => {
+  const start = createSeason(world, 2026, createRng(1));
+
+  it('draws the race seed and qualifies on it, without racing', () => {
+    const rng = createRng(7);
+    const raceSeed = nextUint32(rng);
+
+    const prepared = prepareRaceWeekend(world, start.season, rng);
+
+    expect(simulateQualifying).toHaveBeenCalledExactlyOnceWith({
+      seed: raceSeed.value,
+      balance: world.balance,
+      entries: start.season.entries,
+      form: start.season.form,
+      ratings: start.season.ratings,
+    });
+    expect(simulateRace).not.toHaveBeenCalled();
+    expect(prepared).toEqual({
+      weekend: {
+        seed: raceSeed.value,
+        circuit: byId(world.circuits, start.season.calendar[0] ?? ''),
+        grid: [...start.season.entries].reverse(),
+        qualifyingFailures: start.season.entries.slice(0, 1),
+      },
+      rng: raceSeed.rng,
+    });
+  });
+
+  it("gives the world's own circuit, and the same weekend for the same season and numbers", () => {
+    const first = prepareRaceWeekend(world, start.season, start.rng);
+    const again = prepareRaceWeekend(world, start.season, start.rng);
+
+    expect(first.weekend.circuit).toBe(
+      world.circuits.find((c) => c.id === start.season.calendar[0]),
+    );
+    expect(again).toEqual(first);
+  });
+
+  it('refuses once the season is complete, or a circuit the world does not have', () => {
+    const done = { ...start.season, calendar: [] };
+    const elsewhere = { ...start.season, calendar: ['nowhere'] };
+
+    expect(() => prepareRaceWeekend(world, done, start.rng)).toThrow(RangeError);
+    expect(() => prepareRaceWeekend(world, elsewhere, start.rng)).toThrow(RangeError);
+    expect(simulateQualifying).not.toHaveBeenCalled();
   });
 });
 

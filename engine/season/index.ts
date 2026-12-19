@@ -11,8 +11,10 @@ export {
   driversOfTeam,
   isSeasonComplete,
   lastSeasonsRaced,
+  prepareRaceWeekend,
   runNextRace,
   simulateSeason,
   teamOfDriver,
   teamsOf,
+  type RaceWeekend,
 } from './season';

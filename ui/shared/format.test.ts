@@ -13,6 +13,7 @@ import {
   rating,
   RETIREMENT_DETAILS,
   RETIREMENT_REASON_LABELS,
+  secondsBehind,
   signed,
   versus,
 } from './format';
@@ -47,6 +48,14 @@ describe('format', () => {
     expect(signed(1.25)).toBe('+1.3');
     expect(signed(-0.5)).toBe('-0.5');
     expect(signed(0)).toBe('+0.0');
+  });
+
+  it('writes seconds behind with their sign, and nothing below a twentieth as +0.0', () => {
+    expect(secondsBehind(1.26)).toBe('+1.3 s');
+    expect(secondsBehind(-0.4)).toBe('-0.4 s');
+    expect(secondsBehind(-0.04)).toBe('+0.0 s');
+    expect(secondsBehind(0)).toBe('+0.0 s');
+    expect(secondsBehind(null)).toBe(NO_VALUE);
   });
 
   it('writes a head-to-head as ahead - behind', () => {

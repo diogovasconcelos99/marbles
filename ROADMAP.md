@@ -116,7 +116,7 @@ race stops and lets the plan change; it does not rewrite the race model.
 - [x] AI strategies (e.g. one-stop vs. two-stop, matched to the circuit), within the pit rules
 - [x] Quick-sim path that runs a race to the flag, producing the same `RaceResult` shape
 - [x] Per-race seed and the switch to the new race model in seasons (the snapshot break)
-- [ ] Pre-race strategy screen: starting tyre and planned stops, with the AI's suggestion filled in
+- [x] Pre-race strategy screen: starting tyre and planned stops, with the AI's suggestion filled in
 - [ ] Stints and stops shown on the race result
 - [ ] Strategy metrics: how much finishing positions change between strategies, the one-stop/two-stop mix per circuit
 

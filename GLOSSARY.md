@@ -57,6 +57,8 @@ Terms for the race model of Milestone 4. The code takes them up as that mileston
 - **Strategy**: a car's plan for a race: its starting compound and its planned stops, each with
   a lap and a compound. A **one-stop** or **two-stop** strategy by its number of stops.
   `[racing]`
+- **Team plan**: the strategy the player's car races when the player plans none: its own AI
+  strategy, the plan the strategy screen offers first. `[racing]`
 - **Pit window**: the laps in which a planned stop makes sense, before the tyres fall off their
   cliff. `[racing]`
 - **Undercut**: stopping before the car ahead to gain time on fresh tyres and come out ahead of

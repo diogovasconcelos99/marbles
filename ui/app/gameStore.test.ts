@@ -12,6 +12,7 @@ import {
   startNextSeason,
   type GameState,
   type PlayerChoice,
+  type Strategy,
   type World,
 } from '../../engine';
 import { memorySaveSlot } from '../testing/memorySaveSlot';
@@ -30,6 +31,7 @@ const SEED = 42;
 const fakeGame = (label: string) => ({ label, career: { label } }) as unknown as GameState;
 const newGame = fakeGame('new');
 const afterStart = fakeGame('started');
+const playerPlan: Strategy = { startingCompound: 'soft', stops: [{ lap: 20, compound: 'hard' }] };
 const afterRace = fakeGame('raced');
 /** What the store saves for a game: its label, so a test can read back which one was saved. */
 const savedAs = (game: GameState) => `saved:${(game as unknown as { label: string }).label}`;
@@ -200,7 +202,16 @@ describe('saving', () => {
 describe('actions', () => {
   it('runs each action on the current game and keeps what the engine returns', async () => {
     const actions: [string, (store: GameStore) => Promise<void>, () => void][] = [
-      ['nextRace', (s) => s.nextRace(), () => expect(advanceRace).toHaveBeenCalledWith(afterStart)],
+      [
+        'nextRace',
+        (s) => s.nextRace(),
+        () => expect(advanceRace).toHaveBeenCalledWith(afterStart, undefined),
+      ],
+      [
+        'nextRace with a plan',
+        (s) => s.nextRace(playerPlan),
+        () => expect(advanceRace).toHaveBeenCalledWith(afterStart, playerPlan),
+      ],
       [
         'simToSeasonEnd',
         (s) => s.simToSeasonEnd(),
