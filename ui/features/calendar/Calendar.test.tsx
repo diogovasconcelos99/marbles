@@ -62,6 +62,7 @@ const complete = midSeason.map((r) => ({ ...r, status: 'done' as const }));
 
 const callbackMocks = () => ({
   onNextRace: vi.fn(),
+  onSimRace: vi.fn(),
   onSimToSeasonEnd: vi.fn(),
   onStandings: vi.fn(),
   onHistory: vi.fn(),
@@ -107,6 +108,7 @@ const setup = (
 describe('Calendar', () => {
   it.each([
     ['Next race', 'onNextRace'],
+    ['Sim race', 'onSimRace'],
     ['Sim to season end', 'onSimToSeasonEnd'],
     ['Standings', 'onStandings'],
     ['History', 'onHistory'],
@@ -144,10 +146,11 @@ describe('Calendar', () => {
     expect(rowCells('Delta Hill')).toEqual(['4', 'Delta HillDenmark', '', '', '', '']);
   });
 
-  it('offers Next season instead of Next race once the season is complete', () => {
+  it('offers Next season instead of Sim race and Next race once the season is complete', () => {
     const { onNextSeason } = setup(complete);
 
     expect(screen.queryByRole('button', { name: 'Next race' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Sim race' })).toBeNull();
     expect(screen.queryByRole('button', { name: 'Sim to season end' })).toBeNull();
     expect(screen.queryByText('The season is complete.')).not.toBeNull();
     fireEvent.click(screen.getByRole('button', { name: 'Next season' }));
@@ -162,6 +165,8 @@ describe('Calendar', () => {
 
     expect(button).toHaveProperty('disabled', true);
     expect(callbacks.onNextRace).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole('button', { name: 'Sim race' }));
+    expect(callbacks.onSimRace).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Sim to season end' }));
     expect(callbacks.onSimToSeasonEnd).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Sim 10 seasons (debug)' }));
@@ -218,6 +223,7 @@ describe('Calendar', () => {
     expect(screen.queryByText('Raced as Ana for Alpha.')).not.toBeNull();
     for (const name of [
       'Next race',
+      'Sim race',
       'Sim to season end',
       'Next season',
       'Sim 10 seasons (debug)',
@@ -240,12 +246,25 @@ describe('Calendar', () => {
     expect(screen.queryByText(line)).not.toBeNull();
   });
 
-  it('keeps every way to play on once the player has retired', () => {
+  it('keeps simulating on once the player has retired, without Next race to plan a race', () => {
     setup(midSeason, false, true, { teamName: null, retiredAfter: 2025 });
 
-    for (const name of ['Next race', 'Sim to season end', 'Sim 10 seasons (debug)']) {
+    for (const name of ['Sim race', 'Sim to season end', 'Sim 10 seasons (debug)']) {
       expect(screen.getByRole('button', { name })).toHaveProperty('disabled', false);
     }
+    expect(screen.queryByRole('button', { name: 'Next race' })).toBeNull();
+  });
+
+  it('puts Sim race between Sim to season end and Next race', () => {
+    setup();
+
+    const names = screen.getAllByRole('button').map((button) => button.textContent);
+    const simToSeasonEnd = names.indexOf('Sim to season end');
+    expect(names.slice(simToSeasonEnd, simToSeasonEnd + 3)).toEqual([
+      'Sim to season end',
+      'Sim race',
+      'Next race',
+    ]);
   });
 
   it('offers Retire next to Next season once the season is complete, if the player may retire', () => {
