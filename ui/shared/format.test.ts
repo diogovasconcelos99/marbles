@@ -4,6 +4,7 @@ import {
   championTitle,
   debutLine,
   decimal,
+  gapToLeader,
   NO_VALUE,
   ordinal,
   percent,
@@ -132,5 +133,18 @@ describe('format', () => {
       seatless: ', after too many winters without a seat',
       voluntary: ', by choice',
     });
+  });
+
+  it('writes gaps to the winner in seconds under a minute, and in minutes from one on', () => {
+    expect([0, 0.04, 12.345, 59.94, 59.96, 62.349, 204.6, 600].map(gapToLeader)).toEqual([
+      '+0.0 s',
+      '+0.0 s',
+      '+12.3 s',
+      '+59.9 s',
+      '+1:00.0',
+      '+1:02.3',
+      '+3:24.6',
+      '+10:00.0',
+    ]);
   });
 });

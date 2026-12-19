@@ -132,6 +132,34 @@ export const raceActionSchema = z.discriminatedUnion('type', [
     .readonly(),
 ]);
 
+/**
+ * A car's strategy as it was raced, written short to keep saves small: the starting compound's
+ * letter, then each stop made as its in-lap and the new compound's letter, such as "M27H" for
+ * medium, then hard from lap 28. `strategyCode` writes one and `strategyOfCode` reads it.
+ */
+export const strategyCodeSchema = z.string().regex(/^[SMH](?:[1-9]\d*[SMH])*$/);
+
+/**
+ * How each car's race went, beyond its position, in the order of the result's own lists: the
+ * classified cars, then the retired ones.
+ */
+export const raceDetailsSchema = z
+  .strictObject({
+    /**
+     * Each car's strategy as raced, as a strategy code: the classified cars, then the retired ones,
+     * whose stops end where they broke down.
+     */
+    strategyCodes: z.array(strategyCodeSchema).readonly(),
+    /** The lap each retired car broke down on, in `retired` order: it completed the ones before. */
+    retiredOnLaps: z.array(z.number().int().min(1)).readonly(),
+    /**
+     * How far each classified car finished behind the winner, in `classified` order, in seconds to
+     * the thousandth: 0 for the winner.
+     */
+    gapsToLeaderInSeconds: z.array(z.number().min(0)).readonly(),
+  })
+  .readonly();
+
 export const raceResultSchema = z
   .strictObject({
     circuitId: id,
@@ -146,7 +174,20 @@ export const raceResultSchema = z
      * grid, in grid order. Missing in results recorded before it was kept.
      */
     qualifyingFailures: z.array(entrySchema).readonly().optional(),
+    /**
+     * Each car's strategy as raced, and its gap to the winner or the lap it broke down on. Missing
+     * in results recorded before they were kept.
+     */
+    details: raceDetailsSchema.optional(),
   })
+  .refine(
+    ({ classified, retired, details }) =>
+      details === undefined ||
+      (details.strategyCodes.length === classified.length + retired.length &&
+        details.retiredOnLaps.length === retired.length &&
+        details.gapsToLeaderInSeconds.length === classified.length),
+    'The details must list every car of the result, in its order',
+  )
   .readonly();
 
 export const pointsSchema = z
@@ -171,6 +212,7 @@ export type Strategy = z.infer<typeof strategySchema>;
 export type CarState = z.infer<typeof carStateSchema>;
 export type RaceState = z.infer<typeof raceStateSchema>;
 export type RaceAction = z.infer<typeof raceActionSchema>;
+export type RaceDetails = z.infer<typeof raceDetailsSchema>;
 export type RaceResult = z.infer<typeof raceResultSchema>;
 export type PointsSystem = z.infer<typeof pointsSchema>;
 

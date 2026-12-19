@@ -25,6 +25,7 @@ import {
   type Strategy,
   type TyreCompound,
 } from './schema';
+import { strategyCode } from './strategyCode';
 import { lapTime, wearMultiplier } from './tyres';
 import { firstRaceDraw } from './weekendDraws';
 
@@ -250,8 +251,11 @@ export function runToFlag(race: RaceState, balance: RaceBalance): RaceState {
  * A finished race as its result. The grid is the cars by grid slot, the classified cars are the
  * running ones in the order of their race times, and the retired ones come in the order the race
  * state keeps them: the latest to retire first, and cars that retired on the same lap in their
- * running order at the start of that lap. `qualifyingFailures` is recorded as given. Throws before
- * the flag, or when the qualifying failures are not the back of the grid, in its order.
+ * running order at the start of that lap. `qualifyingFailures` is recorded as given. The details
+ * hold each car's starting compound and the stops it made, as a strategy code, each retired car's
+ * lap of retirement, and each classified car's gap to the winner: the difference of their race
+ * times, rounded to the thousandth. Throws before the flag, or when the qualifying failures are not
+ * the back of the grid, in its order.
  */
 export function raceResultOf(race: RaceState, qualifyingFailures: readonly Entry[]): RaceResult {
   if (!isRaceFinished(race)) throw new RangeError('The race is not over yet');
@@ -261,13 +265,27 @@ export function raceResultOf(race: RaceState, qualifyingFailures: readonly Entry
   }
   const running = race.cars.filter((car) => car.retiredOnLap === null);
   const retired = race.cars.filter((car) => car.retiredOnLap !== null);
+  const winnerTimeInSeconds = running[0]?.raceTimeInSeconds ?? 0;
   return {
     circuitId: race.circuit.id,
     grid,
     classified: running.map((car) => car.entry),
     retired: retired.map((car) => car.entry),
     qualifyingFailures: [...qualifyingFailures],
+    details: {
+      strategyCodes: [...running, ...retired].map(racedStrategyCode),
+      retiredOnLaps: retired.map((car) => car.retiredOnLap ?? 0),
+      gapsToLeaderInSeconds: running.map(
+        (car) => Math.round((car.raceTimeInSeconds - winnerTimeInSeconds) * 1000) / 1000,
+      ),
+    },
   };
+}
+
+/* A car's starting compound and the stops it made, as a strategy code. */
+function racedStrategyCode({ entry, startingCompound, stopsMade }: CarState): string {
+  if (startingCompound === null) throw new RangeError(`${entry.driverId} has no starting tyre`);
+  return strategyCode({ startingCompound, stops: stopsMade });
 }
 
 /** Whether every lap has been run: the chequered flag. */

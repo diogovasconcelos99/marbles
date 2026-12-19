@@ -32,8 +32,10 @@ export {
   plannedStopSchema,
   pointsSchema,
   raceActionSchema,
+  raceDetailsSchema,
   raceResultSchema,
   raceStateSchema,
+  strategyCodeSchema,
   strategySchema,
   tyreCompoundSchema,
   type CarState,
@@ -42,6 +44,7 @@ export {
   type PlannedStop,
   type PointsSystem,
   type RaceAction,
+  type RaceDetails,
   type RaceResult,
   type RaceState,
   type Strategy,
@@ -54,5 +57,7 @@ export {
   type AiStrategySetup,
   type StrategyOption,
 } from './strategyOptions';
+export { stintsOf, type Stint } from './stints';
+export { strategyCode, strategyOfCode } from './strategyCode';
 export { lapTime, wearMultiplier, type LapInput } from './tyres';
 export { constructorStandings, driverStandings, type Standing } from './standings';
