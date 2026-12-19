@@ -23,7 +23,7 @@
 .table td {
   padding: 0.35rem 0.5rem;
   text-align: left;
-  /* Values never wrap: a name with its markers, "By choice", "2030, Aston Martin" stay whole. */
+  /* Values never wrap: a name with its markers, "By choice", "2030, Alpha Racing" stay whole. */
   white-space: nowrap;
 }
 

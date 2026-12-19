@@ -7,12 +7,7 @@ export const teamSchema = z
     id: idSchema,
     name: nameSchema,
     carRating: ratingSchema,
-    /**
-     * Probability that one of the team's cars finishes a race without a mechanical failure. The
-     * seed data takes it from the team's 2026 Grands Prix in F1DB: the share of its entries that
-     * did not end in a mechanical retirement or a mechanical non-start, whether classified or not.
-     * Crashes do not count.
-     */
+    /** Probability that one of the team's cars finishes a race without a mechanical failure. */
     reliability: reliabilitySchema,
   })
   .readonly();

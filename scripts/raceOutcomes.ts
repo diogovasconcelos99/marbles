@@ -1,6 +1,5 @@
 /**
- * How the races of simulated seasons play out, against real Formula 1: wins from pole and from the
- * front row, places moved from the grid, cars not classified and overtakes.
+ * How the races of simulated seasons play out: wins from pole and from the front row, places moved from the grid, cars not classified and overtakes.
  *
  * Everything but the overtakes is read from the seasons' results. Overtakes need the laps, which a
  * result does not keep, so each race is run again from its race seed, lap by lap, and must end in
@@ -19,19 +18,6 @@ import {
 } from '../engine/racing';
 import { createSeason, drawRaceSeed, type Season } from '../engine/season';
 
-/**
- * 2014-2025 Grands Prix without sprints (251 races, Belgium 2021 left out), counted as the race
- * outcomes are counted here. Overtakes are from Pirelli and other published season counts, which
- * leave out lap 1 and places gained from pit stops, crashes or retirements.
- */
-export const REAL_RACE_OUTCOMES = {
-  poleWinShare: 0.534,
-  frontRowWinShare: 0.769,
-  averagePlacesMoved: 3.01,
-  notClassifiedShare: 0.144,
-  overtakesPerRace: 32.2,
-} as const;
-
 export interface RaceOutcomes {
   readonly races: number;
   /** Share of races won from pole, the first grid slot. */
@@ -42,7 +28,7 @@ export interface RaceOutcomes {
   readonly averagePlacesMoved: number;
   /** Share of starters that did not finish. */
   readonly notClassifiedShare: number;
-  /** On-track passes a race from lap 2 on, as published counts take them. */
+  /** On-track passes a race from lap 2 on. */
   readonly overtakesPerRace: number;
   /** On-track passes a race, lap 1 included. */
   readonly overtakesPerRaceWithLapOne: number;
