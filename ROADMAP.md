@@ -118,7 +118,7 @@ race stops and lets the plan change; it does not rewrite the race model.
 - [x] Per-race seed and the switch to the new race model in seasons (the snapshot break)
 - [x] Pre-race strategy screen: starting tyre and planned stops, with the AI's suggestion filled in
 - [x] Stints and stops shown on the race result, with each finisher's gap to the winner
-- [ ] Strategy metrics: how much finishing positions change between strategies, the one-stop/two-stop mix per circuit
+- [x] Strategy metrics: how much finishing positions change between strategies, the one-stop/two-stop mix per circuit
 
 ### Phase B: decisions during the race
 

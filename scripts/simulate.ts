@@ -1,5 +1,6 @@
 /**
- * Usage: npm run simulate -- [--seasons 100] [--seed 1] [--career [--runs 20] | --race-outcomes]
+ * Usage: npm run simulate -- [--seasons 100] [--seed 1]
+ *   [--career [--runs 20] | --race-outcomes | --strategy-metrics]
  *
  * By default every season is an independent run of the seed year, reported as a drivers' table and
  * a constructors' table, averaged per season. With --career, one career is
@@ -8,7 +9,9 @@
  * seasons under new regulations are highlighted. With --runs as well, that many careers are played
  * from consecutive seeds and only their retirements, rookies and grid are summed up. With
  * --race-outcomes, the races of that many independent seasons are set against real Formula 1 (see
- * raceOutcomes.ts).
+ * raceOutcomes.ts). With --strategy-metrics, every classified car of the races of that many
+ * independent seasons (20 unless --seasons says otherwise) is raced again on each strategy option,
+ * and the stops the AI raced at each circuit are counted (see strategyMetrics.ts).
  */
 import { parseArgs, styleText } from 'node:util';
 import { byId, loadSeedWorld, type World } from '../engine';
@@ -23,18 +26,26 @@ import {
 } from './career';
 import { raceOutcomes, REAL_RACE_OUTCOMES } from './raceOutcomes';
 import { BALANCE_TARGET, summarise } from './stats';
+import {
+  strategyMetrics,
+  totalStops,
+  type StopCounts,
+  type StrategyGains,
+} from './strategyMetrics';
 import { renderTable, type Table } from './table';
 
 const { values } = parseArgs({
   options: {
-    seasons: { type: 'string', default: '100' },
+    seasons: { type: 'string' },
     seed: { type: 'string', default: '1' },
     career: { type: 'boolean', default: false },
     runs: { type: 'string' },
     'race-outcomes': { type: 'boolean', default: false },
+    'strategy-metrics': { type: 'boolean', default: false },
   },
 });
-const seasons = Number(values.seasons);
+/* Strategy metrics race every car on every option, so they default to fewer seasons. */
+const seasons = Number(values.seasons ?? (values['strategy-metrics'] ? 20 : 100));
 const seed = Number(values.seed);
 if (!Number.isInteger(seasons) || seasons < 1 || !Number.isInteger(seed) || seed < 0) {
   throw new RangeError('--seasons must be a positive integer and --seed a non-negative integer');
@@ -563,6 +574,90 @@ function printRaceOutcomes(world: World) {
   });
 }
 
+/** Places gained with two decimals and their sign: "+0.45", "-3.61". */
+const signedPlaces = (places: number) => (places >= 0 ? '+' : '') + places.toFixed(2);
+
+function printStrategyMetrics(world: World) {
+  const metrics = strategyMetrics(world, seasons, seed);
+  console.log(
+    `\n${metrics.races} races of ${seasons} seasons from seed ${seed}: each classified car raced ` +
+      'again on each strategy option, every other car on its AI strategy',
+  );
+  for (const line of [
+    'Places gained against the team plan, on average:',
+    '  Spread: the worst finish over the options minus the best.',
+    '  Best, Worst: the best and the worst option in hindsight.',
+    '  Top option: the first option, the fastest in the tyre model.',
+    '  Informed: the best option for the circuit and grid band in the even seasons, scored in the odd ones.',
+    'Then the share of car races where no option beats the team plan, and where some option gains a place, or three.',
+  ]) {
+    console.log(line);
+  }
+  const gainsRow = (label: string, gains: StrategyGains) => ({
+    cells: [
+      label,
+      String(gains.carRaces),
+      gains.spreadInPlaces.toFixed(2),
+      signedPlaces(gains.bestGainInPlaces),
+      signedPlaces(gains.worstGainInPlaces),
+      signedPlaces(gains.topOptionGainInPlaces),
+      gains.informedGainInPlaces === null ? NO_VALUE : signedPlaces(gains.informedGainInPlaces),
+      percent(gains.teamPlanBestShare, 1),
+      percent(gains.someOptionGainsAPlaceShare, 1),
+      percent(gains.someOptionGainsThreePlacesShare, 1),
+    ],
+  });
+  printTable('Strategy calls', {
+    columns: [
+      { header: 'Grid' },
+      { header: 'Car races', align: 'right' },
+      { header: 'Spread', align: 'right' },
+      { header: 'Best', align: 'right' },
+      { header: 'Worst', align: 'right' },
+      { header: 'Top option', align: 'right' },
+      { header: 'Informed', align: 'right' },
+      { header: 'Team plan best', align: 'right' },
+      { header: 'Gains 1+', align: 'right' },
+      { header: 'Gains 3+', align: 'right' },
+    ],
+    rows: [
+      ...metrics.byGridBand.map(({ band, gains }) => gainsRow(band.label, gains)),
+      gainsRow('All', metrics.all),
+    ],
+  });
+
+  console.log('\nClassified cars by stops made.');
+  const shares = (counts: StopCounts) =>
+    [counts.oneStop, counts.twoStops, counts.threeOrMoreStops].map((cars) =>
+      percent(cars / counts.cars),
+    );
+  printTable('Stops per circuit', {
+    columns: [
+      { header: 'Round', align: 'right' },
+      { header: 'Circuit' },
+      { header: 'Tyre stress', align: 'right' },
+      { header: '1 stop', align: 'right' },
+      { header: '2 stops', align: 'right' },
+      { header: '3+ stops', align: 'right' },
+      { header: 'Most raced', align: 'right' },
+    ],
+    rows: [
+      ...metrics.stopsByCircuit.map((stops, index) => ({
+        cells: [
+          String(index + 1),
+          stops.circuitId,
+          String(byId(world.circuits, stops.circuitId)?.tyreStress ?? NO_VALUE),
+          ...shares(stops),
+          `${stops.mostRacedCompounds} ${percent(stops.mostRacedCars / stops.cars)}`,
+        ],
+      })),
+      {
+        cells: ['', 'All', '', ...shares(totalStops(metrics.stopsByCircuit)), ''],
+      },
+    ],
+  });
+}
+
 const world = loadSeedWorld();
 const runs = values.runs === undefined ? undefined : Number(values.runs);
 if (runs !== undefined && (!values.career || !Number.isInteger(runs) || runs < 1)) {
@@ -571,7 +666,11 @@ if (runs !== undefined && (!values.career || !Number.isInteger(runs) || runs < 1
 if (values['race-outcomes'] && values.career) {
   throw new RangeError('--race-outcomes runs independent seasons, so it cannot go with --career');
 }
+if (values['strategy-metrics'] && (values.career || values['race-outcomes'])) {
+  throw new RangeError('--strategy-metrics cannot go with --career or --race-outcomes');
+}
 if (runs !== undefined) printCareers(world, runs);
 else if (values['race-outcomes']) printRaceOutcomes(world);
+else if (values['strategy-metrics']) printStrategyMetrics(world);
 else if (values.career) printCareer(world);
 else printIndependentSeasons(world);
