@@ -122,11 +122,10 @@ race stops and lets the plan change; it does not rewrite the race model.
 
 ### Phase B: decisions during the race
 
+- [ ] Race UI for the decision points: positions, gaps, compound and tyre age for each car
 - [ ] Decision points: pit windows where the race stops (box now, or stay out), and room for events (safety car, weather) later
 - [ ] Changing the plan mid-race: a decision replaces the stops still planned
-- [ ] Saving and resuming in the middle of a race: the save stores the race seed plus the decisions made so far, and loading replays them to return to the same decision point (no restarting a race to try another strategy)
-- [ ] Race UI for the decision points: positions, gaps, compound and tyre age for each car
-- [ ] Strategy metrics again: planned-only against in-race calls, e.g. how often the undercut works
+- [ ] Strategy metrics again: planned-only against in-race calls, e.g. how often the undercut works, and tuning so strategy calls matter (a snapshot break in its own PR, with the balance targets checked again)
 
 **Done when:** the player's strategy calls visibly change race outcomes, the same seed and strategy give identical results, and a race can be skipped with a quick sim.
 

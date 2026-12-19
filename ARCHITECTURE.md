@@ -92,6 +92,6 @@ A feature folder holds:
 5. **Does the UI need something new from the engine?** Export it from the owning context's
    `index.ts`, then from `engine/index.ts`.
 
-Upcoming milestones fit in as follows: race strategy (stints, tyres, a resumable race state) grows
+Upcoming milestones fit in as follows: race strategy (stints, tyres, a race state that stops at decision points) grows
 inside `racing`; feeder series and rulesets fit in `racing` and `world`; team principal mode is
 a second set of actions in `career`, sharing every other context.
