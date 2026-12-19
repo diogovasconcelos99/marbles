@@ -9,7 +9,7 @@ import { worldSchema, type World } from './world';
 
 export const SEED_YEAR = 2026;
 
-/** The default world, based on the 2026 season. Ratings are subjective estimates. Throws if the JSON data is invalid. */
+/** The default world, starting in SEED_YEAR. Ratings are subjective estimates. Throws if the JSON data is invalid. */
 export function loadSeedWorld(): World {
   return worldSchema.parse({
     teams,

@@ -8,7 +8,7 @@
  * qualifying pace, car ratings, the grid, retirements and rookies. Every season gets a column, and
  * seasons under new regulations are highlighted. With --runs as well, that many careers are played
  * from consecutive seeds and only their retirements, rookies and grid are summed up. With
- * --race-outcomes, the races of that many independent seasons are set against real Formula 1 (see
+ * --race-outcomes, the outcomes of the races of that many independent seasons are counted (see
  * raceOutcomes.ts). With --strategy-metrics, every classified car of the races of that many
  * independent seasons (20 unless --seasons says otherwise) is raced again on each strategy option,
  * and the stops the AI raced at each circuit are counted (see strategyMetrics.ts).
@@ -24,7 +24,7 @@ import {
   type CareerSigning,
   type CareerSummary,
 } from './career';
-import { raceOutcomes, REAL_RACE_OUTCOMES } from './raceOutcomes';
+import { raceOutcomes } from './raceOutcomes';
 import { BALANCE_TARGET, summarise } from './stats';
 import {
   strategyMetrics,
@@ -150,7 +150,7 @@ function printIndependentSeasons(world: World) {
   });
 
   console.log(
-    `\nWon from pole: ${percent(poleWinShare, 1)} (real F1 ${percent(REAL_RACE_OUTCOMES.poleWinShare, 1)}), ` +
+    `\nWon from pole: ${percent(poleWinShare, 1)} ` +
       `from the front row: ${percent(frontRowWinShare, 1)}, ` +
       `finishers end ${averagePlacesMoved.toFixed(1)} places from where they started`,
   );
@@ -537,39 +537,18 @@ function printCareers(seedWorld: World, runs: number) {
 
 function printRaceOutcomes(world: World) {
   const outcomes = raceOutcomes(world, seasons, seed);
-  const real = REAL_RACE_OUTCOMES;
   console.log(
     `\n${outcomes.races} races of ${seasons} seasons from seed ${seed}, raced with the race state`,
   );
   printTable('Race outcomes', {
-    columns: [
-      { header: 'Measure' },
-      { header: 'Sim', align: 'right' },
-      { header: 'Real F1', align: 'right' },
-    ],
+    columns: [{ header: 'Measure' }, { header: 'Sim', align: 'right' }],
     rows: [
-      ['Won from pole', percent(outcomes.poleWinShare, 1), percent(real.poleWinShare, 1)],
-      [
-        'Won from the front row',
-        percent(outcomes.frontRowWinShare, 1),
-        percent(real.frontRowWinShare, 1),
-      ],
-      [
-        'Places moved per finisher',
-        outcomes.averagePlacesMoved.toFixed(2),
-        real.averagePlacesMoved.toFixed(2),
-      ],
-      [
-        'Starters not classified',
-        percent(outcomes.notClassifiedShare, 1),
-        percent(real.notClassifiedShare, 1),
-      ],
-      [
-        'Overtakes a race, from lap 2',
-        decimal(outcomes.overtakesPerRace),
-        decimal(real.overtakesPerRace),
-      ],
-      ['Overtakes a race, lap 1 included', decimal(outcomes.overtakesPerRaceWithLapOne), NO_VALUE],
+      ['Won from pole', percent(outcomes.poleWinShare, 1)],
+      ['Won from the front row', percent(outcomes.frontRowWinShare, 1)],
+      ['Places moved per finisher', outcomes.averagePlacesMoved.toFixed(2)],
+      ['Starters not classified', percent(outcomes.notClassifiedShare, 1)],
+      ['Overtakes a race, from lap 2', decimal(outcomes.overtakesPerRace)],
+      ['Overtakes a race, lap 1 included', decimal(outcomes.overtakesPerRaceWithLapOne)],
     ].map((cells) => ({ cells })),
   });
 }

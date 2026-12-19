@@ -86,10 +86,10 @@ little noise, to set the grid; a car can fail to set a time and start at the bac
 runs lap by lap (`engine/racing/raceState.ts`): every car on a tyre strategy, its lap times from
 its pace and its tyres (`engine/racing/tyres.ts`), pit stops and mechanical failures. A car only
 gets past the one ahead when it starts the lap close behind and is quicker on pace and tyres by
-more than the pace delta, so qualifying matters: pole wins a little over half of the races, as in
-Formula 1 since 2014. Tuning lives in `engine/world/data/balance.json` (`qualifyingNoise`,
-`raceNoise`, `overtaking`, `tyres`), and `npm run simulate -- --race-outcomes` sets the races'
-outcomes against real Formula 1.
+more than the pace delta, so qualifying matters: pole wins a little over half of the races. Tuning
+lives in `engine/world/data/balance.json` (`qualifyingNoise`, `raceNoise`, `overtaking`, `tyres`),
+and `npm run simulate -- --race-outcomes` counts the races' outcomes: wins from pole and the front
+row, places moved, cars not classified and overtakes.
 
 Every AI car races a strategy picked around the circuit's fastest plans
 (`engine/racing/strategyOptions.ts`). The player plans their own after qualifying: Next race opens

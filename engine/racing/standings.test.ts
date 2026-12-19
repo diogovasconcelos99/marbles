@@ -9,7 +9,7 @@ const duda = { driverId: 'duda', teamId: 'blue' };
 const entries = [ana, bia, caio, duda];
 
 const race = (classified: Entry[], retired: Entry[] = []): RaceResult => ({
-  circuitId: 'monza',
+  circuitId: 'test-ring',
   grid: [...classified, ...retired],
   classified,
   retired,

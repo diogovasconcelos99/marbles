@@ -14,7 +14,7 @@ export const tyreCompoundSchema = z.enum(['soft', 'medium', 'hard']);
 export const circuitSchema = z
   .strictObject({
     id,
-    /** The circuit's official name, such as Autodromo Nazionale Monza. */
+    /** The circuit's full name. */
     name,
     /** Where the circuit is, in English. Not always the country a race is named after. */
     country: name,
@@ -22,15 +22,12 @@ export const circuitSchema = z
     laps: z.number().int().min(1),
     /**
      * The time a pit stop costs against staying out, in seconds: the pit lane at its speed limit
-     * and the stop itself. The seed data uses each circuit's typical time in the pit lane at its 2026
-     * race, from formula1.com's pit stop summaries: the median stop, after leaving out the stops more
-     * than 10% slower than the median.
+     * and the stop itself.
      */
     pitLossInSeconds: z.number().positive(),
     /**
      * How hard the circuit is on tyres, from 1 (gentle) to 5 (severe). The tyre model turns it into
-     * how fast tyres wear. The seed data takes it from the hardest compound Pirelli brought in 2026:
-     * C1 is 5, C2 is 3 and C3 is 1.
+     * how fast tyres wear.
      */
     tyreStress: z.number().int().min(1).max(5),
   })
